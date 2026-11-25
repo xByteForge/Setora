@@ -81,11 +81,6 @@ public class GlobalExceptionHandler {
     // STANDARD EXCEPTIONS
     // ==========================================
 
-    //    @ExceptionHandler(EntityNotFoundException.class)
-    //    public ResponseEntity<Map<String, String>> handleInvalidParameter(EntityNotFoundException ex) {
-    //        return ResponseEntity.badRequest().body(Map.of("message", "Entity not found:  " + ex.getMessage()));
-    //    }
-
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleNotFound(EntityNotFoundException ex) {
         return error(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage(), "");
@@ -135,11 +130,11 @@ public class GlobalExceptionHandler {
     // FALLBACK
     // ==========================================
 
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception ex) {
-
-        // log.error("Unexpected server error", ex);
-
-        return error(HttpStatus.INTERNAL_SERVER_ERROR, "UNKNOWN", "An unexpected error occurred.", "");
-    }
+//    @ExceptionHandler(Exception.class)
+//    public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception ex) {
+//
+//        // log.error("Unexpected server error", ex);
+//
+//        return error(HttpStatus.INTERNAL_SERVER_ERROR, "UNKNOWN", "An unexpected error occurred.", "");
+//    }
 }
