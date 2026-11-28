@@ -14,7 +14,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { TranslocoDirective, TranslocoService } from '@ngneat/transloco';
-import { LucideArrowLeft, LucideBell, LucideChevronRight, LucideLogOut, LucideMoon, LucideSun } from '@lucide/angular';
+import {
+  LucideArrowLeft,
+  LucideBell,
+  LucideChevronRight,
+  LucideLogOut,
+  LucideMoon,
+  LucideSun,
+} from '@lucide/angular';
 import { ThemeService } from '../../services/theme.service';
 import { BusinessService } from '../../services/business.service';
 import { MobileMenuService } from '../../services/mobile-menu.service';

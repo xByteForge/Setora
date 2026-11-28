@@ -32,7 +32,6 @@ function withToken(req: HttpRequest<unknown>, token: string): HttpRequest<unknow
   return req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
 }
 
-
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const relativePath = relativeApiPath(req.url, inject(API_BASE_URL));
 
@@ -50,9 +49,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      return auth.refreshAccessToken().pipe(
-        switchMap((newToken) => next(withToken(req, newToken))),
-      );
+      return auth
+        .refreshAccessToken()
+        .pipe(switchMap((newToken) => next(withToken(req, newToken))));
     }),
   );
 };

@@ -105,33 +105,58 @@ export class SidebarComponent {
   readonly isOwner = computed(() => this.userService.role() === 'ADMIN');
 
   navItems: NavItem[] = [
-  // Vizibile pentru orice utilizator logat
-  {
-    path: '/discover',
-    labelKey: 'NAV.DISCOVER',
-    iconClass: 'fa-regular fa-compass',
-    roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
-  },
-  {
-    path: '/appointments',
-    labelKey: 'NAV.APPOINTMENTS',
-    iconClass: 'fa-regular fa-calendar',
-    roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
-  },
-  {
-    path: '/my-businesses',
-    labelKey: 'NAV.MY_BUSINESSES',
-    iconClass: 'fa-solid fa-store',
-    roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
-  },
+    // Vizibile pentru orice utilizator logat
+    {
+      path: '/discover',
+      labelKey: 'NAV.DISCOVER',
+      iconClass: 'fa-regular fa-compass',
+      roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
+    },
+    {
+      path: '/appointments',
+      labelKey: 'NAV.APPOINTMENTS',
+      iconClass: 'fa-regular fa-calendar',
+      roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
+    },
+    {
+      path: '/my-businesses',
+      labelKey: 'NAV.MY_BUSINESSES',
+      iconClass: 'fa-solid fa-store',
+      roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
+    },
 
-  // Doar proprietarul (ADMIN)
-  { path: '/services', labelKey: 'NAV.SERVICES', iconClass: 'fa-solid fa-briefcase', roles: ['ADMIN'] },
-  { path: '/employees', labelKey: 'NAV.EMPLOYEES', iconClass: 'fa-solid fa-users', roles: ['ADMIN'] },
-  { path: '/clients', labelKey: 'NAV.CLIENTS', iconClass: 'fa-regular fa-id-card', roles: ['ADMIN'] },
-  { path: '/locations', labelKey: 'NAV.LOCATIONS', iconClass: 'fa-solid fa-location-dot', roles: ['ADMIN'] },
-  { path: '/working-hours', labelKey: 'NAV.WORKING_HOURS', iconClass: 'fa-regular fa-clock', roles: ['ADMIN'] },
-];
+    // Doar proprietarul (ADMIN)
+    {
+      path: '/services',
+      labelKey: 'NAV.SERVICES',
+      iconClass: 'fa-solid fa-briefcase',
+      roles: ['ADMIN'],
+    },
+    {
+      path: '/employees',
+      labelKey: 'NAV.EMPLOYEES',
+      iconClass: 'fa-solid fa-users',
+      roles: ['ADMIN'],
+    },
+    {
+      path: '/clients',
+      labelKey: 'NAV.CLIENTS',
+      iconClass: 'fa-regular fa-id-card',
+      roles: ['ADMIN'],
+    },
+    {
+      path: '/locations',
+      labelKey: 'NAV.LOCATIONS',
+      iconClass: 'fa-solid fa-location-dot',
+      roles: ['ADMIN'],
+    },
+    {
+      path: '/working-hours',
+      labelKey: 'NAV.WORKING_HOURS',
+      iconClass: 'fa-regular fa-clock',
+      roles: ['ADMIN'],
+    },
+  ];
 
   readonly visibleNavItems = computed(() => {
     const role = this.userService.role();

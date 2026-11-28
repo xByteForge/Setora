@@ -15,7 +15,6 @@
   color: var(--ink, #000000);
 }
 
-
 .sidebar .sidebar-header {
   display: flex;
   justify-content: center;
@@ -34,7 +33,6 @@
   display: block;
 }
 
-
 .sidebar .business-info {
   padding: 12px 12px 16px;
   border-bottom: 1px solid var(--border-color, #dce5e1);
@@ -52,7 +50,6 @@
   font-size: 13px;
   color: var(--text-secondary, #5b6b67);
 }
-
 
 .sidebar .sidebar-nav {
   display: flex;
@@ -110,7 +107,6 @@
   outline: 2px solid #087f6d;
   outline-offset: 2px;
 }
-
 
 .sidebar .sidebar-hint {
   margin-top: 16px;
@@ -175,7 +171,6 @@
   border-radius: inherit;
   object-fit: cover;
 }
-
 
 .sidebar .user-card {
   display: flex;
@@ -328,7 +323,6 @@
   }
 }
 
-
 .sidebar .logout-btn {
   width: 100%;
   border: 0;
@@ -344,7 +338,6 @@
   background-color: var(--appt-cancelled-bg, #fee2e2);
   color: var(--status-cancelled, #b42318);
 }
-
 
 .sidebar .nav-link.sidebar-logout {
   display: none;

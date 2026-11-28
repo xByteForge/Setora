@@ -45,7 +45,6 @@ export class App {
   );
 
   constructor() {
-    
     this.businessService.setCurrent(this.catalog.getBusiness());
   }
 }

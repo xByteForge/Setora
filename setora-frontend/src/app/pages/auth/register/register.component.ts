@@ -25,7 +25,6 @@ type RegisterField =
   | 'confirmPassword'
   | 'acceptTerms';
 
-
 function strongPassword(control: AbstractControl): ValidationErrors | null {
   const value: string = control.value ?? '';
   if (!value) return null; // lipsa valorii e tratată de Validators.required

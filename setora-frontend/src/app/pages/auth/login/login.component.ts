@@ -22,7 +22,7 @@ export class LoginComponent {
   readonly theme = inject(ThemeService);
 
   readonly loading = signal(false);
-  
+
   readonly error = signal<string | null>(null);
   readonly showPassword = signal(false);
   readonly sessionExpired = this.route.snapshot.queryParamMap.get('reason') === 'expired';
@@ -55,7 +55,6 @@ export class LoginComponent {
     });
   }
 
-  
   private safeReturnUrl(): string {
     const url = this.route.snapshot.queryParamMap.get('returnUrl');
     return url && url.startsWith('/') && !url.startsWith('//') ? url : '/';

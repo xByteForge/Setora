@@ -21,15 +21,13 @@ interface Session {
   accessToken: string;
   refreshToken: string;
   expiresAt: number;
-  
+
   rememberMe: boolean;
 }
-
 
 const LOCAL_KEY = 'setora_refresh_token';
 
 const SESSION_KEY = 'setora_session_refresh_token';
-
 
 const REFRESH_BEFORE_EXPIRY_MS = 60_000;
 const MIN_REFRESH_DELAY_MS = 5_000;
@@ -45,32 +43,26 @@ export class AuthService {
   private readonly session = signal<Session | null>(null);
   private timer: ReturnType<typeof setTimeout> | null = null;
 
-  
   private refresh$: Observable<string> | null = null;
 
- 
   readonly accessToken = computed(() => this.session()?.accessToken ?? null);
 
   readonly isAuthenticated = computed(() => this.session() !== null);
 
-  
   readonly ready: Promise<void>;
 
   constructor() {
-    this.ready = this.isBrowser
-      ? Promise.resolve().then(() => this.restore())
-      : Promise.resolve();
+    this.ready = this.isBrowser ? Promise.resolve().then(() => this.restore()) : Promise.resolve();
   }
 
   login(request: LoginRequest, rememberMe = false): Observable<AuthResponse> {
     return this.authApi.login(request).pipe(tap((res) => this.activate(res, rememberMe)));
   }
 
-  
   register(request: RegisterRequest): Observable<AuthResponse> {
-    return this.authApi.register(request).pipe(
-      switchMap(() => this.login({ email: request.email, password: request.password })),
-    );
+    return this.authApi
+      .register(request)
+      .pipe(switchMap(() => this.login({ email: request.email, password: request.password })));
   }
 
   logout(): void {
@@ -87,7 +79,6 @@ export class AuthService {
     void this.router.navigate(['/login']);
   }
 
-  
   refreshAccessToken(): Observable<string> {
     if (this.refresh$) return this.refresh$;
 
@@ -108,7 +99,6 @@ export class AuthService {
     return this.refresh$;
   }
 
-  
   expireSession(): void {
     if (!this.session()) return;
     this.endSession();
@@ -120,7 +110,6 @@ export class AuthService {
       queryParams: { reason: 'expired', returnUrl: current },
     });
   }
-
 
   private async restore(): Promise<void> {
     const remembered = this.storage(true)?.getItem(LOCAL_KEY);
@@ -137,7 +126,6 @@ export class AuthService {
           .pipe(tap((res) => this.activate(res, rememberMe))),
       );
     } catch {
-      
       this.removeStored();
     }
   }
@@ -156,7 +144,6 @@ export class AuthService {
 
     this.persistRefreshToken(res.refreshToken, rememberMe);
 
-    
     const previousId = this.users.currentUser()?.id;
     this.users.setCurrentUser(res.user);
     if (previousId !== res.user.id) {
@@ -167,10 +154,7 @@ export class AuthService {
   }
 
   private scheduleRefresh(expiresAt: number): void {
-    const delay = Math.max(
-      expiresAt - Date.now() - REFRESH_BEFORE_EXPIRY_MS,
-      MIN_REFRESH_DELAY_MS,
-    );
+    const delay = Math.max(expiresAt - Date.now() - REFRESH_BEFORE_EXPIRY_MS, MIN_REFRESH_DELAY_MS);
 
     this.timer = setTimeout(() => {
       this.refreshAccessToken().subscribe({ error: () => undefined });
@@ -191,13 +175,11 @@ export class AuthService {
     }
   }
 
-  
   private storage(rememberMe: boolean): Storage | null {
     if (!this.isBrowser) return null;
     return rememberMe ? window.localStorage : window.sessionStorage;
   }
 
-  
   private persistRefreshToken(token: string, rememberMe: boolean): void {
     this.removeStored();
     this.storage(rememberMe)?.setItem(rememberMe ? LOCAL_KEY : SESSION_KEY, token);
