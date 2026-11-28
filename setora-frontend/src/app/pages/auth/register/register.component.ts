@@ -27,7 +27,7 @@ type RegisterField =
 
 function strongPassword(control: AbstractControl): ValidationErrors | null {
   const value: string = control.value ?? '';
-  if (!value) return null; 
+  if (!value) return null;
 
   const errors: ValidationErrors = {};
   if (value.length < 8 || value.length > 64) errors['length'] = true;
@@ -53,7 +53,15 @@ function fieldsMatch(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoModule, LucideSun, LucideMoon, LucideEye, LucideEyeOff],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    TranslocoModule,
+    LucideSun,
+    LucideMoon,
+    LucideEye,
+    LucideEyeOff,
+  ],
   templateUrl: './register.component.html',
   styleUrls: ['../auth-shared.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

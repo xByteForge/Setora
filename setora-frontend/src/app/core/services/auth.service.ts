@@ -54,9 +54,9 @@ export class AuthService {
 
   login(request: LoginRequest, rememberMe = false): Observable<AuthResponse> {
     const epoch = this.sessionEpoch;
-    return this.authApi.login(request).pipe(
-      tap((res) => this.activateIfCurrent(res, rememberMe, epoch)),
-    );
+    return this.authApi
+      .login(request)
+      .pipe(tap((res) => this.activateIfCurrent(res, rememberMe, epoch)));
   }
 
   register(request: RegisterRequest): Observable<AuthResponse> {
@@ -136,7 +136,6 @@ export class AuthService {
     }
   }
 
-  
   private activateIfCurrent(res: AuthResponse, rememberMe: boolean, epoch: number): void {
     if (epoch !== this.sessionEpoch) {
       throw new Error('Session ended before the response arrived.');

@@ -149,7 +149,9 @@
               } @else {
                 <svg lucideEye [size]="16" aria-hidden="true"></svg>
               }
-              <span>{{ (showPassword() ? 'AUTH.COMMON.HIDE' : 'AUTH.COMMON.SHOW') | transloco }}</span>
+              <span>{{
+                (showPassword() ? 'AUTH.COMMON.HIDE' : 'AUTH.COMMON.SHOW') | transloco
+              }}</span>
             </button>
           </div>
           @if (passwordError(); as key) {
@@ -181,7 +183,9 @@
               } @else {
                 <svg lucideEye [size]="16" aria-hidden="true"></svg>
               }
-              <span>{{ (showConfirm() ? 'AUTH.COMMON.HIDE' : 'AUTH.COMMON.SHOW') | transloco }}</span>
+              <span>{{
+                (showConfirm() ? 'AUTH.COMMON.HIDE' : 'AUTH.COMMON.SHOW') | transloco
+              }}</span>
             </button>
           </div>
           @if (form.controls.confirmPassword.touched && form.hasError('passwordMismatch')) {

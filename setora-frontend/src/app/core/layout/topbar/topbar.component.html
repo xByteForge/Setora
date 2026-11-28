@@ -49,9 +49,7 @@
       class="icon-btn hide-mobile"
       (click)="theme.toggleTheme()"
       [attr.aria-label]="
-        theme.currentTheme() === 'light'
-          ? t('HEADER.THEME_TO_DARK')
-          : t('HEADER.THEME_TO_LIGHT')
+        theme.currentTheme() === 'light' ? t('HEADER.THEME_TO_DARK') : t('HEADER.THEME_TO_LIGHT')
       "
     >
       @if (theme.currentTheme() === 'light') {

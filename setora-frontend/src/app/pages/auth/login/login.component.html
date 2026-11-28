@@ -67,7 +67,9 @@
             } @else {
               <svg lucideEye [size]="16" aria-hidden="true"></svg>
             }
-            <span>{{ (showPassword() ? 'AUTH.COMMON.HIDE' : 'AUTH.COMMON.SHOW') | transloco }}</span>
+            <span>{{
+              (showPassword() ? 'AUTH.COMMON.HIDE' : 'AUTH.COMMON.SHOW') | transloco
+            }}</span>
           </button>
         </div>
         @if (isInvalid('password')) {

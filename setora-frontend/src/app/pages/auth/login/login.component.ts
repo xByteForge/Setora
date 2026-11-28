@@ -2,14 +2,22 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@ngneat/transloco';
-import { LucideMoon, LucideSun, LucideEye, LucideEyeOff, } from '@lucide/angular';
+import { LucideMoon, LucideSun, LucideEye, LucideEyeOff } from '@lucide/angular';
 import { ApiError } from '../../../core/api/api-error.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoModule, LucideSun, LucideMoon, LucideEye, LucideEyeOff],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    TranslocoModule,
+    LucideSun,
+    LucideMoon,
+    LucideEye,
+    LucideEyeOff,
+  ],
   templateUrl: './login.component.html',
   styleUrls: ['../auth-shared.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
