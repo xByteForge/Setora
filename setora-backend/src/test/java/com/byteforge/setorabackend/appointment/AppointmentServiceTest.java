@@ -10,6 +10,8 @@ import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.service.BusinessService;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
+import com.byteforge.setorabackend.error.exceptions.DataConflictException;
+import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.ServiceItemService;
 import com.byteforge.setorabackend.user.User;
@@ -25,7 +27,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class AppointmentServiceTest {
@@ -141,10 +142,9 @@ class AppointmentServiceTest {
 
     @Test
     void rejectsNullRequest() {
-        ResponseStatusException ex =
-                assertThrows(ResponseStatusException.class, () -> appointmentService.createAppointment(null));
-        assertEquals(400, ex.getStatusCode().value());
-        assertTrue(ex.getReason().contains("Request body is required"));
+        InvalidInputException ex =
+                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(null));
+        assertTrue(ex.getMessage().contains("Request body is required"));
     }
 
     @Test
@@ -152,10 +152,9 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
                 1, null, 20, 100, null, null, null, LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), null, null, null);
 
-        ResponseStatusException ex =
-                assertThrows(ResponseStatusException.class, () -> appointmentService.createAppointment(request));
-        assertEquals(400, ex.getStatusCode().value());
-        assertTrue(ex.getReason().contains("serviceId is required"));
+        InvalidInputException ex =
+                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        assertTrue(ex.getMessage().contains("serviceId is required"));
     }
 
     @Test
@@ -163,10 +162,9 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
                 1, 10, null, 100, null, null, null, LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), null, null, null);
 
-        ResponseStatusException ex =
-                assertThrows(ResponseStatusException.class, () -> appointmentService.createAppointment(request));
-        assertEquals(400, ex.getStatusCode().value());
-        assertTrue(ex.getReason().contains("employeeId is required"));
+        InvalidInputException ex =
+                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        assertTrue(ex.getMessage().contains("employeeId is required"));
     }
 
     @Test
@@ -174,10 +172,9 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
                 1, 10, 20, 100, null, null, null, null, LocalTime.of(10, 0), null, null, null);
 
-        ResponseStatusException ex =
-                assertThrows(ResponseStatusException.class, () -> appointmentService.createAppointment(request));
-        assertEquals(400, ex.getStatusCode().value());
-        assertTrue(ex.getReason().contains("date is required"));
+        InvalidInputException ex =
+                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        assertTrue(ex.getMessage().contains("date is required"));
     }
 
     @Test
@@ -185,10 +182,9 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
                 1, 10, 20, 100, null, null, null, LocalDate.of(2026, 12, 1), null, null, null, null);
 
-        ResponseStatusException ex =
-                assertThrows(ResponseStatusException.class, () -> appointmentService.createAppointment(request));
-        assertEquals(400, ex.getStatusCode().value());
-        assertTrue(ex.getReason().contains("startTime is required"));
+        InvalidInputException ex =
+                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        assertTrue(ex.getMessage().contains("startTime is required"));
     }
 
     @Test
@@ -201,10 +197,9 @@ class AppointmentServiceTest {
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findById(20)).thenReturn(employee);
 
-        ResponseStatusException ex =
-                assertThrows(ResponseStatusException.class, () -> appointmentService.createAppointment(request));
-        assertEquals(400, ex.getStatusCode().value());
-        assertTrue(ex.getReason().contains("Employee does not belong to the business offering this service"));
+        InvalidInputException ex =
+                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        assertTrue(ex.getMessage().contains("Employee does not belong to the business offering this service"));
     }
 
     @Test
@@ -215,10 +210,9 @@ class AppointmentServiceTest {
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findById(20)).thenReturn(employee);
 
-        ResponseStatusException ex =
-                assertThrows(ResponseStatusException.class, () -> appointmentService.createAppointment(request));
-        assertEquals(400, ex.getStatusCode().value());
-        assertTrue(ex.getReason().contains("Service does not belong to the specified business"));
+        InvalidInputException ex =
+                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        assertTrue(ex.getMessage().contains("Service does not belong to the specified business"));
     }
 
     @Test
@@ -240,10 +234,9 @@ class AppointmentServiceTest {
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findById(20)).thenReturn(employee);
 
-        ResponseStatusException ex =
-                assertThrows(ResponseStatusException.class, () -> appointmentService.createAppointment(request));
-        assertEquals(400, ex.getStatusCode().value());
-        assertTrue(ex.getReason().contains("clientName is required when clientId is not provided"));
+        InvalidInputException ex =
+                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        assertTrue(ex.getMessage().contains("clientName is required when clientId is not provided"));
     }
 
     @Test
@@ -265,10 +258,9 @@ class AppointmentServiceTest {
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findById(20)).thenReturn(employee);
 
-        ResponseStatusException ex =
-                assertThrows(ResponseStatusException.class, () -> appointmentService.createAppointment(request));
-        assertEquals(400, ex.getStatusCode().value());
-        assertTrue(ex.getReason().contains("At least one of clientEmail or clientPhone must be provided"));
+        InvalidInputException ex =
+                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        assertTrue(ex.getMessage().contains("At least one of clientEmail or clientPhone must be provided"));
     }
 
     @Test
@@ -281,10 +273,10 @@ class AppointmentServiceTest {
         when(appointmentRepository.save(any(Appointment.class)))
                 .thenThrow(new DataIntegrityViolationException("chk_appointment_client"));
 
-        ResponseStatusException ex =
-                assertThrows(ResponseStatusException.class, () -> appointmentService.createAppointment(request));
-        assertEquals(409, ex.getStatusCode().value());
-        assertTrue(ex.getReason().contains("Appointment data violates database constraints"));
+        DataConflictException ex =
+                assertThrows(DataConflictException.class, () -> appointmentService.createAppointment(request));
+        assertTrue(ex.getMessage().contains("Appointment data violates database constraints"));
+        assertInstanceOf(DataIntegrityViolationException.class, ex.getCause());
     }
 
     private Business createBusiness(int id, String name, ZoneId timezone) {
