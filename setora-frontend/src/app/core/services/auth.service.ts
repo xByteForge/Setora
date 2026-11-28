@@ -20,14 +20,17 @@ import { UserService } from './user.service';
 interface Session {
   accessToken: string;
   refreshToken: string;
-  /** Momentul expirării access token-ului, în milisecunde de la epoch. */
   expiresAt: number;
-  /** Dacă e true, refresh token-ul e păstrat în localStorage. */
+  
   rememberMe: boolean;
 }
 
-const STORAGE_KEY = 'setora_refresh_token';
-/** Reîmprospătăm access token-ul cu 60 de secunde înainte de expirare. */
+
+const LOCAL_KEY = 'setora_refresh_token';
+
+const SESSION_KEY = 'setora_session_refresh_token';
+
+
 const REFRESH_BEFORE_EXPIRY_MS = 60_000;
 const MIN_REFRESH_DELAY_MS = 5_000;
 const PUBLIC_PREFIXES = ['/login', '/register'];
@@ -45,7 +48,7 @@ export class AuthService {
   
   private refresh$: Observable<string> | null = null;
 
-  
+ 
   readonly accessToken = computed(() => this.session()?.accessToken ?? null);
 
   readonly isAuthenticated = computed(() => this.session() !== null);
@@ -54,7 +57,6 @@ export class AuthService {
   readonly ready: Promise<void>;
 
   constructor() {
-    
     this.ready = this.isBrowser
       ? Promise.resolve().then(() => this.restore())
       : Promise.resolve();
@@ -85,6 +87,7 @@ export class AuthService {
     void this.router.navigate(['/login']);
   }
 
+  
   refreshAccessToken(): Observable<string> {
     if (this.refresh$) return this.refresh$;
 
@@ -118,18 +121,23 @@ export class AuthService {
     });
   }
 
-  
+
   private async restore(): Promise<void> {
-    const stored = this.storage?.getItem(STORAGE_KEY);
+    const remembered = this.storage(true)?.getItem(LOCAL_KEY);
+    const tabScoped = this.storage(false)?.getItem(SESSION_KEY);
+    const stored = remembered ?? tabScoped;
     if (!stored) return;
+
+    const rememberMe = remembered !== null && remembered !== undefined;
 
     try {
       await firstValueFrom(
         this.authApi
           .refresh({ refreshToken: stored })
-          .pipe(tap((res) => this.activate(res, true))),
+          .pipe(tap((res) => this.activate(res, rememberMe))),
       );
     } catch {
+      
       this.removeStored();
     }
   }
@@ -146,10 +154,9 @@ export class AuthService {
       rememberMe,
     });
 
-    if (rememberMe) this.storage?.setItem(STORAGE_KEY, res.refreshToken);
-    else this.removeStored();
+    this.persistRefreshToken(res.refreshToken, rememberMe);
 
-    // Avatarul se încarcă doar când se schimbă utilizatorul, nu la fiecare refresh.
+    
     const previousId = this.users.currentUser()?.id;
     this.users.setCurrentUser(res.user);
     if (previousId !== res.user.id) {
@@ -184,12 +191,20 @@ export class AuthService {
     }
   }
 
+  
+  private storage(rememberMe: boolean): Storage | null {
+    if (!this.isBrowser) return null;
+    return rememberMe ? window.localStorage : window.sessionStorage;
+  }
 
-  private get storage(): Storage | null {
-    return this.isBrowser ? window.localStorage : null;
+  
+  private persistRefreshToken(token: string, rememberMe: boolean): void {
+    this.removeStored();
+    this.storage(rememberMe)?.setItem(rememberMe ? LOCAL_KEY : SESSION_KEY, token);
   }
 
   private removeStored(): void {
-    this.storage?.removeItem(STORAGE_KEY);
+    this.storage(true)?.removeItem(LOCAL_KEY);
+    this.storage(false)?.removeItem(SESSION_KEY);
   }
 }
