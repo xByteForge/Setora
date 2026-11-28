@@ -26,10 +26,10 @@ import com.byteforge.setorabackend.employees.repository.EmployeeRepository;
 import com.byteforge.setorabackend.employees.repository.UnavailableSlotRepository;
 import com.byteforge.setorabackend.employees.repository.WorkScheduleRepository;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
-import com.byteforge.setorabackend.error.exceptions.InvalidAvatarException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
 import com.byteforge.setorabackend.user.User;
+import jakarta.persistence.EntityNotFoundException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -42,7 +42,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceTest {
@@ -266,10 +265,9 @@ class EmployeeServiceTest {
     void rejectsMissingEmployee() {
         when(employeeRepository.findById(999)).thenReturn(Optional.empty());
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.findById(999));
+        EntityNotFoundException ex = assertThrows(EntityNotFoundException.class, () -> service.findById(999));
 
-        assertEquals(404, ex.getStatusCode().value());
-        assertEquals("Employee not found", ex.getReason());
+        assertEquals("Employee not found", ex.getMessage());
         verify(employeeRepository).findById(999);
     }
 
