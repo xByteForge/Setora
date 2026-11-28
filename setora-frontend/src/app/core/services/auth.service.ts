@@ -21,12 +21,10 @@ interface Session {
   accessToken: string;
   refreshToken: string;
   expiresAt: number;
-
   rememberMe: boolean;
 }
 
 const LOCAL_KEY = 'setora_refresh_token';
-
 const SESSION_KEY = 'setora_session_refresh_token';
 
 const REFRESH_BEFORE_EXPIRY_MS = 60_000;
@@ -42,13 +40,12 @@ export class AuthService {
 
   private readonly session = signal<Session | null>(null);
   private timer: ReturnType<typeof setTimeout> | null = null;
-
   private refresh$: Observable<string> | null = null;
 
+  private sessionEpoch = 0;
+
   readonly accessToken = computed(() => this.session()?.accessToken ?? null);
-
   readonly isAuthenticated = computed(() => this.session() !== null);
-
   readonly ready: Promise<void>;
 
   constructor() {
@@ -56,7 +53,10 @@ export class AuthService {
   }
 
   login(request: LoginRequest, rememberMe = false): Observable<AuthResponse> {
-    return this.authApi.login(request).pipe(tap((res) => this.activate(res, rememberMe)));
+    const epoch = this.sessionEpoch;
+    return this.authApi.login(request).pipe(
+      tap((res) => this.activateIfCurrent(res, rememberMe, epoch)),
+    );
   }
 
   register(request: RegisterRequest): Observable<AuthResponse> {
@@ -85,14 +85,19 @@ export class AuthService {
     const current = this.session();
     if (!current) return throwError(() => new Error('No active session.'));
 
+    const epoch = this.sessionEpoch;
+
     this.refresh$ = this.authApi.refresh({ refreshToken: current.refreshToken }).pipe(
-      tap((res) => this.activate(res, current.rememberMe)),
+      tap((res) => this.activateIfCurrent(res, current.rememberMe, epoch)),
       map((res) => res.accessToken),
       catchError((error: unknown) => {
+        if (epoch !== this.sessionEpoch) return throwError(() => error);
         this.expireSession();
         return throwError(() => error);
       }),
-      finalize(() => (this.refresh$ = null)),
+      finalize(() => {
+        if (epoch === this.sessionEpoch) this.refresh$ = null;
+      }),
       shareReplay(1),
     );
 
@@ -112,6 +117,7 @@ export class AuthService {
   }
 
   private async restore(): Promise<void> {
+    const epoch = this.sessionEpoch;
     const remembered = this.storage(true)?.getItem(LOCAL_KEY);
     const tabScoped = this.storage(false)?.getItem(SESSION_KEY);
     const stored = remembered ?? tabScoped;
@@ -123,11 +129,19 @@ export class AuthService {
       await firstValueFrom(
         this.authApi
           .refresh({ refreshToken: stored })
-          .pipe(tap((res) => this.activate(res, rememberMe))),
+          .pipe(tap((res) => this.activateIfCurrent(res, rememberMe, epoch))),
       );
     } catch {
-      this.removeStored();
+      if (epoch === this.sessionEpoch) this.removeStored();
     }
+  }
+
+  
+  private activateIfCurrent(res: AuthResponse, rememberMe: boolean, epoch: number): void {
+    if (epoch !== this.sessionEpoch) {
+      throw new Error('Session ended before the response arrived.');
+    }
+    this.activate(res, rememberMe);
   }
 
   private activate(res: AuthResponse, rememberMe: boolean): void {
@@ -162,6 +176,8 @@ export class AuthService {
   }
 
   private endSession(): void {
+    this.sessionEpoch++;
+    this.refresh$ = null;
     this.clearTimer();
     this.session.set(null);
     this.users.reset();

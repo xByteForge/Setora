@@ -144,7 +144,12 @@
               (click)="showPassword.set(!showPassword())"
               [attr.aria-label]="'AUTH.COMMON.TOGGLE_PASSWORD' | transloco"
             >
-              {{ (showPassword() ? 'AUTH.COMMON.HIDE' : 'AUTH.COMMON.SHOW') | transloco }}
+              @if (showPassword()) {
+                <svg lucideEyeOff [size]="16" aria-hidden="true"></svg>
+              } @else {
+                <svg lucideEye [size]="16" aria-hidden="true"></svg>
+              }
+              <span>{{ (showPassword() ? 'AUTH.COMMON.HIDE' : 'AUTH.COMMON.SHOW') | transloco }}</span>
             </button>
           </div>
           @if (passwordError(); as key) {
@@ -171,7 +176,12 @@
               (click)="showConfirm.set(!showConfirm())"
               [attr.aria-label]="'AUTH.COMMON.TOGGLE_PASSWORD' | transloco"
             >
-              {{ (showConfirm() ? 'AUTH.COMMON.HIDE' : 'AUTH.COMMON.SHOW') | transloco }}
+              @if (showConfirm()) {
+                <svg lucideEyeOff [size]="16" aria-hidden="true"></svg>
+              } @else {
+                <svg lucideEye [size]="16" aria-hidden="true"></svg>
+              }
+              <span>{{ (showConfirm() ? 'AUTH.COMMON.HIDE' : 'AUTH.COMMON.SHOW') | transloco }}</span>
             </button>
           </div>
           @if (form.controls.confirmPassword.touched && form.hasError('passwordMismatch')) {

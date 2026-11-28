@@ -1,0 +1,44 @@
+@if (open()) {
+  <div
+    class="modal-backdrop"
+    *transloco="let t"
+    (click)="dismiss.emit()"
+  >
+    <div
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-modal-title"
+      [attr.aria-describedby]="messageKey() || message() ? 'confirm-modal-body' : null"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="confirm-modal-title" class="modal-title">
+        {{ titleKey() ? t(titleKey()!) : title() }}
+      </h2>
+
+      @if (messageKey() || message()) {
+        <p id="confirm-modal-body" class="modal-body">
+          {{ messageKey() ? t(messageKey()!) : message() }}
+        </p>
+      }
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="btn-cancel"
+          (click)="dismiss.emit()"
+        >
+          {{ cancelKey() ? t(cancelKey()!) : t('COMMON.CANCEL') }}
+        </button>
+
+        <button
+          type="button"
+          [class]="variant() === 'danger' ? 'btn-confirm btn-confirm--danger' : 'btn-confirm btn-confirm--primary'"
+          (click)="confirm.emit()"
+        >
+          {{ confirmKey() ? t(confirmKey()!) : t('COMMON.CONFIRM') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

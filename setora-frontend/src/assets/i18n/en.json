@@ -22,7 +22,9 @@
     "THEME_TO_LIGHT": "Switch to light theme",
     "NOTIFICATIONS": "Notifications",
     "LANGUAGE": "Language",
-    "LOGOUT": "Log out"
+    "LOGOUT": "Log out",
+    "LOGOUT_CONFIRM_TITLE": "Log out?",
+    "LOGOUT_CONFIRM_MESSAGE": "You will need to sign in again to access your account."
   },
   "APPOINTMENTS": {
     "SUMMARY": {
@@ -530,5 +532,10 @@
     "REGISTER_TITLE": "Register a new business",
     "REGISTER_TEXT": "Add your business to Setora and start accepting bookings.",
     "REGISTER_BUTTON": "Register business"
+  },
+  "COMMON": {
+    "CANCEL": "Cancel",
+    "CONFIRM": "Confirm"
   }
+  
 }

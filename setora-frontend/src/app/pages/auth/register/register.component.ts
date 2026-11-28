@@ -11,7 +11,7 @@ import { TranslocoModule } from '@ngneat/transloco';
 import { ApiError } from '../../../core/api/api-error.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
-import { LucideSun, LucideMoon } from '@lucide/angular';
+import { LucideSun, LucideMoon, LucideEye, LucideEyeOff } from '@lucide/angular';
 import { COUNTRY_OPTIONS } from '../../../core/constants/countries';
 
 type RegisterField =
@@ -27,7 +27,7 @@ type RegisterField =
 
 function strongPassword(control: AbstractControl): ValidationErrors | null {
   const value: string = control.value ?? '';
-  if (!value) return null; // lipsa valorii e tratată de Validators.required
+  if (!value) return null; 
 
   const errors: ValidationErrors = {};
   if (value.length < 8 || value.length > 64) errors['length'] = true;
@@ -53,7 +53,7 @@ function fieldsMatch(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoModule, LucideSun, LucideMoon],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoModule, LucideSun, LucideMoon, LucideEye, LucideEyeOff],
   templateUrl: './register.component.html',
   styleUrls: ['../auth-shared.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -20,12 +20,17 @@ function relativeApiPath(requestUrl: string, apiBaseUrl: string): string | null 
 
   if (target.origin !== api.origin) return null;
 
-  const basePath = api.pathname.replace(/\/$/, '');
-  const pathname = target.pathname.replace(/\/$/, '');
+  const basePath = api.pathname.replace(/\/+$/, '');
+  const pathname = target.pathname.replace(/\/+$/, '');
 
-  if (pathname !== basePath && !pathname.startsWith(`${basePath}/`)) return null;
+  const isMatch =
+    pathname === basePath ||
+    (basePath === '' ? pathname.startsWith('/') : pathname.startsWith(`${basePath}/`));
 
-  return pathname.slice(basePath.length) || '/';
+  if (!isMatch) return null;
+
+  const relative = pathname.slice(basePath.length);
+  return relative || '/';
 }
 
 function withToken(req: HttpRequest<unknown>, token: string): HttpRequest<unknown> {

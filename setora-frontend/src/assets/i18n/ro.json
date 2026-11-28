@@ -18,7 +18,9 @@
     "THEME_TO_LIGHT": "Comută la tema luminoasă",
     "NOTIFICATIONS": "Notificări",
     "LANGUAGE": "Limba",
-    "LOGOUT": "Deconectare"
+    "LOGOUT": "Deconectare",
+    "LOGOUT_CONFIRM_TITLE": "Te deconectezi?",
+    "LOGOUT_CONFIRM_MESSAGE": "Va trebui să te autentifici din nou pentru a accesa contul."
   },
   "HINT": {
     "PHONE_BOOKINGS": "Programările telefonice pot fi adăugate direct în calendar.",
@@ -530,5 +532,9 @@
     "REGISTER_TITLE": "Înregistrează o afacere nouă",
     "REGISTER_TEXT": "Adaugă afacerea ta în Setora și începe să primești programări.",
     "REGISTER_BUTTON": "Înregistrează afacerea"
+  },
+  "COMMON": {
+    "CANCEL": "Anulează",
+    "CONFIRM": "Confirmă"
   }
 }
