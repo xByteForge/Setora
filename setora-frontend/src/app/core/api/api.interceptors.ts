@@ -1,10 +1,9 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, throwError } from 'rxjs';
+import { catchError, switchMap, throwError } from 'rxjs';
 import { API_BASE_URL } from './api.config';
-
+import { ApiError, toApiError } from './api-error.interceptor';
 import { AuthService } from '../services/auth.service';
-import { toApiError } from './api-error.interceptor';
 
 const PUBLIC_PATHS = new Set(['/auth/login', '/auth/register', '/auth/refresh']);
 
@@ -21,25 +20,45 @@ function relativeApiPath(requestUrl: string, apiBaseUrl: string): string | null 
 
   if (target.origin !== api.origin) return null;
 
-  const basePath = api.pathname.replace(/\/$/, '');
-  const pathname = target.pathname.replace(/\/$/, '');
+  const basePath = api.pathname.replace(/\/+$/, '');
+  const pathname = target.pathname.replace(/\/+$/, '');
 
-  if (pathname !== basePath && !pathname.startsWith(`${basePath}/`)) return null;
+  const isMatch =
+    pathname === basePath ||
+    (basePath === '' ? pathname.startsWith('/') : pathname.startsWith(`${basePath}/`));
 
-  return pathname.slice(basePath.length) || '/';
+  if (!isMatch) return null;
+
+  const relative = pathname.slice(basePath.length);
+  return relative || '/';
+}
+
+function withToken(req: HttpRequest<unknown>, token: string): HttpRequest<unknown> {
+  return req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
 }
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const relativePath = relativeApiPath(req.url, inject(API_BASE_URL));
 
-  if (relativePath === null) return next(req);
+  if (relativePath === null || PUBLIC_PATHS.has(relativePath) || req.headers.has('Authorization')) {
+    return next(req);
+  }
 
-  if (PUBLIC_PATHS.has(relativePath)) return next(req);
-
-  const token = inject(AuthService).accessToken();
+  const auth = inject(AuthService);
+  const token = auth.accessToken();
   if (!token) return next(req);
 
-  return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
+  return next(withToken(req, token)).pipe(
+    catchError((error: unknown) => {
+      if (!(error instanceof ApiError) || !error.isUnauthorized) {
+        return throwError(() => error);
+      }
+
+      return auth
+        .refreshAccessToken()
+        .pipe(switchMap((newToken) => next(withToken(req, newToken))));
+    }),
+  );
 };
 
 export const apiErrorInterceptor: HttpInterceptorFn = (req, next) =>

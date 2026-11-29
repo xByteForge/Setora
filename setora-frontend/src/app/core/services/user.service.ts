@@ -1,10 +1,11 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import { UserApi } from '../api/user.api';
 import { User } from '../models/user.model';
 import { UserNotificationPreference } from '../models/enums/notification-type.model';
 import { EmailChange } from '../ui-models/email-change.model';
 import { ApiError } from '../api/api-error.interceptor';
+import { UserRole } from '../models/enums/user-role.model';
 
 export interface ProfileUpdate {
   firstName: string;
@@ -38,6 +39,8 @@ export class UserService {
 
   readonly currentUser = this.userSignal.asReadonly();
   readonly avatarUrl = this.avatarSignal.asReadonly();
+
+  readonly role = computed<UserRole | null>(() => this.userSignal()?.role ?? null);
 
   setCurrentUser(user: User): void {
     this.userSignal.set(user);
@@ -131,5 +134,11 @@ export class UserService {
     const user = this.userSignal();
     if (!user) throw new Error('Current user is not loaded yet.');
     return user;
+  }
+
+  reset(): void {
+    this.userSignal.set(null);
+    this.clearAvatar();
+    this.preferencesSignal.set(DEFAULT_NOTIFICATION_PREFERENCES);
   }
 }

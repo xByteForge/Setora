@@ -1,5 +1,6 @@
+@if (auth.isAuthenticated() || hideSidebar()) {
 <div class="app-layout" [class.no-sidebar]="hideSidebar()">
-  @if (!hideSidebar()) {
+  @if (auth.isAuthenticated() && !hideSidebar()) {
   <app-sidebar></app-sidebar>
   }
   <main class="main-content">
@@ -13,3 +14,8 @@
     </div>
   </main>
 </div>
+} @else {
+<div class="guest-shell">
+  <router-outlet></router-outlet>
+</div>
+}
