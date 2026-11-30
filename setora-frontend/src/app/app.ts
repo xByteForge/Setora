@@ -44,6 +44,12 @@ export class App {
     () => (this.routeData()['topbarBackLabelKey'] as string | undefined) ?? null,
   );
 
+  protected readonly topbarBusinessName = computed(() =>
+    this.routeData()['topbarShowBusinessName']
+      ? (this.businessService.current()?.name ?? '')
+      : null,
+  );
+
   constructor() {
     this.businessService.setCurrent(this.catalog.getBusiness());
   }

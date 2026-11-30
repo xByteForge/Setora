@@ -9,6 +9,7 @@ const MAX_PER_GROUP = 5;
 const PAGES = [
   { labelKey: 'NAV.DISCOVER', url: '/discover' },
   { labelKey: 'NAV.APPOINTMENTS', url: '/appointments' },
+  { labelKey: 'NAV.MY_BUSINESSES', url: '/my-businesses' },
   { labelKey: 'NAV.SERVICES', url: '/services' },
   { labelKey: 'NAV.EMPLOYEES', url: '/employees' },
   { labelKey: 'NAV.CLIENTS', url: '/clients' },

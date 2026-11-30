@@ -64,8 +64,11 @@ export class TopbarComponent {
   readonly auth = inject(AuthService);
 
   readonly hideSidebar = input(false);
+
   readonly backUrl = input<string | null>(null);
   readonly backLabelKey = input<string | null>(null);
+  readonly businessName = input<string | null>(null);
+
   readonly unreadCount = input(0);
   readonly notificationsClicked = output<void>();
 

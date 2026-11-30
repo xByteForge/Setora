@@ -60,6 +60,19 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'edit-business-details/:id',
+        data: {
+          breadcrumb: 'MY_BUSINESSES.EDIT_TITLE',
+          topbarBackUrl: '/my-businesses',
+          topbarBackLabelKey: 'MY_BUSINESSES.BACK',
+          topbarShowBusinessName: true,
+        },
+        loadComponent: () =>
+          import('./pages/edit-business-details/edit-business-details.component').then(
+            (m) => m.EditBusinessDetailsComponent,
+          ),
+      },
+      {
         path: 'settings',
         data: { breadcrumb: 'NAV.SETTINGS' },
         loadComponent: () =>
