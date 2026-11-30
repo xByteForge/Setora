@@ -19,7 +19,5 @@ export class EditBusinessDetailsComponent {
 
   readonly business = this.businessService.current;
 
-  readonly businessId = toSignal(
-      this.route.paramMap.pipe(map((p) => p.get('id')))
-  );
+  readonly businessId = toSignal(this.route.paramMap.pipe(map((p) => p.get('id'))));
 }

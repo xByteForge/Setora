@@ -4,12 +4,12 @@
   <app-sidebar></app-sidebar>
   }
   <main class="main-content">
-      <app-topbar
-              [hideSidebar]="hideSidebar()"
-              [backUrl]="topbarBackUrl()"
-              [backLabelKey]="topbarBackLabelKey()"
-              [businessName]="topbarBusinessName()"
-      ></app-topbar>
+    <app-topbar
+      [hideSidebar]="hideSidebar()"
+      [backUrl]="topbarBackUrl()"
+      [backLabelKey]="topbarBackLabelKey()"
+      [businessName]="topbarBusinessName()"
+    ></app-topbar>
     <div class="page-content">
       <router-outlet></router-outlet>
     </div>

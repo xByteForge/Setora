@@ -45,9 +45,9 @@ export class App {
   );
 
   protected readonly topbarBusinessName = computed(() =>
-      this.routeData()['topbarShowBusinessName']
-          ? (this.businessService.current()?.name ?? '')
-          : null,
+    this.routeData()['topbarShowBusinessName']
+      ? (this.businessService.current()?.name ?? '')
+      : null,
   );
 
   constructor() {

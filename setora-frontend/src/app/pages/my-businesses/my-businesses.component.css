@@ -63,9 +63,9 @@
   cursor: pointer;
 
   transition:
-          transform 200ms ease,
-          background-color 200ms ease,
-          box-shadow 200ms ease;
+    transform 200ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
 }
 
 .btn-primary:hover {
@@ -83,7 +83,6 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-
 
 .businesses-section {
   display: flex;
@@ -203,7 +202,6 @@
   white-space: nowrap;
 }
 
-
 .btn-edit {
   display: inline-flex;
   align-items: center;
@@ -222,9 +220,9 @@
   cursor: pointer;
 
   transition:
-          transform 200ms ease,
-          background-color 200ms ease,
-          box-shadow 200ms ease;
+    transform 200ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
 }
 
 .btn-edit:hover {
@@ -300,7 +298,6 @@
   .page-search {
     margin-bottom: 16px;
   }
-
 }
 
 @media (prefers-reduced-motion: reduce) {

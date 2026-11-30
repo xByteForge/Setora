@@ -1,6 +1,6 @@
 <header class="topbar" *transloco="let t">
   @if (businessName() !== null) {
-      <h1 class="mobile-title">{{ businessName() }}</h1>
+    <h1 class="mobile-title">{{ businessName() }}</h1>
   }
 
   @if (hideSidebar()) {
@@ -11,7 +11,11 @@
       <span class="brand-name">SETORA</span>
     </a>
   } @else {
-      <nav class="breadcrumb" [class.hide-mobile]="businessName() !== null" [attr.aria-label]="t('HEADER.BREADCRUMB')">
+    <nav
+      class="breadcrumb"
+      [class.hide-mobile]="businessName() !== null"
+      [attr.aria-label]="t('HEADER.BREADCRUMB')"
+    >
       <ol>
         @for (item of items(); track $index; let last = $last) {
           <li>
@@ -121,12 +125,12 @@
 
     @if (!hideSidebar()) {
       <button
-              type="button"
-              class="menu-btn"
-              [class.hide-mobile]="businessName() !== null"
-              (click)="menu.toggle()"
-              aria-haspopup="dialog"
-              [attr.aria-expanded]="menu.open()"
+        type="button"
+        class="menu-btn"
+        [class.hide-mobile]="businessName() !== null"
+        (click)="menu.toggle()"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="menu.open()"
       >
         {{ t('MENU.TITLE') }}
       </button>
