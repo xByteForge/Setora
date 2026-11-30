@@ -5,6 +5,15 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface RegisterRequest {
+  firstName: string;
+  lastName: string;
+  username: string;
+  email: string;
+  phoneNumber: string | null;
+  password: string;
+}
+
 export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
@@ -13,10 +22,10 @@ export interface AuthResponse {
   user: User;
 }
 
-export interface RefreshTokenRequest {
+export interface LogoutRequest {
   refreshToken: string;
 }
 
-export interface LogoutRequest {
+export interface RefreshTokenRequest {
   refreshToken: string;
 }

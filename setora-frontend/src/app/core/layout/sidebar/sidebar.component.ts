@@ -5,6 +5,8 @@ import { TranslocoModule } from '@ngneat/transloco';
 import { ThemeService } from '../../services/theme.service';
 import { MobileMenuService } from '../../services/mobile-menu.service';
 import { UserService } from '../../services/user.service';
+import { AuthService } from '../../services/auth.service';
+import { UserRole } from '../../models/enums/user-role.model';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,6 +22,8 @@ interface NavItem {
   labelKey: string;
   iconClass: string;
   badge?: number;
+  /** Rolurile care văd elementul. Lipsa listei înseamnă că îl văd toți. */
+  roles?: UserRole[];
 }
 
 @Component({
@@ -34,6 +38,7 @@ export class SidebarComponent {
   readonly menu = inject(MobileMenuService);
   readonly theme = inject(ThemeService);
   private readonly userService = inject(UserService);
+  readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   private readonly currentUrl = toSignal(
@@ -64,6 +69,7 @@ export class SidebarComponent {
   businessSubtitle = 'Spațiu business · București';
 
   readonly currentUser = this.userService.currentUser;
+  readonly userAvatarUrl = this.userService.avatarUrl;
 
   constructor() {
     effect(() => {
@@ -96,22 +102,73 @@ export class SidebarComponent {
     return `${u.firstName?.charAt(0) ?? ''}${u.lastName?.charAt(0) ?? ''}`.toUpperCase();
   });
 
-  readonly userAvatarUrl = this.userService.avatarUrl;
+  readonly isOwner = computed(() => this.userService.role() === 'ADMIN');
 
   navItems: NavItem[] = [
-    { path: '/discover', labelKey: 'NAV.DISCOVER', iconClass: 'fa-regular fa-compass' },
+    // Vizibile pentru orice utilizator logat
+    {
+      path: '/discover',
+      labelKey: 'NAV.DISCOVER',
+      iconClass: 'fa-regular fa-compass',
+      roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
+    },
     {
       path: '/appointments',
       labelKey: 'NAV.APPOINTMENTS',
       iconClass: 'fa-regular fa-calendar',
-      badge: 9,
+      roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
     },
-    { path: '/services', labelKey: 'NAV.SERVICES', iconClass: 'fa-solid fa-briefcase' },
-    { path: '/employees', labelKey: 'NAV.EMPLOYEES', iconClass: 'fa-solid fa-users' },
-    { path: '/clients', labelKey: 'NAV.CLIENTS', iconClass: 'fa-regular fa-id-card' },
-    { path: '/locations', labelKey: 'NAV.LOCATIONS', iconClass: 'fa-solid fa-location-dot' },
-    { path: '/working-hours', labelKey: 'NAV.WORKING_HOURS', iconClass: 'fa-regular fa-clock' },
+    {
+      path: '/my-businesses',
+      labelKey: 'NAV.MY_BUSINESSES',
+      iconClass: 'fa-solid fa-store',
+      roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
+    },
+
+    // Doar proprietarul (ADMIN)
+    {
+      path: '/services',
+      labelKey: 'NAV.SERVICES',
+      iconClass: 'fa-solid fa-briefcase',
+      roles: ['ADMIN'],
+    },
+    {
+      path: '/employees',
+      labelKey: 'NAV.EMPLOYEES',
+      iconClass: 'fa-solid fa-users',
+      roles: ['ADMIN'],
+    },
+    {
+      path: '/clients',
+      labelKey: 'NAV.CLIENTS',
+      iconClass: 'fa-regular fa-id-card',
+      roles: ['ADMIN'],
+    },
+    {
+      path: '/locations',
+      labelKey: 'NAV.LOCATIONS',
+      iconClass: 'fa-solid fa-location-dot',
+      roles: ['ADMIN'],
+    },
+    {
+      path: '/working-hours',
+      labelKey: 'NAV.WORKING_HOURS',
+      iconClass: 'fa-regular fa-clock',
+      roles: ['ADMIN'],
+    },
   ];
+
+  readonly visibleNavItems = computed(() => {
+    const role = this.userService.role();
+    return this.navItems.filter(
+      (item) => !item.roles || (role !== null && item.roles.includes(role)),
+    );
+  });
+
+  logout(): void {
+    this.menu.close();
+    this.auth.logout();
+  }
 
   @HostListener('document:keydown.escape')
   onEsc(): void {

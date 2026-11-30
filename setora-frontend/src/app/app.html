@@ -1,5 +1,6 @@
+@if (auth.isAuthenticated() || hideSidebar()) {
 <div class="app-layout" [class.no-sidebar]="hideSidebar()">
-  @if (!hideSidebar()) {
+  @if (auth.isAuthenticated() && !hideSidebar()) {
   <app-sidebar></app-sidebar>
   }
   <main class="main-content">
@@ -7,9 +8,15 @@
       [hideSidebar]="hideSidebar()"
       [backUrl]="topbarBackUrl()"
       [backLabelKey]="topbarBackLabelKey()"
+      [businessName]="topbarBusinessName()"
     ></app-topbar>
     <div class="page-content">
       <router-outlet></router-outlet>
     </div>
   </main>
 </div>
+} @else {
+<div class="guest-shell">
+  <router-outlet></router-outlet>
+</div>
+}

@@ -8,7 +8,8 @@
     "WORKING_HOURS": "Program de lucru",
     "SETTINGS": "Setări",
     "DISCOVER": "Descoperă",
-    "BOOKINGS": "Rezervările mele"
+    "BOOKINGS": "Rezervările mele",
+    "MY_BUSINESSES": "Afacerile mele"
   },
   "HEADER": {
     "SEARCH": "Caută businessuri, servicii...",
@@ -16,7 +17,10 @@
     "THEME_TO_DARK": "Comută la tema întunecată",
     "THEME_TO_LIGHT": "Comută la tema luminoasă",
     "NOTIFICATIONS": "Notificări",
-    "LANGUAGE": "Limba"
+    "LANGUAGE": "Limba",
+    "LOGOUT": "Deconectare",
+    "LOGOUT_CONFIRM_TITLE": "Te deconectezi?",
+    "LOGOUT_CONFIRM_MESSAGE": "Va trebui să te autentifici din nou pentru a accesa contul."
   },
   "HINT": {
     "PHONE_BOOKINGS": "Programările telefonice pot fi adăugate direct în calendar.",
@@ -296,13 +300,62 @@
       "CONFIRM_BUTTON": "Da, șterge contul"
     }
   },
+  "AUTH": {
+    "COMMON": {
+      "SHOW": "Arată",
+      "HIDE": "Ascunde",
+      "TOGGLE_PASSWORD": "Arată sau ascunde parola"
+    },
+    "LOGIN": {
+      "TITLE": "Bine ai revenit!",
+      "SUBTITLE": "Intră în cont pentru a-ți vedea programările.",
+      "EMAIL": "E-mail",
+      "PASSWORD": "Parolă",
+      "SUBMIT": "Autentifică-te",
+      "SUBMITTING": "Se autentifică...",
+      "EMAIL_INVALID": "Introdu o adresă de e-mail validă.",
+      "PASSWORD_REQUIRED": "Introdu parola.",
+      "INVALID_CREDENTIALS": "E-mailul sau parola sunt incorecte.",
+      "SESSION_EXPIRED": "Sesiunea ta a expirat. Autentifică-te din nou.",
+      "NO_ACCOUNT": "Nu ai cont?",
+      "REGISTER_LINK": "Creează un cont",
+      "REMEMBER_ME": "Ține-mă minte"
+    },
+    "REGISTER": {
+      "TITLE": "Creează-ți contul",
+      "SUBTITLE": "Descoperă servicii și gestionează-ți programările.",
+      "FIRST_NAME": "Prenume",
+      "LAST_NAME": "Nume",
+      "PHONE": "Număr de telefon",
+      "EMAIL": "E-mail",
+      "PASSWORD": "Parolă",
+      "CONFIRM_PASSWORD": "Confirmă parola",
+      "REQUIRED": "Câmp obligatoriu.",
+      "EMAIL_INVALID": "Introdu o adresă de e-mail validă.",
+      "EMAIL_TAKEN": "Acest e-mail este deja folosit.",
+      "PHONE_TOO_LONG": "Numărul de telefon poate avea maximum 30 de caractere.",
+      "PASSWORD_LENGTH": "Parola trebuie să aibă între 8 și 64 de caractere.",
+      "PASSWORD_MISMATCH": "Parolele nu coincid.",
+      "SUBMIT": "Creează contul",
+      "SUBMITTING": "Se creează contul...",
+      "HAS_ACCOUNT": "Ai deja cont?",
+      "LOGIN_LINK": "Autentifică-te",
+      "USERNAME": "Nume de utilizator",
+      "CONFIRM_EMAIL": "Confirmă e-mailul",
+      "EMAIL_MISMATCH": "Adresele de e-mail nu coincid.",
+      "PASSWORD_UPPERCASE": "Parola trebuie să conțină cel puțin o literă mare.",
+      "PASSWORD_LOWERCASE": "Parola trebuie să conțină cel puțin o literă mică.",
+      "PASSWORD_SPECIAL": "Parola trebuie să conțină cel puțin un caracter special.",
+      "PASSWORD_HINT": "Minimum 8 caractere, cu majuscule, minuscule și un caracter special."
+    }
+  },
   "BUSINESS_REGISTRATION": {
     "TITLE": "Înregistrează-ți businessul",
     "SUBTITLE": "Completează datele și verifică profilul înainte de publicare.",
     "REQUIRED_HINT": "Câmpurile marcate cu",
     "REQUIRED_HINT_END": "sunt obligatorii.",
     "BACK": "Înapoi",
-    "BACK_TO_AUTH": "Înapoi la autentificare",
+    "BACK_TO_BUSINESSES": "Înapoi la afacerile mele",
     "JUMP_TO": "Sari la secțiune",
     "SECTIONS": {
       "BUSINESS_PROFILE": "1. Profilul businessului",
@@ -463,6 +516,30 @@
       "HINT": "Profilul devine public doar după finalizarea înregistrării.",
       "SUCCESS": "Datele sunt valide. Businessul a fost înregistrat (demo)."
     },
-    "DEMO_NOTE": "Date, fotografii și hartă demonstrative. Exemplu de validare: URL indisponibil."
+    "DEMO_NOTE": "Date, fotografii și hartă demonstrative. Exemplu de validare: URL indisponibil.",
+    "STATUS": {
+      "PENDING_TITLE": "Înregistrăm businessul…",
+      "PENDING_SUBTITLE": "Verificăm datele și creăm profilul public al businessului.",
+      "PENDING_NOTE": "Durează doar câteva secunde. Nu e nevoie să faci nimic.",
+      "PENDING_BUTTON": "Se înregistrează…",
+      "SUCCESS_TITLE": "Business înregistrat!",
+      "SUCCESS_SUBTITLE": "Profilul {{name}} a fost creat cu succes.",
+      "VIEW_PROFILE": "Vezi profilul businessului",
+      "BACK_TO_DISCOVER": "Înapoi la lista de businessuri"
+    }
+  },
+  "MY_BUSINESSES": {
+    "REGISTER_TITLE": "Înregistrează o afacere nouă",
+    "REGISTER_TEXT": "Adaugă afacerea ta în Setora și începe să primești programări.",
+    "REGISTER_BUTTON": "Înregistrează afacerea",
+    "EDIT_BUTTON": "Editează",
+    "EDIT_ARIA": "Editează afacerea {{name}}",
+    "EDIT_TITLE": "Editează detaliile afacerii",
+    "BACK": "Înapoi la Afacerile mele",
+    "EMPTY": "Nu dețineți nicio afacere încă."
+  },
+  "COMMON": {
+    "CANCEL": "Anulează",
+    "CONFIRM": "Confirmă"
   }
 }
