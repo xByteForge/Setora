@@ -531,7 +531,12 @@
   "MY_BUSINESSES": {
     "REGISTER_TITLE": "Register a new business",
     "REGISTER_TEXT": "Add your business to Setora and start accepting bookings.",
-    "REGISTER_BUTTON": "Register business"
+    "REGISTER_BUTTON": "Register business",
+    "EDIT_BUTTON": "Edit",
+    "EDIT_ARIA": "Edit business {{name}}",
+    "EDIT_TITLE": "Edit business details",
+    "BACK": "Back to My Businesses",
+    "EMPTY": "You don't own any businesses yet."
   },
   "COMMON": {
     "CANCEL": "Cancel",

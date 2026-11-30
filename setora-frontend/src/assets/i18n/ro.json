@@ -531,7 +531,12 @@
   "MY_BUSINESSES": {
     "REGISTER_TITLE": "Înregistrează o afacere nouă",
     "REGISTER_TEXT": "Adaugă afacerea ta în Setora și începe să primești programări.",
-    "REGISTER_BUTTON": "Înregistrează afacerea"
+    "REGISTER_BUTTON": "Înregistrează afacerea",
+    "EDIT_BUTTON": "Editează",
+    "EDIT_ARIA": "Editează afacerea {{name}}",
+    "EDIT_TITLE": "Editează detaliile afacerii",
+    "BACK": "Înapoi la Afacerile mele",
+    "EMPTY": "Nu dețineți nicio afacere încă."
   },
   "COMMON": {
     "CANCEL": "Anulează",

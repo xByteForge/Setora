@@ -1,6 +1,8 @@
 <div class="my-businesses" *transloco="let t">
   <h1>{{ t('NAV.MY_BUSINESSES') }}</h1>
 
+  <app-universal-search class="page-search" />
+
   <section class="register-cta" aria-labelledby="register-cta-title">
     <div class="register-cta__text">
       <h2 id="register-cta-title">{{ t('MY_BUSINESSES.REGISTER_TITLE') }}</h2>
@@ -10,4 +12,67 @@
       {{ t('MY_BUSINESSES.REGISTER_BUTTON') }}
     </a>
   </section>
+
+  @if (pagedBusinesses().length) {
+    <section class="businesses-section" aria-label="Lista businessurilor tale">
+      <div class="business-list">
+        @for (b of pagedBusinesses(); track b.id) {
+          <article class="business-card">
+            <!-- Thumbnail / placeholder -->
+            <div class="business-card__media">
+              @if (b.thumbnailUrl && !isImageFailed(b.id)) {
+                <img
+                  [src]="b.thumbnailUrl"
+                  [alt]="b.name"
+                  loading="lazy"
+                  (error)="onImageError(b.id)"
+                />
+              } @else {
+                <div class="business-card__placeholder" aria-hidden="true">
+                  <span>{{ getInitials(b.name) }}</span>
+                </div>
+              }
+            </div>
+
+            <!-- Detalii -->
+            <div class="business-card__body">
+              <span class="business-card__category">{{ b.category.name }}</span>
+              <h3 class="business-card__title">{{ b.name }}</h3>
+
+              <p class="business-card__location">
+                <svg lucideMapPin [size]="16" aria-hidden="true"></svg>
+                <span>{{ b.location.address }} · {{ b.location.locationName }}</span>
+              </p>
+
+              <p class="business-card__description">{{ b.description }}</p>
+
+              <div class="business-card__footer">
+                <span class="business-card__email">{{ b.email }}</span>
+
+                <a
+                  class="btn-edit"
+                  [routerLink]="['/edit-business-details', b.id]"
+                  [attr.aria-label]="t('MY_BUSINESSES.EDIT_ARIA', { name: b.name })"
+                >
+                  <svg lucidePencil [size]="16" aria-hidden="true"></svg>
+                  {{ t('MY_BUSINESSES.EDIT_BUTTON') }}
+                </a>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+
+      <app-pagination
+        [page]="page()"
+        [pageSize]="pageSize()"
+        [total]="total()"
+        [pageSizes]="[6, 12, 24]"
+        (pageChange)="setPage($event)"
+        (pageSizeChange)="setPageSize($event)"
+      />
+    </section>
+  } @else {
+    <p class="empty">{{ t('MY_BUSINESSES.EMPTY') }}</p>
+  }
 </div>

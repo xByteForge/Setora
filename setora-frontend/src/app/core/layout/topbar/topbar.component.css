@@ -182,6 +182,10 @@ app-universal-search {
   background: var(--mint-wash);
 }
 
+.mobile-title {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
@@ -197,6 +201,19 @@ app-universal-search {
 }
 
 @media (max-width: 900px) {
+  .mobile-title {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .topbar {
     padding: 0 16px;
     height: 64px;
@@ -241,5 +258,11 @@ app-universal-search {
   .menu-btn:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar:has(.mobile-title) .back-btn span {
+    display: none;
   }
 }

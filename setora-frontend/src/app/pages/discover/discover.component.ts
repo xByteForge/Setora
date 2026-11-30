@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
 import { BusinessDiscoveryService } from '../../core/services/business-discovery.service';
 import { BusinessListComponent } from './business-list/business-list.component';
-import { PaginationComponent } from './pagination/pagination.component';
+import { PaginationComponent } from '../../core/layout/pagination/pagination.component';
 import { ResultsHeaderComponent } from './results-header/results-header.component';
 import { ActiveFiltersChipsComponent } from './active-filters-chips/active-filters-chips.component';
 import { FiltersPanelComponent } from './filters-panel/filters-panel.component';
