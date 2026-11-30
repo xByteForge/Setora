@@ -81,4 +81,6 @@ public class Business {
     @OneToMany(mappedBy = "business", fetch = FetchType.LAZY)
     @BatchSize(size = 20)
     private List<ServiceItem> serviceItems = new ArrayList<>();
+
+    public static final String SLUG_REGEX = "^[a-z0-9]+(?:-[a-z0-9]+)*$";
 }

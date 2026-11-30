@@ -8,33 +8,45 @@ import static org.mockito.Mockito.*;
 import com.byteforge.setorabackend.business.dtos.*;
 import com.byteforge.setorabackend.business.mapper.BusinessMapper;
 import com.byteforge.setorabackend.business.model.Business;
+import com.byteforge.setorabackend.business.model.Category;
 import com.byteforge.setorabackend.business.repository.BusinessRepository;
+import com.byteforge.setorabackend.business.service.BusinessPhotoService;
+import com.byteforge.setorabackend.business.service.BusinessPhotoService.UploadedGallery;
 import com.byteforge.setorabackend.business.service.BusinessService;
+import com.byteforge.setorabackend.business.service.CategoryService;
 import com.byteforge.setorabackend.common.PaginationParams;
+import com.byteforge.setorabackend.error.exceptions.DataConflictException;
+import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
+import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.ServiceType;
+import com.byteforge.setorabackend.user.User;
+import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.*;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 @ExtendWith(MockitoExtension.class)
 class BusinessServiceTest {
@@ -44,6 +56,15 @@ class BusinessServiceTest {
 
     @Mock
     private BusinessMapper businessMapper;
+
+    @Mock
+    private CategoryService categoryService;
+
+    @Mock
+    private UserService userService;
+
+    @Mock
+    private BusinessPhotoService businessPhotoService;
 
     @InjectMocks
     private BusinessService businessService;
@@ -246,6 +267,69 @@ class BusinessServiceTest {
         assertThat(captured.getPageSize()).isEqualTo(20);
     }
 
+    @Test
+    void getBusinesses_withServiceAndPriceCriteria_computesMinPriceFromMatchingActiveItemsOnly() {
+        ServiceType haircut = new ServiceType();
+        haircut.setId(5);
+        ServiceType beard = new ServiceType();
+        beard.setId(6);
+
+        ServiceItem inactiveMatching = createServiceItem(false, haircut, new BigDecimal("20.00"));
+        ServiceItem wrongServiceType = createServiceItem(true, beard, new BigDecimal("25.00"));
+        ServiceItem missingServiceType = createServiceItem(true, null, new BigDecimal("30.00"));
+        ServiceItem belowMinPrice = createServiceItem(true, haircut, new BigDecimal("49.99"));
+        ServiceItem aboveMaxPrice = createServiceItem(true, haircut, new BigDecimal("150.01"));
+        ServiceItem validExpensive = createServiceItem(true, haircut, new BigDecimal("120.00"));
+        ServiceItem validCheapest = createServiceItem(true, haircut, new BigDecimal("75.00"));
+
+        Business business = createBusiness(1, "Studio Verde");
+        business.setServiceItems(List.of(
+                inactiveMatching,
+                wrongServiceType,
+                missingServiceType,
+                belowMinPrice,
+                aboveMaxPrice,
+                validExpensive,
+                validCheapest));
+
+        BusinessFilterCriteria criteria = new BusinessFilterCriteria(
+                null, null, null, null, null, 5, new BigDecimal("50.00"), new BigDecimal("150.00"), null, null, null);
+
+        Page<Business> repoPage = new PageImpl<>(List.of(business), Pageable.ofSize(10), 1);
+        when(businessRepository.findAll(ArgumentMatchers.<Specification<Business>>any(), any(Pageable.class)))
+                .thenReturn(repoPage);
+        when(businessMapper.toResponseDto(eq(business), any(BigDecimal.class)))
+                .thenReturn(createDto(1, "Studio Verde"));
+
+        businessService.getBusinesses(criteria, BusinessSortBy.NEWEST, new PaginationParams(0, 10));
+
+        verify(businessMapper).toResponseDto(business, new BigDecimal("75.00"));
+    }
+
+    @Test
+    void getBusinesses_whenNoServiceItemsMatchPriceCriteria_passesZeroAsMinPrice() {
+        ServiceType haircut = new ServiceType();
+        haircut.setId(5);
+
+        Business business = createBusiness(1, "Studio Verde");
+        business.setServiceItems(List.of(
+                createServiceItem(true, haircut, new BigDecimal("30.00")),
+                createServiceItem(true, haircut, new BigDecimal("200.00"))));
+
+        BusinessFilterCriteria criteria = new BusinessFilterCriteria(
+                null, null, null, null, null, 5, new BigDecimal("50.00"), new BigDecimal("150.00"), null, null, null);
+
+        Page<Business> repoPage = new PageImpl<>(List.of(business), Pageable.ofSize(10), 1);
+        when(businessRepository.findAll(ArgumentMatchers.<Specification<Business>>any(), any(Pageable.class)))
+                .thenReturn(repoPage);
+        when(businessMapper.toResponseDto(eq(business), any(BigDecimal.class)))
+                .thenReturn(createDto(1, "Studio Verde"));
+
+        businessService.getBusinesses(criteria, BusinessSortBy.NEWEST, new PaginationParams(0, 10));
+
+        verify(businessMapper).toResponseDto(business, BigDecimal.ZERO);
+    }
+
     // BusinessFilterCriteria validation & helper methods
     @Test
     void filterCriteria_validatesPriceAndTimeRanges() {
@@ -366,6 +450,205 @@ class BusinessServiceTest {
         verify(businessRepository).count(ArgumentMatchers.<Specification<Business>>any());
     }
 
+    // createBusiness
+    @Test
+    void createBusiness_whenValid_storesPhotosPersistsEntityAndReturnsDetailedDto() {
+        CreateBusinessRequestDto request = createValidRequest();
+        List<MultipartFile> photos =
+                List.of(new MockMultipartFile("photos", "cover.jpg", "image/jpeg", new byte[] {1, 2, 3}));
+
+        User owner = new User();
+        owner.setId(10);
+        Category category = new Category();
+        category.setId(1);
+        category.setName("Barbershop");
+
+        UploadedGallery gallery = new UploadedGallery(
+                List.of("businesses/img-1.jpg"),
+                List.of("https://cdn.example.com/businesses/img-1.jpg"),
+                "https://cdn.example.com/businesses/img-1.jpg");
+
+        Business mappedEntity = new Business();
+        Business savedEntity = createBusiness(42, "Studio Verde");
+        savedEntity.setSlug("studio-verde");
+        BusinessDetailedResponseDto expectedDto = createDetailedDto(42, "Studio Verde");
+
+        when(userService.findById(10)).thenReturn(owner);
+        when(categoryService.findById(1)).thenReturn(category);
+        when(businessPhotoService.storeAll(photos, 0)).thenReturn(gallery);
+        when(businessMapper.toEntity(
+                        eq(request),
+                        eq(owner),
+                        eq(category),
+                        eq(ZoneId.of("Europe/Bucharest")),
+                        eq(gallery.photoUrls()),
+                        eq(gallery.thumbnailUrl())))
+                .thenReturn(mappedEntity);
+        when(businessRepository.saveAndFlush(mappedEntity)).thenReturn(savedEntity);
+        when(businessMapper.toDetailedResponseDto(savedEntity)).thenReturn(expectedDto);
+
+        BusinessDetailedResponseDto result = businessService.createBusiness(10, request, photos);
+
+        assertThat(result).isEqualTo(expectedDto);
+        verify(businessPhotoService).validateSelection(photos, 0);
+        verify(businessPhotoService, never()).deleteAllQuietly(any());
+    }
+
+    @Test
+    void createBusiness_whenTimezoneInvalid_throwsInvalidInputExceptionBeforeUploading() {
+        CreateBusinessRequestDto request = new CreateBusinessRequestDto(
+                "Studio Verde",
+                "studio-verde",
+                null,
+                1,
+                null,
+                null,
+                "contact@studioverde.ro",
+                "Invalid/Timezone",
+                List.of(),
+                null);
+
+        assertThatThrownBy(() -> businessService.createBusiness(10, request, List.of()))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessageContaining("Invalid timezone");
+
+        verifyNoInteractions(businessRepository, userService, categoryService, businessPhotoService);
+    }
+
+    @Test
+    void createBusiness_whenSlugTaken_throwsDataConflictExceptionBeforeUploading() {
+        CreateBusinessRequestDto request = createValidRequest();
+        when(businessRepository.existsBySlugIgnoreCase("studio-verde")).thenReturn(true);
+
+        assertThatThrownBy(() -> businessService.createBusiness(10, request, List.of()))
+                .isInstanceOf(DataConflictException.class)
+                .hasMessage("This slug is not available.");
+
+        verify(businessPhotoService, never()).storeAll(any(), any());
+    }
+
+    @Test
+    void createBusiness_whenEmailTaken_throwsDataConflictExceptionBeforeUploading() {
+        CreateBusinessRequestDto request = createValidRequest();
+        when(businessRepository.existsByEmailIgnoreCase("contact@studioverde.ro"))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> businessService.createBusiness(10, request, List.of()))
+                .isInstanceOf(DataConflictException.class)
+                .hasMessage("This email is not available.");
+
+        verify(businessPhotoService, never()).storeAll(any(), any());
+    }
+
+    @Test
+    void createBusiness_whenOwnerNotFound_throwsEntityNotFoundExceptionBeforeUploading() {
+        CreateBusinessRequestDto request = createValidRequest();
+        when(userService.findById(10)).thenThrow(new EntityNotFoundException("User not found"));
+
+        assertThatThrownBy(() -> businessService.createBusiness(10, request, List.of()))
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessage("User not found");
+
+        verify(businessPhotoService, never()).storeAll(any(), any());
+    }
+
+    @Test
+    void createBusiness_whenCategoryNotFound_throwsEntityNotFoundExceptionBeforeUploading() {
+        CreateBusinessRequestDto request = createValidRequest();
+        when(categoryService.findById(1)).thenThrow(new EntityNotFoundException("Category not found"));
+
+        assertThatThrownBy(() -> businessService.createBusiness(10, request, List.of()))
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessage("Category not found");
+
+        verify(businessPhotoService, never()).storeAll(any(), any());
+    }
+
+    @Test
+    void createBusiness_whenSaveThrowsDataIntegrityViolation_rollsBackPhotosAndThrowsConflict() {
+        CreateBusinessRequestDto request = createValidRequest();
+        List<String> keys = List.of("businesses/img-1.jpg");
+        UploadedGallery gallery =
+                new UploadedGallery(keys, List.of("https://cdn.example.com/1.jpg"), "https://cdn.example.com/1.jpg");
+
+        when(businessPhotoService.storeAll(any(), eq(0))).thenReturn(gallery);
+        when(businessRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
+
+        assertThatThrownBy(() -> businessService.createBusiness(10, request, List.of()))
+                .isInstanceOf(DataConflictException.class)
+                .hasMessage("This slug or email is not available.");
+
+        verify(businessPhotoService).deleteAllQuietly(keys);
+    }
+
+    @Test
+    void createBusiness_whenUnexpectedRuntimeExceptionOccurs_rollsBackPhotosAndRethrows() {
+        CreateBusinessRequestDto request = createValidRequest();
+        List<String> keys = List.of("businesses/img-1.jpg");
+        UploadedGallery gallery =
+                new UploadedGallery(keys, List.of("https://cdn.example.com/1.jpg"), "https://cdn.example.com/1.jpg");
+
+        when(businessPhotoService.storeAll(any(), eq(0))).thenReturn(gallery);
+        when(businessRepository.saveAndFlush(any())).thenThrow(new IllegalStateException("DB down"));
+
+        assertThatThrownBy(() -> businessService.createBusiness(10, request, List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("DB down");
+
+        verify(businessPhotoService).deleteAllQuietly(keys);
+    }
+
+    // isSlugAvailable
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "\t\n"})
+    void isSlugAvailable_whenNullOrBlank_throwsInvalidInputException(String rawSlug) {
+        assertThatThrownBy(() -> businessService.isSlugAvailable(rawSlug))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("Slug is required");
+
+        verifyNoInteractions(businessRepository);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ab", "a", "-studio", "studio-", "studio--verde", "studio_verde", "studio verde!"})
+    void isSlugAvailable_whenFormatOrMinLengthInvalid_returnsUnavailableWithoutQueryingRepository(String rawSlug) {
+        SlugAvailabilityResponseDto result = businessService.isSlugAvailable(rawSlug);
+
+        assertThat(result.available()).isFalse();
+        verify(businessRepository, never()).existsBySlugIgnoreCase(any());
+    }
+
+    @Test
+    void isSlugAvailable_whenSlugExceedsMaxLength_returnsUnavailableWithoutQueryingRepository() {
+        String tooLongSlug = "a".repeat(101);
+
+        SlugAvailabilityResponseDto result = businessService.isSlugAvailable(tooLongSlug);
+
+        assertThat(result).isEqualTo(new SlugAvailabilityResponseDto(tooLongSlug, false));
+        verify(businessRepository, never()).existsBySlugIgnoreCase(any());
+    }
+
+    @Test
+    void isSlugAvailable_whenValidAndNotTaken_normalizesSlugAndReturnsAvailable() {
+        when(businessRepository.existsBySlugIgnoreCase("studio-verde-01")).thenReturn(false);
+
+        SlugAvailabilityResponseDto result = businessService.isSlugAvailable("  Studio-Verde-01  ");
+
+        assertThat(result).isEqualTo(new SlugAvailabilityResponseDto("studio-verde-01", true));
+        verify(businessRepository).existsBySlugIgnoreCase("studio-verde-01");
+    }
+
+    @Test
+    void isSlugAvailable_whenValidAndAlreadyTaken_normalizesSlugAndReturnsUnavailable() {
+        when(businessRepository.existsBySlugIgnoreCase("studio-verde")).thenReturn(true);
+
+        SlugAvailabilityResponseDto result = businessService.isSlugAvailable("  STUDIO-VERDE ");
+
+        assertThat(result).isEqualTo(new SlugAvailabilityResponseDto("studio-verde", false));
+        verify(businessRepository).existsBySlugIgnoreCase("studio-verde");
+    }
+
     // helpers
     private Pageable capturePageable() {
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
@@ -421,5 +704,27 @@ class BusinessServiceTest {
                 null,
                 List.of(),
                 List.of());
+    }
+
+    private CreateBusinessRequestDto createValidRequest() {
+        return new CreateBusinessRequestDto(
+                "Studio Verde",
+                "  Studio-Verde  ",
+                "Modern hair studio",
+                1,
+                new BusinessLocationRequestDto("Piezisa", "Piezisa nr. 4", 46.77, 23.59),
+                "+40740123456",
+                "  Contact@StudioVerde.ro ",
+                "Europe/Bucharest",
+                List.of("barbershop"),
+                0);
+    }
+
+    private ServiceItem createServiceItem(boolean active, ServiceType serviceType, BigDecimal price) {
+        ServiceItem item = new ServiceItem();
+        item.setActive(active);
+        item.setServiceType(serviceType);
+        item.setPrice(price);
+        return item;
     }
 }
