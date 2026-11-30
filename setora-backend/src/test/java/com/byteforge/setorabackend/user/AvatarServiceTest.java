@@ -10,6 +10,9 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.byteforge.setorabackend.common.storage.FileStorageService;
+import com.byteforge.setorabackend.common.storage.ImageProcessor;
+import com.byteforge.setorabackend.common.storage.LocalFileStorageService;
 import com.byteforge.setorabackend.error.exceptions.InvalidAvatarException;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -44,6 +47,7 @@ import org.springframework.mock.web.MockMultipartFile;
 class AvatarServiceTest {
 
     private static final int USER_ID = 1;
+    private static final String AVATAR_FOLDER = "user-avatars";
     private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
 
     @Mock
@@ -55,25 +59,31 @@ class AvatarServiceTest {
     private Path uploadDir;
     private AvatarService avatarService;
 
-    // AvatarService logs expected failures; they are captured here instead of printed to the console
+    // AvatarService and LocalFileStorageService log expected failures; captured here instead of printed to console
     private final Logger serviceLogger = (Logger) LoggerFactory.getLogger(AvatarService.class);
+    private final Logger storageLogger = (Logger) LoggerFactory.getLogger(LocalFileStorageService.class);
     private final ListAppender<ILoggingEvent> serviceLogs = new ListAppender<>();
 
     @BeforeEach
     void setUp() {
-        // not created up front, so the tests also check that the service creates it
-        uploadDir = tempDir.resolve("user-avatars");
-        avatarService = new AvatarService(userService, uploadDir.toString());
+        // not created up front, so the tests also check that the storage service creates it
+        uploadDir = tempDir.resolve(AVATAR_FOLDER);
+        FileStorageService storageService = new LocalFileStorageService(tempDir.toString(), "/uploads");
+        avatarService = new AvatarService(userService, new ImageProcessor(), storageService, AVATAR_FOLDER);
 
         serviceLogs.start();
         serviceLogger.addAppender(serviceLogs);
         serviceLogger.setAdditive(false);
+        storageLogger.addAppender(serviceLogs);
+        storageLogger.setAdditive(false);
     }
 
     @AfterEach
     void restoreLogging() {
         serviceLogger.detachAppender(serviceLogs);
         serviceLogger.setAdditive(true);
+        storageLogger.detachAppender(serviceLogs);
+        storageLogger.setAdditive(true);
         serviceLogs.stop();
     }
 
@@ -183,8 +193,8 @@ class AvatarServiceTest {
 
         // the failed cleanup is only logged as a warning
         assertEquals(1, serviceLogs.list.size());
-        assertEquals(Level.WARN, serviceLogs.list.get(0).getLevel());
-        assertTrue(serviceLogs.list.get(0).getFormattedMessage().contains("old-avatar.png"));
+        assertEquals(Level.WARN, serviceLogs.list.getFirst().getLevel());
+        assertTrue(serviceLogs.list.getFirst().getFormattedMessage().contains("old-avatar.png"));
     }
 
     @Test
@@ -248,7 +258,7 @@ class AvatarServiceTest {
     @Test
     void storeAvatar_gifImage_throwsInvalidAvatar() throws IOException {
         assertInvalidAvatarAndNothingStored(
-                upload(imageBytes(32, 32, "gif"), "image/gif"), "Only jpeg or png are accepted");
+                upload(imageBytes(32, 32, "gif"), "image/gif"), "Only JPEG and PNG images are accepted");
     }
 
     @Test
