@@ -44,6 +44,14 @@ export const routes: Routes = [
           import('./pages/discover/discover.component').then((m) => m.DiscoverComponent),
       },
       {
+        path: 'business/:id',
+        data: { breadcrumb: 'BUSINESS_DETAIL.BREADCRUMB' },
+        loadComponent: () =>
+          import('./pages/business-detail/business-detail.component').then(
+            (m) => m.BusinessDetailComponent,
+          ),
+      },
+      {
         path: 'appointments',
         data: { breadcrumb: 'NAV.APPOINTMENTS' },
         loadComponent: () =>

@@ -1,1 +1,25 @@
-<p>business-detail.component works!</p>
+@if (loading()) {
+  <p class="state">{{ 'BUSINESS_DETAIL.LOADING' | transloco }}</p>
+} @else if (failed() || !business()) {
+  <p class="state state--error" role="alert">{{ 'BUSINESS_DETAIL.ERROR' | transloco }}</p>
+} @else if (business(); as b) {
+  <app-business-header [business]="b" [rating]="summary()?.average ?? null" />
+
+  <app-business-gallery [photos]="photos()" />
+
+  <div class="layout">
+    <div class="main">
+      <app-business-services [services]="services()" />
+      <app-business-team [members]="team()" />
+      <app-business-reviews
+        [summary]="summary()"
+        [reviews]="reviews()"
+        (submitReview)="onSubmitReview($event)"
+      />
+    </div>
+
+    <aside class="side">
+      <app-business-info [business]="b" />
+    </aside>
+  </div>
+}

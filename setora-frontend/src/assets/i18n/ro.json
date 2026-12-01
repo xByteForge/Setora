@@ -541,5 +541,36 @@
   "COMMON": {
     "CANCEL": "Anulează",
     "CONFIRM": "Confirmă"
+  },
+  "BUSINESS_DETAIL": {
+    "BREADCRUMB": "Detalii business",
+    "LOADING": "Se încarcă...",
+    "ERROR": "Nu am putut încărca businessul.",
+    "SAVE": "Salvează",
+    "SHARE": "Distribuie profilul",
+    "GALLERY": "Galerie foto",
+    "PREV": "Fotografia anterioară",
+    "NEXT": "Fotografia următoare",
+    "SERVICES": "Servicii și prețuri",
+    "SEARCH_SERVICE": "Caută un serviciu",
+    "NO_SERVICES": "Nu există servicii disponibile.",
+    "DURATION": "{{minutes}} min",
+    "PRICE": "{{price}} lei",
+    "CHOOSE": "Alege",
+    "TEAM": "Oamenii din spatele businessului",
+    "TEAM_SUBTITLE": "Cunoaște specialiștii alături de care te programezi.",
+    "YEARS": "{{years}} ani de experiență",
+    "CONTACT": "Contact și program",
+    "EMAIL": "E-mail",
+    "PHONE": "Telefon",
+    "LOCATION": "Unde ne găsești",
+    "REVIEWS": "Părerea clienților",
+    "REVIEWS_COUNT": "{{count}} recenzii",
+    "NO_REVIEWS": "Nu există încă recenzii.",
+    "LEAVE_REVIEW": "Cum a fost experiența ta?",
+    "RATING": "Notă",
+    "RATING_REQUIRED": "Alege o notă de la 1 la 5.",
+    "COMMENT_PLACEHOLDER": "Povestește despre serviciu, specialist și atmosfera din salon…",
+    "SUBMIT_REVIEW": "Publică recenzia"
   }
 }
