@@ -541,5 +541,37 @@
   "COMMON": {
     "CANCEL": "Cancel",
     "CONFIRM": "Confirm"
+  },
+    "BUSINESS_DETAIL": {
+    "BREADCRUMB": "Business details",
+    "LOADING": "Loading...",
+    "ERROR": "We couldn't load this business.",
+    "SAVE": "Save",
+    "SAVED": "Saved",
+    "SHARE": "Share profile",
+    "GALLERY": "Photo gallery",
+    "PREV": "Previous photo",
+    "NEXT": "Next photo",
+    "SERVICES": "Services and prices",
+    "SEARCH_SERVICE": "Search for a service",
+    "NO_SERVICES": "No services available.",
+    "DURATION": "{{minutes}} min",
+    "PRICE": "{{price}} RON",
+    "CHOOSE": "Choose",
+    "TEAM": "The people behind the business",
+    "TEAM_SUBTITLE": "Get to know the specialists you'll be booking with.",
+    "YEARS": "{{years}} years of experience",
+    "CONTACT": "Contact and hours",
+    "EMAIL": "Email",
+    "PHONE": "Phone",
+    "LOCATION": "Where to find us",
+    "REVIEWS": "What clients say",
+    "REVIEWS_COUNT": "{{count}} reviews",
+    "NO_REVIEWS": "No reviews yet.",
+    "LEAVE_REVIEW": "How was your experience?",
+    "RATING": "Rating",
+    "RATING_REQUIRED": "Choose a rating from 1 to 5.",
+    "COMMENT_PLACEHOLDER": "Tell us about the service, the specialist and the atmosphere…",
+    "SUBMIT_REVIEW": "Publish review"
   }
 }

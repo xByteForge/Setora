@@ -1,13 +1,16 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoModule } from '@ngneat/transloco';
+import { LucideStar } from '@lucide/angular';
 import { Review } from '../../../core/ui-models/business-detail-view.model';
-import { DatePipe } from '@angular/common';
 
+
+const STAR_SLOTS = [1, 2, 3, 4, 5];
 
 @Component({
   selector: 'app-review-card',
   standalone: true,
-  imports: [TranslocoModule, DatePipe],
+  imports: [TranslocoModule, DatePipe, LucideStar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="card">
@@ -16,11 +19,15 @@ import { DatePipe } from '@angular/common';
           <h3>{{ review().authorName }}</h3>
           <p class="user">{{ '@' + review().authorUsername }}</p>
         </div>
-        <span class="stars" [attr.aria-label]="review().rating + ' / 5'">{{ stars() }}</span>
+        <span class="stars" [attr.aria-label]="review().rating + ' / 5'">
+          @for (n of slots; track n) {
+            <svg lucideStar [size]="14" [class.is-on]="n <= review().rating" aria-hidden="true"></svg>
+          }
+        </span>
       </header>
       <p class="comment">{{ review().comment }}</p>
       <p class="meta">
-        {{ review().createdAt | date: 'd MMMM y' }}
+        {{ review().createdAt | date: 'mediumDate' }}
         @if (review().serviceName) { · {{ review().serviceName }} }
         @if (review().employeeName) { · {{ review().employeeName }} }
       </p>
@@ -31,16 +38,14 @@ import { DatePipe } from '@angular/common';
     header { display: flex; justify-content: space-between; gap: 8px; }
     h3 { margin: 0; font-size: 15px; }
     .user { margin: 2px 0 0; color: var(--text-secondary); font-size: 13px; }
-    .stars { color: var(--brand-mint); letter-spacing: 2px; }
+    .stars { display: inline-flex; gap: 2px; color: var(--brand-mint); }
+    .stars svg { color: var(--control-border); }
+    .stars svg.is-on { fill: var(--brand-mint); color: var(--brand-mint); }
     .comment { margin: 0; font-size: 14px; }
     .meta { margin: 0; color: var(--text-secondary); font-size: 12px; }
   `],
 })
 export class ReviewCardComponent {
   readonly review = input.required<Review>();
-
-  stars(): string {
-    const r = this.review().rating;
-    return '★'.repeat(r) + '☆'.repeat(5 - r);
-  }
+  readonly slots = STAR_SLOTS;
 }

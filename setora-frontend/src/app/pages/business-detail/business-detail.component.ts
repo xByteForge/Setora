@@ -1,10 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
 import { catchError, EMPTY, forkJoin, map, switchMap, tap } from 'rxjs';
 import { BusinessApi } from '../../core/api/business.api';
 import { ReviewService } from '../../core/services/review.service';
+
+import { BreadcrumbService } from '../../core/services/breadcrumb.service';
+import { UserService } from '../../core/services/user.service';
 import { BusinessDetail } from '../../core/ui-models/business-detail.model';
 import {
   NewReview,
@@ -19,6 +30,7 @@ import { BusinessInfoComponent } from './business-info/business-info.component';
 import { BusinessReviewsComponent } from './business-reviews/business-reviews.component';
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessTeamComponent } from './business-team/business-team.component';
+import { FavoriteService } from '../../core/services/favourite.service';
 
 
 @Component({
@@ -39,8 +51,12 @@ import { BusinessTeamComponent } from './business-team/business-team.component';
 })
 export class BusinessDetailComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(BusinessApi);
   private readonly reviewService = inject(ReviewService);
+  private readonly favorites = inject(FavoriteService);
+  private readonly crumbs = inject(BreadcrumbService);
+  private readonly users = inject(UserService);
 
   readonly loading = signal(true);
   readonly failed = signal(false);
@@ -50,11 +66,25 @@ export class BusinessDetailComponent {
   readonly reviews = signal<Review[]>([]);
 
   readonly photos = computed(() => this.business()?.photoUrls ?? []);
-  readonly services = computed<ServiceOffer[]>(
-    () => (this.business()?.services ?? []).map(toServiceOffer),
+  readonly services = computed<ServiceOffer[]>(() =>
+    (this.business()?.services ?? []).map(toServiceOffer),
   );
 
   constructor() {
+    this.favorites.load().pipe(takeUntilDestroyed()).subscribe();
+
+    // Username > Discover > Nume business. Se actualizează când se schimbă business-ul sau userul.
+    effect(() => {
+      const business = this.business();
+      const user = this.users.currentUser();
+      this.crumbs.set([
+        { label: user?.username ?? '', url: '/settings' },
+        { labelKey: 'NAV.DISCOVER', url: '/discover' },
+        ...(business ? [{ label: business.name }] : []),
+      ]);
+    });
+    this.destroyRef.onDestroy(() => this.crumbs.clear());
+
     this.route.paramMap
       .pipe(
         map((p) => Number(p.get('id'))),
@@ -117,7 +147,7 @@ export class BusinessDetailComponent {
   }
 }
 
-/** TODO: ajustează câmpurile după ServiceResponseDto. */
+/** TODO: ajustează după ServiceResponseDto (câmpul de tip e ServiceTypeDto, nu un string). */
 function toServiceOffer(s: any): ServiceOffer {
   return {
     id: s.id,

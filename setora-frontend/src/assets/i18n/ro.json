@@ -571,6 +571,7 @@
     "RATING": "Notă",
     "RATING_REQUIRED": "Alege o notă de la 1 la 5.",
     "COMMENT_PLACEHOLDER": "Povestește despre serviciu, specialist și atmosfera din salon…",
-    "SUBMIT_REVIEW": "Publică recenzia"
+    "SUBMIT_REVIEW": "Publică recenzia",
+    "SAVED": "Salvat"
   }
 }
