@@ -1,27 +1,21 @@
-package com.byteforge.setorabackend.appointments;
-
-import com.byteforge.setorabackend.appointment.AppointmentController;
-import com.byteforge.setorabackend.appointment.AppointmentService;
-import com.byteforge.setorabackend.appointment.dtos.AppointmentsTodaySummaryDto;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Bean;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.LocalDate;
+package com.byteforge.setorabackend.appointment;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.byteforge.setorabackend.appointment.dtos.AppointmentsTodaySummaryDto;
+import java.time.LocalDate;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
 @WebMvcTest(AppointmentController.class)
 @AutoConfigureMockMvc(addFilters = false)
-class AppointmentControllerTest {
+class AppointmentControllerWebMvcTest {
 
     private static final String BASE_PATH = "/api/appointments";
 
@@ -39,9 +33,7 @@ class AppointmentControllerTest {
 
         when(appointmentService.getDailySummary(businessId, date)).thenReturn(dto);
 
-        mockMvc.perform(get(BASE_PATH+"/summary")
-                        .param("businessId", "42")
-                        .param("date", "2026-11-23"))
+        mockMvc.perform(get(BASE_PATH + "/summary").param("businessId", "42").param("date", "2026-11-23"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.number").value(10))
                 .andExpect(jsonPath("$.confirmed").value(6))
@@ -53,9 +45,7 @@ class AppointmentControllerTest {
 
     @Test
     void getDailyAppointmentSummary_invalidDateFormat_returnsBadRequest() throws Exception {
-        mockMvc.perform(get(BASE_PATH+"/summary")
-                        .param("businessId", "42")
-                        .param("date", "23-11-2026"))
+        mockMvc.perform(get(BASE_PATH + "/summary").param("businessId", "42").param("date", "23-11-2026"))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(appointmentService);
@@ -63,9 +53,7 @@ class AppointmentControllerTest {
 
     @Test
     void getDailyAppointmentSummary_missingBusinessId_returnsBadRequest() throws Exception {
-        mockMvc.perform(get(BASE_PATH+"/summary")
-                        .param("date", "2026-11-23"))
-                .andExpect(status().isBadRequest());
+        mockMvc.perform(get(BASE_PATH + "/summary").param("date", "2026-11-23")).andExpect(status().isBadRequest());
 
         verifyNoInteractions(appointmentService);
     }
