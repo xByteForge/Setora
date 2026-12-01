@@ -7,12 +7,18 @@ export interface TeamMember {
   avatarUrl: string | null;
 }
 
+export interface ServiceEmployee {
+  id: number;
+  name: string;
+}
+
 export interface ServiceOffer {
   id: number;
   name: string;
   description: string;
   durationMinutes: number;
   price: number;
+  employees: ServiceEmployee[];
 }
 
 export interface Review {
@@ -30,7 +36,6 @@ export interface Review {
 export interface ReviewSummary {
   average: number;
   total: number;
-  /** Numărul de recenzii pe fiecare notă, de la 1 la 5. */
   distribution: Record<1 | 2 | 3 | 4 | 5, number>;
 }
 

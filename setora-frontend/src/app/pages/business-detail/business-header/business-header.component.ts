@@ -4,6 +4,8 @@ import { TranslocoModule } from '@ngneat/transloco';
 import { LucideHeart, LucideShare2, LucideStar } from '@lucide/angular';
 import { FavoriteService } from '../../../core/services/favourite.service';
 import { BusinessDetail } from '../../../core/ui-models/business-detail.model';
+import { ToastService } from '../../../core/services/toast.service';
+import { copyToClipboard } from '../../../core/utils/clipboard.utils';
 
 
 @Component({
@@ -83,19 +85,12 @@ export class BusinessHeaderComponent {
     return this.favorites.isFavorite(this.business().id);
   }
 
+  private readonly toast = inject(ToastService);
+
   async share(): Promise<void> {
-    const url = window.location.href;
-    const title = this.business().name;
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title, url });
-      } catch {
-        // Utilizatorul a anulat din sistem. Nu e o eroare.
-      }
-      return;
-    }
-
-    await navigator.clipboard?.writeText(url);
+    const b = this.business();
+    const url = `${window.location.origin}/business/${b.id}/${b.slug}`;
+    const copied = await copyToClipboard(url);
+    this.toast.show(copied ? 'BUSINESS_DETAIL.LINK_COPIED' : 'BUSINESS_DETAIL.LINK_COPY_FAILED');
   }
 }

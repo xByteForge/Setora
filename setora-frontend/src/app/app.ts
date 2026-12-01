@@ -8,9 +8,10 @@ import { TopbarComponent } from './core/layout/topbar/topbar.component';
 import { BusinessService } from './core/services/business.service';
 import { CatalogService } from './core/services/catalog.service';
 import { AuthService } from './core/services/auth.service';
+import { ToastComponent } from './core/layout/toast/toast.component';
 
 @Component({
-  imports: [RouterOutlet, SidebarComponent, TopbarComponent],
+  imports: [RouterOutlet, SidebarComponent, TopbarComponent, ToastComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
