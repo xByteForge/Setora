@@ -66,7 +66,7 @@ class EmployeeServiceTest {
 
     @Test
     void createsOneOffSlot() {
-        stubEmployee();
+        stubLockedEmployee();
         when(unavailableSlotRepository.findByEmployeeId(employeeId)).thenReturn(List.of());
         when(unavailableSlotRepository.save(any(UnavailableSlot.class))).thenAnswer(call -> call.getArgument(0));
 
@@ -88,7 +88,7 @@ class EmployeeServiceTest {
 
     @Test
     void cancelsOverlappingAppointments() {
-        stubEmployee();
+        stubLockedEmployee();
         when(unavailableSlotRepository.findByEmployeeId(employeeId)).thenReturn(List.of());
         when(unavailableSlotRepository.save(any(UnavailableSlot.class))).thenAnswer(call -> call.getArgument(0));
 
@@ -133,7 +133,7 @@ class EmployeeServiceTest {
 
     @Test
     void rejectsPastDate() {
-        stubEmployee();
+        stubLockedEmployee();
         assertThrows(
                 InvalidInputException.class,
                 () -> service.createUnavailableSlot(
@@ -142,7 +142,7 @@ class EmployeeServiceTest {
 
     @Test
     void rejectsOverlappingOneOffSlot() {
-        stubEmployee();
+        stubLockedEmployee();
         when(unavailableSlotRepository.findByEmployeeId(employeeId)).thenReturn(List.of(oneOffSlot(nextWeek, 12, 13)));
 
         UnavailableSlotRequest overlapping = new UnavailableSlotRequest(
@@ -152,7 +152,7 @@ class EmployeeServiceTest {
 
     @Test
     void allowsTouchingIntervals() {
-        stubEmployee();
+        stubLockedEmployee();
         when(unavailableSlotRepository.findByEmployeeId(employeeId)).thenReturn(List.of(oneOffSlot(nextWeek, 12, 13)));
         when(unavailableSlotRepository.save(any(UnavailableSlot.class))).thenAnswer(call -> call.getArgument(0));
 
@@ -166,7 +166,7 @@ class EmployeeServiceTest {
 
     @Test
     void rejectsRecurringSlotOverlappingFutureOneOffSlot() {
-        stubEmployee();
+        stubLockedEmployee();
         when(unavailableSlotRepository.findByEmployeeId(employeeId)).thenReturn(List.of(oneOffSlot(nextWeek, 12, 13)));
 
         UnavailableSlotRequest recurring = new UnavailableSlotRequest(
@@ -296,6 +296,13 @@ class EmployeeServiceTest {
         employee.setId(employeeId);
         employee.setBusiness(new Business());
         when(employeeRepository.findById(employeeId)).thenReturn(Optional.of(employee));
+    }
+
+    private void stubLockedEmployee() {
+        Employee employee = new Employee();
+        employee.setId(employeeId);
+        employee.setBusiness(new Business());
+        when(employeeRepository.findByIdForUpdate(employeeId)).thenReturn(Optional.of(employee));
     }
 
     private UnavailableSlotRequest oneOffRequest(LocalDate date, int fromHour, int toHour) {
