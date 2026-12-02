@@ -93,7 +93,7 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = validRequest(100, null, null, null);
 
         when(serviceItemService.findById(10)).thenReturn(service);
-        when(employeeService.findById(20)).thenReturn(employee);
+        when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
         when(userService.findActiveUserById(100)).thenReturn(registeredClient);
         stubFreeSlot(LocalDate.of(2026, 12, 1));
         stubSaveWithId(999);
@@ -139,7 +139,7 @@ class AppointmentServiceTest {
                 "First time visit");
 
         when(serviceItemService.findById(10)).thenReturn(service);
-        when(employeeService.findById(20)).thenReturn(employee);
+        when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
         stubFreeSlot(LocalDate.of(2026, 12, 2));
         stubSaveWithId(1000);
 
@@ -213,7 +213,7 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = validRequest(100, null, null, null);
 
         when(serviceItemService.findById(10)).thenReturn(service);
-        when(employeeService.findById(20)).thenReturn(employee);
+        when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
 
         InvalidInputException ex =
                 assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
@@ -227,7 +227,7 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = validRequest(100, null, null, null);
 
         when(serviceItemService.findById(10)).thenReturn(service);
-        when(employeeService.findById(20)).thenReturn(employee);
+        when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
 
         InvalidInputException ex =
                 assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
@@ -241,7 +241,7 @@ class AppointmentServiceTest {
                 999, 10, 20, 100, null, null, null, LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), null, null, null);
 
         when(serviceItemService.findById(10)).thenReturn(service);
-        when(employeeService.findById(20)).thenReturn(employee);
+        when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
 
         InvalidInputException ex =
                 assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
@@ -265,7 +265,7 @@ class AppointmentServiceTest {
                 null);
 
         when(serviceItemService.findById(10)).thenReturn(service);
-        when(employeeService.findById(20)).thenReturn(employee);
+        when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
 
         InvalidInputException ex =
                 assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
@@ -289,7 +289,7 @@ class AppointmentServiceTest {
                 null);
 
         when(serviceItemService.findById(10)).thenReturn(service);
-        when(employeeService.findById(20)).thenReturn(employee);
+        when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
 
         InvalidInputException ex =
                 assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
@@ -301,7 +301,7 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = validRequest(100, null, null, null); // 14:00 - 14:45
 
         when(serviceItemService.findById(10)).thenReturn(service);
-        when(employeeService.findById(20)).thenReturn(employee);
+        when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
         when(userService.findActiveUserById(100)).thenReturn(registeredClient);
         stubWorkSchedule(WORK_START, WORK_END);
         stubUnavailableSlots(LocalDate.of(2026, 12, 1), List.of());
@@ -319,7 +319,7 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = validRequest(100, null, null, null);
 
         when(serviceItemService.findById(10)).thenReturn(service);
-        when(employeeService.findById(20)).thenReturn(employee);
+        when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
         when(userService.findActiveUserById(100)).thenReturn(registeredClient);
         stubFreeSlot(LocalDate.of(2026, 12, 1));
         when(appointmentRepository.save(any(Appointment.class)))
@@ -477,7 +477,7 @@ class AppointmentServiceTest {
     @Test
     void createGuestAppointment_employeeNotFound_throwsEntityNotFoundException() {
         when(serviceItemService.findById(10)).thenReturn(service);
-        when(employeeService.findById(20)).thenThrow(new EntityNotFoundException("Employee not found"));
+        when(employeeService.findByIdForUpdate(20)).thenThrow(new EntityNotFoundException("Employee not found"));
 
         EntityNotFoundException ex = assertThrows(
                 EntityNotFoundException.class,
@@ -646,7 +646,7 @@ class AppointmentServiceTest {
 
     private void stubServiceAndEmployee() {
         when(serviceItemService.findById(10)).thenReturn(service);
-        when(employeeService.findById(20)).thenReturn(employee);
+        when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
     }
 
     private void stubFreeSlot(LocalDate date) {

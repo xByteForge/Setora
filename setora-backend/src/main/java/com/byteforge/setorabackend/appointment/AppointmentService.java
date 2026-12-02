@@ -154,7 +154,7 @@ public class AppointmentService {
         }
 
         ServiceItem service = serviceItemService.findById(request.serviceId());
-        Employee employee = employeeService.findById(request.employeeId());
+        Employee employee = employeeService.findByIdForUpdate(request.employeeId());
 
         Business business = service.getBusiness();
 
@@ -239,7 +239,7 @@ public class AppointmentService {
     @Transactional
     public AppointmentResponseDto createGuestAppointment(@Valid CreateAppointmentGhostClientRequestDto request) {
         ServiceItem service = serviceItemService.findById(request.serviceId());
-        Employee employee = employeeService.findById(request.employeeId());
+        Employee employee = employeeService.findByIdForUpdate(request.employeeId());
 
         Business business = service.getBusiness();
 
