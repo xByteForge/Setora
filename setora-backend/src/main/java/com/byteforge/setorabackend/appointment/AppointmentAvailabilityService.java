@@ -1,11 +1,13 @@
 package com.byteforge.setorabackend.appointment;
 
 import com.byteforge.setorabackend.business.model.Business;
+import com.byteforge.setorabackend.common.BusinessConsistency;
 import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.model.WorkSchedule;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
+import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.ServiceItemService;
 import java.time.LocalDate;
@@ -35,23 +37,16 @@ public class AppointmentAvailabilityService {
      * @param serviceId ID of the service to be booked
      * @param employeeId optional ID of the employee; null considers all eligible employees
      * @return sorted list of unique available appointment starting times
-     * @throws RuntimeException if the service is inactive, does not belong to the
+     * @throws InvalidInputException if the service is inactive, does not belong to the
      *         specified business, or the specified employee is not eligible
      */
     @Transactional(readOnly = true)
     public List<LocalTime> getAllAvailableAppointmentTimesForToday(
             int businessId, LocalDate date, int serviceId, Integer employeeId) {
-        // check business and service match
         ServiceItem serviceItem = serviceItemService.findById(serviceId);
         Business business = serviceItem.getBusiness();
-        if (business.getId() != businessId) {
-            throw new RuntimeException(
-                    "The service provided does not belong to the business provided"); // aka we needn't receive the
-            // businessId
-        }
-        if (!serviceItem.isActive()) {
-            throw new RuntimeException("This service is not active");
-        }
+        BusinessConsistency.requireServiceInBusiness(serviceItem, businessId);
+        BusinessConsistency.requireActive(serviceItem);
 
         // check if Employee is available for that service;
         // should've been checked beforehand, when showing the user
@@ -59,11 +54,7 @@ public class AppointmentAvailabilityService {
 
         if (employeeId != null) {
             Employee employee = employeeService.findById(employeeId);
-            if (employee.getBusiness().getId() != businessId
-                    || !employee.isActive()
-                    || !employee.getServiceItems().contains(serviceItem)) {
-                throw new RuntimeException("The employee selected does not perform this service.");
-            }
+            BusinessConsistency.requireEmployeeWorksForService(employee, serviceItem);
             emps.add(employee);
         } else {
             emps = employeeService.findAllEmployeesByServiceId(serviceId);

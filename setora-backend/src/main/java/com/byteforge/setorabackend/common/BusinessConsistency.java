@@ -28,11 +28,24 @@ public final class BusinessConsistency {
         }
     }
 
-    // the employee belongs to the business offering the service and performs it
+    // the employee belongs to the business offering the service, is active and performs it
     public static void requireEmployeeWorksForService(Employee employee, ServiceItem service) {
         if (employee.getBusiness().getId() != service.getBusiness().getId()) {
             throw new InvalidInputException("Employee does not belong to the business offering this service");
         }
+        requireActive(employee);
         requirePerformsService(employee, service);
+    }
+
+    public static void requireActive(ServiceItem service) {
+        if (!service.isActive()) {
+            throw new InvalidInputException("Service is not active");
+        }
+    }
+
+    public static void requireActive(Employee employee) {
+        if (!employee.isActive()) {
+            throw new InvalidInputException("Employee is not active");
+        }
     }
 }

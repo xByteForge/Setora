@@ -15,6 +15,7 @@ import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.model.UnavailableType;
 import com.byteforge.setorabackend.employees.model.WorkSchedule;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
+import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.ServiceItemService;
 import java.time.*;
@@ -192,55 +193,63 @@ class GetAllAvailableAppointmentTimesForTodayTest {
     }
 
     @Test
-    void getAllAvailableServiceItemsForToday_serviceBelongsToDifferentBusiness_throwsException() {
+    void getAllAvailableServiceItemsForToday_serviceBelongsToDifferentBusiness_throwsInvalidInputException() {
         when(business.getId()).thenReturn(999);
 
-        assertThrows(
-                RuntimeException.class,
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class,
                 () -> appointmentAvailabilityService.getAllAvailableAppointmentTimesForToday(
                         BUSINESS_ID, DATE, SERVICE_ID, EMPLOYEE_ID));
+        assertEquals("Service does not belong to the specified business", ex.getMessage());
     }
 
     @Test
-    void getAllAvailableServiceItemsForToday_serviceIsInactive_throwsException() {
+    void getAllAvailableServiceItemsForToday_serviceIsInactive_throwsInvalidInputException() {
         when(serviceItem.isActive()).thenReturn(false);
 
-        assertThrows(
-                RuntimeException.class,
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class,
                 () -> appointmentAvailabilityService.getAllAvailableAppointmentTimesForToday(
                         BUSINESS_ID, DATE, SERVICE_ID, EMPLOYEE_ID));
+        assertEquals("Service is not active", ex.getMessage());
     }
 
     @Test
-    void getAllAvailableServiceItemsForToday_employeeDoesNotOfferService_throwsException() {
+    void getAllAvailableServiceItemsForToday_employeeDoesNotOfferService_throwsInvalidInputException() {
+        when(employeeService.findById(EMPLOYEE_ID)).thenReturn(employee);
         when(employee.getServiceItems()).thenReturn(Set.of());
 
-        assertThrows(
-                RuntimeException.class,
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class,
                 () -> appointmentAvailabilityService.getAllAvailableAppointmentTimesForToday(
                         BUSINESS_ID, DATE, SERVICE_ID, EMPLOYEE_ID));
+        assertEquals("Employee does not perform this service", ex.getMessage());
     }
 
     @Test
-    void getAllAvailableServiceItemsForToday_employeeIsInactive_throwsException() {
+    void getAllAvailableServiceItemsForToday_employeeIsInactive_throwsInvalidInputException() {
+        when(employeeService.findById(EMPLOYEE_ID)).thenReturn(employee);
         when(employee.isActive()).thenReturn(false);
 
-        assertThrows(
-                RuntimeException.class,
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class,
                 () -> appointmentAvailabilityService.getAllAvailableAppointmentTimesForToday(
                         BUSINESS_ID, DATE, SERVICE_ID, EMPLOYEE_ID));
+        assertEquals("Employee is not active", ex.getMessage());
     }
 
     @Test
-    void getAllAvailableServiceItemsForToday_employeeBelongsToDifferentBusiness_throwsException() {
+    void getAllAvailableServiceItemsForToday_employeeBelongsToDifferentBusiness_throwsInvalidInputException() {
+        when(employeeService.findById(EMPLOYEE_ID)).thenReturn(employee);
         Business anotherBusiness = mock(Business.class);
         when(anotherBusiness.getId()).thenReturn(999);
         when(employee.getBusiness()).thenReturn(anotherBusiness);
 
-        assertThrows(
-                RuntimeException.class,
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class,
                 () -> appointmentAvailabilityService.getAllAvailableAppointmentTimesForToday(
                         BUSINESS_ID, DATE, SERVICE_ID, EMPLOYEE_ID));
+        assertEquals("Employee does not belong to the business offering this service", ex.getMessage());
     }
 
     // endregion

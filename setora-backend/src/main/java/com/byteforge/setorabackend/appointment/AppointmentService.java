@@ -159,7 +159,7 @@ public class AppointmentService {
 
         Business business = service.getBusiness();
 
-        checkEmployeeWorksForService(employee, service);
+        BusinessConsistency.requireEmployeeWorksForService(employee, service);
 
         if (request.businessId() != null) {
             BusinessConsistency.requireServiceInBusiness(service, request.businessId());
@@ -244,7 +244,7 @@ public class AppointmentService {
 
         Business business = service.getBusiness();
 
-        checkEmployeeWorksForService(employee, service);
+        BusinessConsistency.requireEmployeeWorksForService(employee, service);
         BusinessConsistency.requireServiceInBusiness(service, request.businessId());
 
         Appointment appointment = AppointmentMapper.toEntity(request, employee, service, null, business.getTimezone());
@@ -332,14 +332,6 @@ public class AppointmentService {
         Instant end = date.plusDays(1).atStartOfDay(zone).toInstant();
 
         return appointmentRepository.findByEmployee_IdOnDate(employeeId, start, end);
-    }
-
-    private void checkEmployeeWorksForService(Employee employee, ServiceItem service) {
-        BusinessConsistency.requireEmployeeWorksForService(employee, service);
-
-        if (!employee.isActive()) {
-            throw new InvalidInputException("Employee is not active");
-        }
     }
 
     /**

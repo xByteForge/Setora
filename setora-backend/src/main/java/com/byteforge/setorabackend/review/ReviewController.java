@@ -8,7 +8,6 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import java.util.Objects;
-
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.web.PagedModel;
@@ -25,7 +24,7 @@ public class ReviewController {
 
     private final ReviewService reviewService;
 
-    //per user
+    // per user
     @GetMapping("/reviews/{businessId}/unreviewed-bookings")
     public ResponseEntity<@NonNull List<AppointmentResponseDto>> getUnreviewedCompletedBookings(
             @AuthenticationPrincipal Jwt jwt, @PathVariable int businessId) {
