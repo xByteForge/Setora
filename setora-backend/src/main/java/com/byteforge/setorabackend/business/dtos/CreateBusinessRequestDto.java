@@ -30,10 +30,8 @@ public record CreateBusinessRequestDto(
 
         @Valid BusinessLocationRequestDto location,
 
-        @Size(max = 30, message = "Phone number is too long")
-        @Pattern(
-                regexp = "^(?:\\+?[0-9][0-9\\s().-]{5,28}[0-9])?$",
-                message = "Phone number must contain 7 to 15 digits and valid formatting characters")
+        @Size(max = 20, message = "Phone number is too long")
+        @Pattern(regexp = "^(?:\\+?[0-9]{7,15})?$", message = "Phone number must contain 7 to 15 digits")
         String phone,
 
         @NotBlank(message = "Email is required") @Email(message = "Email must be valid") @Size(max = 255)
@@ -53,6 +51,12 @@ public record CreateBusinessRequestDto(
         }
         if (email != null) {
             email = email.trim().toLowerCase(Locale.ROOT);
+        }
+        if (phone != null) {
+            phone = phone.replaceAll("[\\s().-]+", "");
+            if (phone.isEmpty()) {
+                phone = null;
+            }
         }
     }
 }

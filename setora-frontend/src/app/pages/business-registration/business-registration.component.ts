@@ -292,6 +292,14 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     return `${dial} ${phone.trim()}`;
   });
 
+  readonly phonePayload = computed(() => {
+    const { phone, phoneCode } = this.values();
+    const digits = phone.replace(/[\s.-]+/g, '').replace(/^0+/, '');
+    if (!digits) return null;
+    const dial = this.dialCodes().find((opt) => opt.iso2 === phoneCode)?.code ?? phoneCode;
+    return `${dial.trim()}${digits}`;
+  });
+
   previewAddress(cityName: string, countryName: string): string {
     const v = this.values();
     const cityLine = [v.city ? cityName : '', v.postalCode.trim()].filter(Boolean).join(' ');
@@ -779,7 +787,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
         description: v.description.trim() || null,
         categoryId,
         location: this.location(),
-        phone: this.phoneDisplay() || null,
+        phone: this.phonePayload() || null,
         email: v.email.trim(),
         timezone: v.timezone,
         tags: this.tags(),
