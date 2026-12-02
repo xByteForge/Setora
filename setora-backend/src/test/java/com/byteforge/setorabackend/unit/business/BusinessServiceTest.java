@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.business;
+package com.byteforge.setorabackend.unit.business;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

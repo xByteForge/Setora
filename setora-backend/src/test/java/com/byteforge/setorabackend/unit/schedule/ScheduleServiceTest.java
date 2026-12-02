@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.schedule;
+package com.byteforge.setorabackend.unit.schedule;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.eq;

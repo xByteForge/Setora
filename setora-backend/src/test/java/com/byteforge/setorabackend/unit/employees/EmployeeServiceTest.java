@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.employees;
+package com.byteforge.setorabackend.unit.employees;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

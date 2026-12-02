@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.appointmentAvailability;
+package com.byteforge.setorabackend.unit.appointmentAvailability;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
