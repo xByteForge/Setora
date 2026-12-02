@@ -49,3 +49,25 @@ export const EMPTY_REVIEW_SUMMARY: ReviewSummary = {
   total: 0,
   distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
 };
+
+export interface ServiceResponse {
+  id: number;
+  businessId: number;
+  name: string;
+  description: string | null;
+  price: number;
+  durationMinutes: number;
+  active: boolean;
+  paymentMethod: 'PHYSICAL' | 'ONLINE' | 'PHYSICAL_OR_ONLINE';
+  employees?: ServiceEmployee[];
+}
+
+export interface EmployeeResponse {
+  id: number;
+  businessId: number;
+  userId: number;
+  active: boolean;
+  serviceIds: number[];
+  name: string;
+  employmentRole: string | null;
+}

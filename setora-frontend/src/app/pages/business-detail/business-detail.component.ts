@@ -21,10 +21,10 @@ import {
   Review,
   ReviewSummary,
   ServiceOffer,
+  ServiceResponse,
   TeamMember,
 } from '../../core/ui-models/business-detail-view.model';
 import { FavoriteService } from '../../core/services/favourite.service';
-import { BookingModalComponent } from './booking-modal/booking-modal.component';
 import { BusinessGalleryComponent } from './business-gallery/business-gallery.component';
 import { BusinessHeaderComponent } from './business-header/business-header.component';
 import { BusinessInfoComponent } from './business-info/business-info.component';
@@ -32,7 +32,6 @@ import { BusinessReviewsComponent } from './business-reviews/business-reviews.co
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessTeamComponent } from './business-team/business-team.component';
 import { EmployeeServicesModalComponent } from './employee-services-modal/employee-services-modal.component';
-
 
 @Component({
   selector: 'app-business-detail',
@@ -46,7 +45,6 @@ import { EmployeeServicesModalComponent } from './employee-services-modal/employ
     BusinessInfoComponent,
     BusinessReviewsComponent,
     EmployeeServicesModalComponent,
-    BookingModalComponent,
   ],
   templateUrl: './business-detail.component.html',
   styleUrl: './business-detail.component.css',
@@ -70,8 +68,6 @@ export class BusinessDetailComponent {
 
   /** Angajatul al cărui listă de servicii e deschisă, sau null. */
   readonly selectedEmployee = signal<TeamMember | null>(null);
-  /** Serviciul pentru care se confirmă programarea, sau null. */
-  readonly selectedService = signal<ServiceOffer | null>(null);
 
   readonly photos = computed(() => this.business()?.photoUrls ?? []);
   readonly services = computed<ServiceOffer[]>(() =>
@@ -100,7 +96,6 @@ export class BusinessDetailComponent {
           this.loading.set(true);
           this.failed.set(false);
           this.selectedEmployee.set(null);
-          this.selectedService.set(null);
         }),
         switchMap((id) => this.loadAll(id)),
         takeUntilDestroyed(),
@@ -121,6 +116,8 @@ export class BusinessDetailComponent {
       )
       .subscribe();
   }
+
+  onChoose(_service: ServiceOffer): void {}
 
   private loadAll(id: number) {
     return forkJoin({
@@ -157,14 +154,13 @@ export class BusinessDetailComponent {
   }
 }
 
-/** TODO: ajustează după ServiceResponseDto. Employees vine din backend, vezi lista de mai jos. */
-function toServiceOffer(s: any): ServiceOffer {
+function toServiceOffer(s: ServiceResponse): ServiceOffer {
   return {
     id: s.id,
     name: s.name,
     description: s.description ?? '',
-    durationMinutes: s.durationMinutes ?? 0,
-    price: s.price ?? 0,
-    employees: (s.employees ?? []).map((e: any) => ({ id: e.id, name: e.name })),
+    durationMinutes: s.durationMinutes,
+    price: s.price,
+    employees: s.employees ?? [],
   };
 }

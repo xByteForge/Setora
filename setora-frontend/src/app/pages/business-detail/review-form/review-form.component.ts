@@ -65,8 +65,44 @@ const STAR_SLOTS = [1, 2, 3, 4, 5];
     .star.is-on svg { fill: currentColor; }
     .num { font-size: 12px; color: var(--text-secondary); }
     textarea { padding: 12px; border: 1px solid var(--control-border); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; resize: vertical; }
-    .submit { align-self: flex-start; height: 40px; padding: 0 20px; border: 0; border-radius: 8px; background: var(--brand-mint); color: #052e27; font-weight: 700; cursor: pointer; }
-    .submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    .submit {
+  align-self: flex-start;
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--brand-mint);
+  color: #052e27;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.2, 0, 0, 1),
+    transform 120ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+.submit:hover:not(:disabled) {
+  background: var(--brand-mint-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgb(67 205 182 / 0.35);
+}
+.submit:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+}
+.submit:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .submit {
+    transition: none;
+  }
+}
     .error { margin: 0; color: var(--status-cancelled); font-size: 13px; }
   `],
 })

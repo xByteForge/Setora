@@ -9,7 +9,7 @@
 
   <div class="layout">
     <div class="main">
-      <app-business-services [services]="services()" (choose)="selectedService.set($event)" />
+      <app-business-services [services]="services()" (choose)="onChoose($event)" />
 
       <app-business-team [members]="team()" (viewServices)="selectedEmployee.set($event)" />
 
@@ -30,14 +30,6 @@
       [employee]="employee"
       [services]="services()"
       (closed)="selectedEmployee.set(null)"
-    />
-  }
-
-  @if (selectedService(); as service) {
-    <app-booking-modal
-      [service]="service"
-      [businessId]="b.id"
-      (closed)="selectedService.set(null)"
     />
   }
 }
