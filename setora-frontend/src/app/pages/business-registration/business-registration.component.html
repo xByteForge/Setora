@@ -3,8 +3,10 @@
     <div class="content">
       <!-- ============================ Page header ============================ -->
       <div class="page-head">
-        <h1>{{ t('BUSINESS_REGISTRATION.TITLE') }}</h1>
-        <p class="subtitle">{{ t('BUSINESS_REGISTRATION.SUBTITLE') }}</p>
+        <h1>{{ t(isEditMode() ? 'EDIT_BUSINESS.TITLE' : 'BUSINESS_REGISTRATION.TITLE') }}</h1>
+        <p class="subtitle">
+          {{ t(isEditMode() ? 'EDIT_BUSINESS.SUBTITLE' : 'BUSINESS_REGISTRATION.SUBTITLE') }}
+        </p>
         <p class="required-hint">
           {{ t('BUSINESS_REGISTRATION.REQUIRED_HINT') }}
           <span class="required-mark" aria-hidden="true">*</span>
@@ -658,7 +660,9 @@
             class="preview-card"
             [attr.aria-label]="t('BUSINESS_REGISTRATION.PREVIEW.TITLE')"
           >
-            <span class="badge">{{ t('BUSINESS_REGISTRATION.PREVIEW.DRAFT') }}</span>
+            <span class="badge">{{
+              t(isEditMode() ? 'EDIT_BUSINESS.ACTIVE_BADGE' : 'BUSINESS_REGISTRATION.PREVIEW.DRAFT')
+            }}</span>
 
             @if (coverPhoto(); as cover) {
               <img class="preview-cover" [src]="cover.src" alt="" />
@@ -748,33 +752,62 @@
           @if (slugInvalid()) {
             <p class="msg error summary" role="alert">
               <span class="ico ico-error" aria-hidden="true"></span
-              >{{ t('BUSINESS_REGISTRATION.SUBMIT.ERROR_URL') }}
+              >{{
+                t(
+                  isEditMode()
+                    ? 'EDIT_BUSINESS.SUBMIT.ERROR_URL'
+                    : 'BUSINESS_REGISTRATION.SUBMIT.ERROR_URL'
+                )
+              }}
             </p>
           } @else if (submitted() && form.invalid) {
             <p class="msg error summary" role="alert">
               <span class="ico ico-error" aria-hidden="true"></span
-              >{{ t('BUSINESS_REGISTRATION.SUBMIT.ERROR_FIELDS') }}
+              >{{
+                t(
+                  isEditMode()
+                    ? 'EDIT_BUSINESS.SUBMIT.ERROR_FIELDS'
+                    : 'BUSINESS_REGISTRATION.SUBMIT.ERROR_FIELDS'
+                )
+              }}
             </p>
           }
 
           @if (registered()) {
             <p class="msg success summary" role="status">
               <span class="ico ico-check" aria-hidden="true"></span
-              >{{ t('BUSINESS_REGISTRATION.SUBMIT.SUCCESS') }}
+              >{{
+                t(
+                  isEditMode()
+                    ? 'EDIT_BUSINESS.SUBMIT.SUCCESS'
+                    : 'BUSINESS_REGISTRATION.SUBMIT.SUCCESS'
+                )
+              }}
             </p>
           }
 
           <button type="submit" class="btn-primary">
-            {{ t('BUSINESS_REGISTRATION.SUBMIT.BUTTON') }}
+            {{
+              t(
+                isEditMode() ? 'EDIT_BUSINESS.SUBMIT.BUTTON' : 'BUSINESS_REGISTRATION.SUBMIT.BUTTON'
+              )
+            }}
           </button>
-          <p class="muted submit-hint">{{ t('BUSINESS_REGISTRATION.SUBMIT.HINT') }}</p>
+          <p class="muted submit-hint">
+            {{
+              t(isEditMode() ? 'EDIT_BUSINESS.SUBMIT.HINT' : 'BUSINESS_REGISTRATION.SUBMIT.HINT')
+            }}
+          </p>
         </aside>
       </form>
     </div>
   } @else if (summary(); as s) {
     <app-business-registration-status
       [status]="registrationStatus() === 'pending' ? 'pending' : 'success'"
+      [mode]="mode()"
       [business]="s"
+      [embedded]="embedded()"
+      (backToForm)="returnToForm()"
     />
   }
 </div>

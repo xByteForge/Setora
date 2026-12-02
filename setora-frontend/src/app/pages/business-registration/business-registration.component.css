@@ -18,6 +18,16 @@
   --tip-text: #000000;
 }
 
+:host.is-embedded {
+  min-height: auto;
+  background-color: transparent;
+}
+
+:host.is-embedded .content {
+  max-width: none;
+  padding: 0 0 40px;
+}
+
 :host-context(body.dark-theme) {
   --required: #ff6b6b;
   --map-bg: #1d3a33;

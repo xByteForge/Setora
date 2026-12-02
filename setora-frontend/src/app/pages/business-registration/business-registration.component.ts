@@ -6,12 +6,22 @@ import {
   ElementRef,
   HostListener,
   computed,
+  effect,
   inject,
+  input,
+  output,
   signal,
+  untracked,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { Observable, map, startWith } from 'rxjs';
 import { Business } from '../../core/models/business.model';
@@ -35,9 +45,9 @@ import {
   demoPhoto,
   slugValidator,
   slugify,
-  takenValidator,
 } from './business-registration.util';
 import {
+  BusinessOperationMode,
   BusinessRegistrationStatusComponent,
   RegisteredBusinessSummary,
 } from './business-registration-status/business-registration-status.component';
@@ -49,6 +59,9 @@ import {
   templateUrl: './business-registration.component.html',
   styleUrl: './business-registration.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.is-embedded]': 'embedded()',
+  },
 })
 export class BusinessRegistrationComponent implements AfterViewInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -57,6 +70,12 @@ export class BusinessRegistrationComponent implements AfterViewInit {
   private readonly transloco = inject(TranslocoService);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  readonly mode = input<BusinessOperationMode>('register');
+  readonly initialBusiness = input<Business | null>(null);
+  readonly embedded = input<boolean>(false);
+
+  readonly saved = output<Omit<Business, 'id' | 'ownerId' | 'createdAt'>>();
+
   // static data exposed to the template
   readonly sectionIds = SECTION_IDS;
   readonly categories: BusinessCategory[] = BUSINESS_CATEGORIES;
@@ -64,11 +83,20 @@ export class BusinessRegistrationComponent implements AfterViewInit {
   readonly timezones = TIMEZONES;
   readonly dialCodes = DIAL_CODES;
 
+  private readonly originalSlug = signal<string | null>(null);
+
   /* ---------------- form ---------------- */
 
   readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
-    slug: ['', [Validators.required, slugValidator, takenValidator]],
+    slug: [
+      '',
+      [
+        Validators.required,
+        slugValidator,
+        (c: AbstractControl): ValidationErrors | null => this.validateSlugTaken(c),
+      ],
+    ],
     description: ['', [Validators.maxLength(500)]],
     email: ['', [Validators.required, Validators.email]],
     phoneCode: ['+40'],
@@ -140,7 +168,12 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     () => this.cities().find((c) => c.id === this.values().city) ?? null,
   );
 
-  readonly slugTaken = computed(() => TAKEN_HANDLES.includes(this.values().slug));
+  readonly slugTaken = computed(() => {
+    const slug = this.values().slug;
+    return TAKEN_HANDLES.includes(slug) && slug !== this.originalSlug();
+  });
+
+  readonly isEditMode = computed(() => this.mode() === 'edit');
 
   readonly suggestion = computed(() => {
     const slug = this.values().slug;
@@ -251,13 +284,113 @@ export class BusinessRegistrationComponent implements AfterViewInit {
       this.zoom.set(1);
     });
 
+    effect(() => {
+      const biz = this.initialBusiness();
+      if (biz) {
+        untracked(() => this.applyBusiness(biz));
+      }
+    });
+
     this.destroyRef.onDestroy(() => {
+      if (this.registerTimer) clearTimeout(this.registerTimer);
       this.photos().forEach((p) => p.objectUrl && URL.revokeObjectURL(p.src));
     });
   }
 
   ngAfterViewInit(): void {
     this.observeSections();
+  }
+
+  private validateSlugTaken(control: AbstractControl): ValidationErrors | null {
+    const value = control.value as string;
+    if (!value || value === this.originalSlug()) return null;
+    return TAKEN_HANDLES.includes(value) ? { taken: true } : null;
+  }
+
+  private applyBusiness(biz: Business): void {
+    this.slugManual = true;
+    this.originalSlug.set(biz.slug);
+
+    const { dial, localPhone } = this.splitPhone(biz.phone);
+    const matched = this.matchCountryCity(biz.location.locationName);
+    this.phoneCodeManual = Boolean(biz.phone);
+    this.timezoneManual.set(Boolean(biz.timezone));
+
+    this.form.patchValue(
+      {
+        name: biz.name,
+        slug: biz.slug,
+        description: biz.description ?? '',
+        email: biz.email,
+        phoneCode: dial,
+        phone: localPhone,
+        country: matched.countryId,
+        city: matched.cityId,
+        address: biz.location.address ?? '',
+        postalCode: '',
+        timezone: TIMEZONES.includes(biz.timezone) ? biz.timezone : 'Europe/Bucharest',
+      },
+      { emitEvent: false },
+    );
+    this.form.controls.slug.updateValueAndValidity({ emitEvent: false });
+
+    const cat =
+      BUSINESS_CATEGORIES.find((c) => c.id === biz.category.id) ??
+      BUSINESS_CATEGORIES.find((c) => c.name.toLowerCase() === biz.category.name.toLowerCase()) ??
+      BUSINESS_CATEGORIES[0];
+    this.selectedCategory.set(cat);
+    this.tags.set([...(biz.tags ?? [])]);
+
+    this.photos().forEach((p) => p.objectUrl && URL.revokeObjectURL(p.src));
+    const urls = Array.from(
+      new Set([...(biz.thumbnailUrl ? [biz.thumbnailUrl] : []), ...(biz.photoUrls ?? [])]),
+    );
+    const items: PhotoItem[] = urls.map((src, idx) => ({
+      id: `existing-${biz.id}-${idx}`,
+      name: `photo-${idx + 1}`,
+      src,
+      objectUrl: false,
+    }));
+    this.photos.set(items);
+    this.coverId.set(items[0]?.id ?? null);
+    this.galleryIds.set(items.slice(1, 3).map((p) => p.id));
+    this.pin.set({ x: 50, y: 48 });
+    this.zoom.set(1);
+  }
+
+  private splitPhone(phone: string | null): { dial: string; localPhone: string } {
+    if (!phone) return { dial: '+40', localPhone: '' };
+    const trimmed = phone.trim();
+    const matchedDial = DIAL_CODES.find((d) => trimmed.startsWith(d.dial));
+    if (matchedDial) {
+      return {
+        dial: matchedDial.dial,
+        localPhone: trimmed.slice(matchedDial.dial.length).trim(),
+      };
+    }
+    return { dial: '+40', localPhone: trimmed };
+  }
+
+  private matchCountryCity(locationName: string | null): { countryId: string; cityId: string } {
+    if (locationName) {
+      const norm = this.normalize(locationName).replace(/[^a-z0-9]+/g, '');
+      for (const country of COUNTRIES) {
+        for (const city of country.cities) {
+          const cityIdNorm = city.id.toLowerCase().replace(/[^a-z0-9]+/g, '');
+          const citySlugNorm = city.slug.toLowerCase().replace(/[^a-z0-9]+/g, '');
+          if (norm === cityIdNorm || norm === citySlugNorm) {
+            return { countryId: country.id, cityId: city.id };
+          }
+        }
+      }
+    }
+    return { countryId: 'RO', cityId: 'BUCHAREST' };
+  }
+
+  returnToForm(): void {
+    this.registrationStatus.set('form');
+    this.submitted.set(false);
+    window.scrollTo({ top: 0 });
   }
 
   private applyDemo(): void {
@@ -650,8 +783,13 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     window.scrollTo({ top: 0 });
 
     // TODO: replace the mock delay with the real API call; on success set 'success',
-    // on error set 'form' again and show an error message.
-    this.registerTimer = setTimeout(() => this.registrationStatus.set('success'), 2000);
+    // on internal server error navigate to '/register-business/failed' or '/edit-business/failed'.
+    this.registerTimer = setTimeout(() => {
+      this.registrationStatus.set('success');
+      if (this.isEditMode()) {
+        this.saved.emit(payload);
+      }
+    }, 2000);
   }
 
   private toBusinessPayload(): Omit<Business, 'id' | 'ownerId' | 'createdAt'> {

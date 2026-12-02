@@ -1,12 +1,104 @@
 <div class="edit-business" *transloco="let t">
-  <div class="content">
-    <h1>{{ business()?.name }}</h1>
+  <div class="edit-business__container">
+    <nav class="edit-tabs" role="tablist" [attr.aria-label]="t('EDIT_BUSINESS.TABS_ARIA')">
+      <button
+        type="button"
+        role="tab"
+        id="tab-details"
+        aria-controls="panel-details"
+        class="edit-tab"
+        [class.is-active]="activeTab() === 'details'"
+        [attr.aria-selected]="activeTab() === 'details'"
+        (click)="selectTab('details')"
+      >
+        <svg lucideStore [size]="17" aria-hidden="true"></svg>
+        <span>{{ t('EDIT_BUSINESS.TABS.DETAILS') }}</span>
+      </button>
 
-    <p class="subtitle">{{ t('MY_BUSINESSES.EDIT_TITLE') }}</p>
+      <button
+        type="button"
+        role="tab"
+        id="tab-appointments"
+        aria-controls="panel-appointments"
+        class="edit-tab"
+        [class.is-active]="activeTab() === 'appointments'"
+        [attr.aria-selected]="activeTab() === 'appointments'"
+        (click)="selectTab('appointments')"
+      >
+        <svg lucideCalendar [size]="17" aria-hidden="true"></svg>
+        <span>{{ t('EDIT_BUSINESS.TABS.APPOINTMENTS') }}</span>
+      </button>
 
-    <p class="placeholder-note">
-      Pagina de editare pentru business-ul cu ID
-      <strong>{{ businessId() }}</strong>.
-    </p>
+      <button
+        type="button"
+        role="tab"
+        id="tab-services"
+        aria-controls="panel-services"
+        class="edit-tab"
+        [class.is-active]="activeTab() === 'services'"
+        [attr.aria-selected]="activeTab() === 'services'"
+        (click)="selectTab('services')"
+      >
+        <svg lucideBriefcase [size]="17" aria-hidden="true"></svg>
+        <span>{{ t('EDIT_BUSINESS.TABS.SERVICES') }}</span>
+        <span class="tab-count">{{ services().length }}</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        id="tab-employees"
+        aria-controls="panel-employees"
+        class="edit-tab"
+        [class.is-active]="activeTab() === 'employees'"
+        [attr.aria-selected]="activeTab() === 'employees'"
+        (click)="selectTab('employees')"
+      >
+        <svg lucideUsers [size]="17" aria-hidden="true"></svg>
+        <span>{{ t('EDIT_BUSINESS.TABS.EMPLOYEES') }}</span>
+        <span class="tab-count">{{ employees().length }}</span>
+      </button>
+    </nav>
+
+    <div class="edit-panel">
+      @switch (activeTab()) {
+        @case ('details') {
+          <div id="panel-details" role="tabpanel" aria-labelledby="tab-details">
+            <app-business-registration
+              mode="edit"
+              [initialBusiness]="business()"
+              [embedded]="true"
+              (saved)="onBusinessSaved($event)"
+            />
+          </div>
+        }
+        @case ('appointments') {
+          <div id="panel-appointments" role="tabpanel" aria-labelledby="tab-appointments">
+            <app-appointments />
+          </div>
+        }
+        @case ('services') {
+          <div id="panel-services" role="tabpanel" aria-labelledby="tab-services">
+            <app-business-services
+              [businessName]="businessName()"
+              [services]="services()"
+              (serviceSaved)="onServiceSaved($event)"
+              (serviceDeleted)="onServiceDeleted($event)"
+            />
+          </div>
+        }
+        @case ('employees') {
+          <div id="panel-employees" role="tabpanel" aria-labelledby="tab-employees">
+            <app-business-employees
+              [businessName]="businessName()"
+              [employees]="employees()"
+              [services]="services()"
+              (employeeSaved)="onEmployeeSaved($event)"
+              (employeeRemoved)="onEmployeeRemoved($event)"
+            />
+          </div>
+        }
+      }
+    </div>
   </div>
 </div>
