@@ -3,7 +3,6 @@ package com.byteforge.setorabackend.error;
 import com.byteforge.setorabackend.error.exceptions.*;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.stream.Collectors;
-
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.PessimisticLockingFailureException;
@@ -25,7 +24,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class GlobalExceptionHandler {
 
     // Helper method to avoid repeating response construction
-    private ResponseEntity<@NonNull ApiErrorResponse> error(HttpStatus status, String code, String message, String fieldErrors) {
+    private ResponseEntity<@NonNull ApiErrorResponse> error(
+            HttpStatus status, String code, String message, String fieldErrors) {
         return ResponseEntity.status(status).body(new ApiErrorResponse(code, message, fieldErrors));
     }
 
@@ -127,7 +127,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    public ResponseEntity<@NonNull ApiErrorResponse> handleMissingParameter(MissingServletRequestParameterException ex) {
+    public ResponseEntity<@NonNull ApiErrorResponse> handleMissingParameter(
+            MissingServletRequestParameterException ex) {
         String message = String.format("Missing required parameter '%s'", ex.getParameterName());
         return error(HttpStatus.BAD_REQUEST, "MISSING_PARAMETER", message, "");
     }
