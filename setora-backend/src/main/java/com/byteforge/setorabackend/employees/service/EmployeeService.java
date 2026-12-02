@@ -83,7 +83,8 @@ public class EmployeeService {
         }
         TimeInterval interval = toInterval(request.start(), request.end());
 
-        Employee employee = findEmployee(employeeId);
+        // same lock as appointment creation, so a booking cannot slip in while the slot is added
+        Employee employee = findByIdForUpdate(employeeId);
         ZoneId zone = zoneOf(employee);
         LocalDate today = LocalDate.now(zone);
         if (oneOff && request.date().isBefore(today)) {
@@ -230,6 +231,13 @@ public class EmployeeService {
 
     public Employee findById(int id) {
         return employeeRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Employee not found"));
+    }
+
+    /** Must be called inside a transaction; the row lock is held until it ends. */
+    public Employee findByIdForUpdate(int id) {
+        return employeeRepository
+                .findByIdForUpdate(id)
+                .orElseThrow(() -> new EntityNotFoundException("Employee not found"));
     }
 
     public List<Employee> findAllEmployeesByServiceId(int serviceId) {
