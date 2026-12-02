@@ -155,8 +155,8 @@ export class LocationDataService {
   }
 
   getDialCode(iso2: string): string | null {
-    const code = iso2.toUpperCase();
-    return this.dialCodes().find((opt) => opt.iso2 === code)?.iso2 ?? null;
+    const normalizedIso2 = iso2.toUpperCase();
+    return this.dialCodes().find((opt) => opt.iso2 === normalizedIso2)?.code ?? null;
   }
 
   detectTimezone(latitude: number, longitude: number): string | null {

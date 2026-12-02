@@ -69,15 +69,20 @@ export class BusinessLocationMapComponent implements OnInit {
       const country = this.countryCode();
       if (query.length < 4 || untracked(() => this.userDraggedPin)) return;
 
+      let cancelled = false;
+
       const timer = setTimeout(async () => {
         const hit = await this.mapsLoader.geocode(query, country);
-        if (!hit || this.userDraggedPin) return;
+        if (cancelled || !hit || this.userDraggedPin) return;
         this.mapCenter.set(hit);
         this.zoom.set(16);
         this.setCoordinates(hit);
       }, 600);
 
-      onCleanup(() => clearTimeout(timer));
+      onCleanup(() => {
+        cancelled = true;
+        clearTimeout(timer);
+      });
     });
   }
 

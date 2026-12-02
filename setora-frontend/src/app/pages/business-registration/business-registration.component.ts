@@ -351,13 +351,21 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     this.observeSections();
   }
 
+  private countrySyncId = 0;
+
   private async syncCountryLocation(iso2: string, updateDialCode: boolean): Promise<void> {
+    const syncId = ++this.countrySyncId;
     this.citiesLoading.set(true);
+
     try {
       const [, data] = await Promise.all([
         this.locationData.loadCountries(),
         this.locationData.getCities(iso2),
       ]);
+
+      if (syncId !== this.countrySyncId) {
+        return;
+      }
 
       if (updateDialCode && !this.phoneCodeManual) {
         const dial = this.locationData.getDialCode(iso2);
@@ -370,8 +378,23 @@ export class BusinessRegistrationComponent implements AfterViewInit {
         this.form.controls.city.setValue('');
         this.form.controls.city.markAsUntouched();
       }
+    } catch {
+      if (syncId !== this.countrySyncId) {
+        return;
+      }
+
+      if (updateDialCode && !this.phoneCodeManual) {
+        const dial = this.locationData.getDialCode(iso2);
+        if (dial) this.form.controls.phoneCode.setValue(dial);
+      }
+
+      this.citiesData.set({ list: [], byName: new Map() });
+      this.form.controls.city.setValue('');
+      this.form.controls.city.markAsUntouched();
     } finally {
-      this.citiesLoading.set(false);
+      if (syncId === this.countrySyncId) {
+        this.citiesLoading.set(false);
+      }
     }
   }
 
