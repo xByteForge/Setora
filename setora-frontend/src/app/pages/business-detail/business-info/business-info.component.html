@@ -1,1 +1,16 @@
-<p>business-info.component works!</p>
+<section class="card">
+  <h2>{{ 'BUSINESS_DETAIL.CONTACT' | transloco }}</h2>
+  <dl>
+    <dt>{{ 'BUSINESS_DETAIL.EMAIL' | transloco }}</dt>
+    <dd>{{ business().email }}</dd>
+    <dt>{{ 'BUSINESS_DETAIL.PHONE' | transloco }}</dt>
+    <dd>{{ business().phone }}</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2>{{ 'BUSINESS_DETAIL.LOCATION' | transloco }}</h2>
+  <p class="address">{{ business().location.address }}</p>
+  <!-- Harta: placeholder, se implementează separat -->
+  <div class="map-placeholder" aria-hidden="true"></div>
+</section>

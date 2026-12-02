@@ -1,1 +1,19 @@
-<p>review-card.component works!</p>
+<article class="card">
+  <header>
+    <div>
+      <h3>{{ review().authorName }}</h3>
+      <p class="user">{{ '@' + review().authorUsername }}</p>
+    </div>
+    <span class="stars" [attr.aria-label]="review().rating + ' / 5'">
+      @for (n of slots; track n) {
+        <svg lucideStar [size]="14" [class.is-on]="n <= review().rating" aria-hidden="true"></svg>
+      }
+    </span>
+  </header>
+  <p class="comment">{{ review().comment }}</p>
+  <p class="meta">
+    {{ review().createdAt | date: 'mediumDate' }}
+    @if (review().serviceName) { · {{ review().serviceName }} }
+    @if (review().employeeName) { · {{ review().employeeName }} }
+  </p>
+</article>

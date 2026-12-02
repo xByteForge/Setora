@@ -1,1 +1,39 @@
-<p>business-services.component works!</p>
+<section class="section">
+  <h2>{{ 'BUSINESS_DETAIL.SERVICES' | transloco }}</h2>
+  <p class="sub">{{ 'BUSINESS_DETAIL.SERVICES_SUBTITLE' | transloco }}</p>
+
+  <input
+    class="search"
+    type="search"
+    [placeholder]="'BUSINESS_DETAIL.SEARCH_SERVICE' | transloco"
+    (input)="query.set($any($event.target).value)"
+  />
+
+  @if (filtered().length === 0) {
+    <p class="empty">{{ 'BUSINESS_DETAIL.NO_SERVICES' | transloco }}</p>
+  }
+
+  <ul class="list">
+    @for (s of filtered(); track s.id) {
+      <li class="card">
+        <div class="info">
+          <h3>{{ s.name }}</h3>
+          <p class="desc">{{ s.description }}</p>
+          <p class="meta">
+            {{ 'BUSINESS_DETAIL.DURATION' | transloco: { minutes: s.durationMinutes } }}
+            @if (s.employees.length > 0) {
+              · {{ employeeNames(s) }}
+            }
+          </p>
+        </div>
+
+        <div class="right">
+          <strong class="price">{{ 'BUSINESS_DETAIL.PRICE' | transloco: { price: s.price } }}</strong>
+          <button type="button" class="choose" (click)="choose.emit(s)">
+            {{ 'BUSINESS_DETAIL.CHOOSE' | transloco }}
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+</section>

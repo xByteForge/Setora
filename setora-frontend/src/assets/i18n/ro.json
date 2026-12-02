@@ -596,6 +596,8 @@
     "BOOKING_ERROR_TITLE": "Crearea programării a eșuat",
     "BOOKING_ERROR_TEXT": "Serverul nostru a întâmpinat o eroare la crearea programării tale. Te rugăm să încerci din nou.",
     "TRY_AGAIN": "Încearcă din nou",
-    "DONE": "Gata"
+    "DONE": "Gata",
+    "CHAR_COUNT": "{{count}} / 1.000 de caractere",
+    "REVIEW_HINT": "Alege stelele și adaugă un comentariu pentru a publica. Recenzia va apărea cu numele și fotografia contului tău."
   }
 }

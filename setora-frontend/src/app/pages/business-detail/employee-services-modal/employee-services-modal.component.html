@@ -1,1 +1,23 @@
-<p>employee-services-modal.component works!</p>
+<app-modal
+  [title]="'BUSINESS_DETAIL.SERVICES_MODAL_TITLE' | transloco: { name: employee().name }"
+  (closed)="closed.emit()"
+>
+  @if (list().length === 0) {
+    <p class="empty">{{ 'BUSINESS_DETAIL.SERVICES_MODAL_EMPTY' | transloco }}</p>
+  }
+
+  <ul class="list">
+    @for (s of list(); track s.id) {
+      <li class="item">
+        <div class="info">
+          <h3>{{ s.name }}</h3>
+          <p class="desc">{{ s.description }}</p>
+        </div>
+        <div class="right">
+          <strong>{{ 'BUSINESS_DETAIL.PRICE' | transloco: { price: s.price } }}</strong>
+          <span class="meta">{{ 'BUSINESS_DETAIL.DURATION' | transloco: { minutes: s.durationMinutes } }}</span>
+        </div>
+      </li>
+    }
+  </ul>
+</app-modal>

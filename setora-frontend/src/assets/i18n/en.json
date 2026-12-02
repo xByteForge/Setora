@@ -596,6 +596,8 @@
     "BOOKING_ERROR_TITLE": "Appointment creation failed",
     "BOOKING_ERROR_TEXT": "Our server encountered an error while creating your appointment. Please try again.",
     "TRY_AGAIN": "Try again",
-    "DONE": "Done"
+    "DONE": "Done",
+    "CHAR_COUNT": "{{count}} / 1,000 characters",
+    "REVIEW_HINT": "Choose a rating and add a comment to publish. Your review will appear with your account name and photo."
   }
 }
