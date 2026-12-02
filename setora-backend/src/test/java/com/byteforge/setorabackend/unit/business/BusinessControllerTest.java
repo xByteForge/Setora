@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.business.controller;
+package com.byteforge.setorabackend.unit.business;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.byteforge.setorabackend.appointment.PaymentMethod;
+import com.byteforge.setorabackend.business.controller.BusinessController;
 import com.byteforge.setorabackend.business.dtos.BusinessDetailedResponseDto;
 import com.byteforge.setorabackend.business.service.BusinessService;
 import com.byteforge.setorabackend.employees.model.EmployeeResponseDto;

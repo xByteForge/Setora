@@ -4,23 +4,24 @@ package com.byteforge.setorabackend.integration;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.byteforge.setorabackend.auth.User;
-import com.byteforge.setorabackend.auth.UserRepository;
-import com.byteforge.setorabackend.auth.UserRole;
-import com.byteforge.setorabackend.auth.dtos.CreateUserRequestDto;
+import com.byteforge.setorabackend.user.User;
+import com.byteforge.setorabackend.user.UserRepository;
+import com.byteforge.setorabackend.user.UserRole;
+import com.byteforge.setorabackend.user.dtos.CreateUserRequestDto;
 import com.byteforge.setorabackend.auth.dtos.LoginRequestDto;
 
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 import tools.jackson.databind.ObjectMapper;
@@ -28,9 +29,11 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public abstract class AbstractTest {
-    /**
-     * postgres container setup
+
+    /*
+     * PostgreSQL container setup
      */
     private static final PostgreSQLContainer<?> postgres =
             new PostgreSQLContainer<>("postgres:17")
@@ -61,16 +64,33 @@ public abstract class AbstractTest {
     @Autowired
     protected UserRepository userRepository;
 
-    protected int adminUserId;
-    protected String adminToken;
-    protected String adminRefreshToken;
+    protected AuthenticatedUser client;
+    protected AuthenticatedUser admin;
+
+    /*
+     * Test users are registered once per test class.
+     */
+    @BeforeAll
+    void setUp() throws Exception {
+
+        client = registerAndLogin(
+                "user@gmail.com",
+                "1234QWErty!",
+                UserRole.CLIENT
+        );
+
+        admin = registerAndLogin(
+                ADMIN_EMAIL,
+                DEFAULT_PASSWORD,
+                UserRole.ADMIN
+        );
+    }
 
     protected record AuthenticatedUser(
             int id,
             String token,
             String refreshToken
     ) {}
-
 
     protected AuthenticatedUser registerAndLogin(
             String email,
@@ -91,18 +111,22 @@ public abstract class AbstractTest {
     }
 
     private int register(String email, String password) throws Exception {
+
         CreateUserRequestDto request =
                 new CreateUserRequestDto(
                         "Test",
                         "User",
+                        "testuser",
                         email,
                         "0123456789",
                         password
                 );
 
-        String response = mockMvc.perform(post("/api/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
+        String response = mockMvc.perform(
+                        post("/api/auth/register")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request))
+                )
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()
@@ -112,19 +136,28 @@ public abstract class AbstractTest {
     }
 
     private void assignRole(int userId, UserRole role) {
+
         User user = userRepository.findById(userId).orElseThrow();
+
         user.setRole(role);
+
         userRepository.save(user);
     }
 
-    private AuthenticatedUser login(String email, String password) throws Exception {
+    private AuthenticatedUser login(
+            String email,
+            String password
+    ) throws Exception {
+
         String request = objectMapper.writeValueAsString(
                 new LoginRequestDto(email, password)
         );
 
-        String response = mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(request))
+        String response = mockMvc.perform(
+                        post("/api/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(request)
+                )
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
@@ -145,7 +178,7 @@ public abstract class AbstractTest {
     protected MockHttpServletRequestBuilder authed(
             MockHttpServletRequestBuilder request
     ) {
-        return authed(request, adminToken);
+        return authed(request, admin.token());
     }
 
     protected MockHttpServletRequestBuilder authed(

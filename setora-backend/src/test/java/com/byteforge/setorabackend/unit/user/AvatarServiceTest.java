@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.user;
+package com.byteforge.setorabackend.unit.user;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -29,6 +29,9 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
+
+import com.byteforge.setorabackend.user.AvatarService;
+import com.byteforge.setorabackend.user.UserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

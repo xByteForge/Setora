@@ -1,10 +1,13 @@
-package com.byteforge.setorabackend.serviceItem;
+package com.byteforge.setorabackend.unit.serviceItem;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.byteforge.setorabackend.appointment.PaymentMethod;
 import com.byteforge.setorabackend.business.model.Business;
+import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.ServiceItemRepository;
+import com.byteforge.setorabackend.serviceItem.ServiceItemService;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
 import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
 import jakarta.persistence.EntityNotFoundException;

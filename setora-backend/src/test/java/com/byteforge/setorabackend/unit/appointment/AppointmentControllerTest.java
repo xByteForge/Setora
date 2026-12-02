@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.appointment;
+package com.byteforge.setorabackend.unit.appointment;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -7,6 +7,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.byteforge.setorabackend.appointment.AppointmentController;
+import com.byteforge.setorabackend.appointment.AppointmentService;
+import com.byteforge.setorabackend.appointment.AppointmentStatus;
+import com.byteforge.setorabackend.appointment.PaymentMethod;
 import com.byteforge.setorabackend.appointment.dtos.AppointmentResponseDto;
 import com.byteforge.setorabackend.appointment.dtos.CreateAppointmentRequestDto;
 import com.fasterxml.jackson.databind.ObjectMapper;

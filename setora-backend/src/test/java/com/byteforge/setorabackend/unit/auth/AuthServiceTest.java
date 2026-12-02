@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.auth;
+package com.byteforge.setorabackend.unit.auth;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -6,6 +6,9 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import com.byteforge.setorabackend.auth.AuthService;
+import com.byteforge.setorabackend.auth.JwtService;
+import com.byteforge.setorabackend.auth.RefreshJwtVerifier;
 import com.byteforge.setorabackend.auth.dtos.AuthResponseDto;
 import com.byteforge.setorabackend.auth.dtos.LoginRequestDto;
 import com.byteforge.setorabackend.auth.dtos.RefreshTokenRequestDto;

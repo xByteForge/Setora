@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.employees.controller;
+package com.byteforge.setorabackend.unit.employees;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.byteforge.setorabackend.employees.controller.EmployeeController;
 import com.byteforge.setorabackend.employees.model.EmployeeResponseDto;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
 import java.util.Collections;

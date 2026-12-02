@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.appointment;
+package com.byteforge.setorabackend.unit.appointment;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import com.byteforge.setorabackend.appointment.*;
 import com.byteforge.setorabackend.appointment.dtos.AppointmentResponseDto;
 import com.byteforge.setorabackend.appointment.dtos.AppointmentsTodaySummaryDto;
 import com.byteforge.setorabackend.appointment.dtos.AppointmentsTodaySummaryProjection;

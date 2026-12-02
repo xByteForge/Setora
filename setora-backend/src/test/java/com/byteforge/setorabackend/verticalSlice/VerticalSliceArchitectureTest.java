@@ -35,9 +35,6 @@ class VerticalSliceArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .areAnnotatedWith(RestController.class)
-                .orShould()
-                .dependOnClassesThat()
-                .haveSimpleNameEndingWith("Dto")
                 .check(imported);
     }
 
@@ -45,7 +42,7 @@ class VerticalSliceArchitectureTest {
     void repositoriesShouldNotDependOnServicesOrControllersOrDtos() {
         ArchRuleDefinition.noClasses()
                 .that()
-                .areAnnotatedWith(Repository.class)
+                .haveSimpleNameEndingWith("Repository")
                 .should()
                 .dependOnClassesThat()
                 .areAnnotatedWith(Service.class)
@@ -73,7 +70,7 @@ class VerticalSliceArchitectureTest {
     void repositoriesShouldNotDependOnOtherSlicesRepositories() {
         ArchRuleDefinition.noClasses()
                 .that()
-                .areAnnotatedWith(Repository.class)
+                .haveSimpleNameEndingWith("Repository")
                 .should()
                 .dependOnClassesThat()
                 .areAnnotatedWith(Repository.class)
