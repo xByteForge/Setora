@@ -68,7 +68,8 @@ class EmployeeServiceTest {
     private AppointmentRepository appointmentRepository;
 
     @Spy
-    private ServiceItemMapper serviceItemMapper = new ServiceItemMapper();//passed automatically in the EmployeeService constructor
+    private ServiceItemMapper serviceItemMapper =
+            new ServiceItemMapper(); // passed automatically in the EmployeeService constructor
 
     @InjectMocks
     private EmployeeService service;
