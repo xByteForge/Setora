@@ -59,8 +59,11 @@ public class SecurityConfig {
                         // swagger documentation
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/error")
                         .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/uploads/businesses/**")
+                        .permitAll()
 
                         // public authentication endpoints
+
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/register",

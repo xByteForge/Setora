@@ -15,4 +15,8 @@ public interface BusinessRepository extends JpaRepository<Business, Integer>, Jp
         ORDER BY b.location.locationName ASC
     """)
     List<String> findDistinctLocations();
+
+    boolean existsBySlugIgnoreCase(String slug);
+
+    boolean existsByEmailIgnoreCase(String email);
 }
