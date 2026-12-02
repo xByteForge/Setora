@@ -88,6 +88,21 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.CONFLICT, "DATA_CONFLICT", ex.getMessage(), "");
     }
 
+    @ExceptionHandler(InvalidFileException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidFile(InvalidFileException ex) {
+        return error(HttpStatus.BAD_REQUEST, "INVALID_FILE", ex.getMessage(), "");
+    }
+
+    @ExceptionHandler(FileStorageException.class)
+    public ResponseEntity<ApiErrorResponse> handleFileStorage(FileStorageException ex) {
+        log.error(ex.getMessage(), ex);
+        return error(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "FILE_STORAGE_PROBLEM",
+                "A problem occurred on the server when storing the file.",
+                "");
+    }
+
     // ==========================================
     // STANDARD EXCEPTIONS
     // ==========================================
@@ -98,8 +113,12 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    ResponseEntity<@NonNull ApiErrorResponse> tooLarge(MaxUploadSizeExceededException e) {
-        return error(HttpStatus.CONTENT_TOO_LARGE, "UPLOAD_SIZE_ERROR", "Image is too large, max size is 2MB", "");
+    public ResponseEntity<@NonNull ApiErrorResponse> tooLarge(MaxUploadSizeExceededException e) {
+        return error(
+                HttpStatus.CONTENT_TOO_LARGE,
+                "UPLOAD_SIZE_ERROR",
+                "Uploaded file or request exceeds the maximum allowed size.",
+                "");
     }
 
     @ExceptionHandler(AccessDeniedException.class)

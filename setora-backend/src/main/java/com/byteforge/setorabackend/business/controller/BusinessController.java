@@ -1,9 +1,6 @@
 package com.byteforge.setorabackend.business.controller;
 
-import com.byteforge.setorabackend.business.dtos.BusinessDetailedResponseDto;
-import com.byteforge.setorabackend.business.dtos.BusinessFilterCriteria;
-import com.byteforge.setorabackend.business.dtos.BusinessResponseDto;
-import com.byteforge.setorabackend.business.dtos.BusinessSortBy;
+import com.byteforge.setorabackend.business.dtos.*;
 import com.byteforge.setorabackend.business.service.BusinessService;
 import com.byteforge.setorabackend.common.PaginationParams;
 import com.byteforge.setorabackend.employees.model.EmployeeResponseDto;
@@ -11,11 +8,19 @@ import com.byteforge.setorabackend.employees.service.EmployeeService;
 import com.byteforge.setorabackend.serviceItem.ServiceItemService;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
 import jakarta.validation.Valid;
+import java.net.URI;
 import java.util.List;
+import java.util.Objects;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api/businesses")
@@ -63,5 +68,27 @@ public class BusinessController {
     @GetMapping("/locations")
     public List<String> getLocations() {
         return businessService.getAvailableLocations();
+    }
+
+    @GetMapping("/slug-available")
+    public ResponseEntity<@NonNull SlugAvailabilityResponseDto> checkSlugAvailability(
+            @RequestParam("slug") String slug) {
+        return ResponseEntity.ok(businessService.isSlugAvailable(slug));
+    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<@NonNull BusinessDetailedResponseDto> createBusiness(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestPart("data") CreateBusinessRequestDto request,
+            @RequestPart(value = "photos", required = false) List<MultipartFile> photos) {
+        int ownerId = Integer.parseInt(Objects.requireNonNull(jwt.getSubject()));
+        BusinessDetailedResponseDto created = businessService.createBusiness(ownerId, request, photos);
+
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(created.id())
+                .toUri();
+
+        return ResponseEntity.created(location).body(created);
     }
 }

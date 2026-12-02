@@ -1,0 +1,106 @@
+:host {
+  display: block;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.map {
+  position: relative;
+  height: 200px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--mint-wash);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.map.adjusting {
+  cursor: crosshair;
+  touch-action: none;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.map-fallback {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+}
+
+.msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.map-note {
+  margin: 12px 0 0;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background: var(--mint-wash);
+}
+
+.btn-secondary[aria-pressed='true'] {
+  border-color: var(--focus);
+  background: var(--mint-wash);
+  color: var(--accent-text);
+}
+
+.btn-secondary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.btn-block {
+  margin-top: 16px;
+}
+
+.coords {
+  margin: 20px 0 16px;
+}
+
+.coords-value {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.coords .msg {
+  margin-top: 4px;
+}
+
+@media (max-width: 767px) {
+  .map {
+    height: 190px;
+  }
+}
