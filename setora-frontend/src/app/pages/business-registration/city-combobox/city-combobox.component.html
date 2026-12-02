@@ -1,0 +1,43 @@
+<div class="select-wrap">
+  <input
+    type="text"
+    role="combobox"
+    autocomplete="new-password"
+    aria-autocomplete="list"
+    aria-controls="city-listbox"
+    required
+    [id]="inputId()"
+    [value]="query()"
+    [disabled]="isDisabled()"
+    [placeholder]="placeholder()"
+    [attr.aria-expanded]="open()"
+    [attr.aria-invalid]="invalid()"
+    (focus)="openList()"
+    (click)="openList()"
+    (input)="onInput($event)"
+    (keydown)="onKeydown($event)"
+    (blur)="onBlur()"
+  />
+  <span class="ico ico-chevron" aria-hidden="true"></span>
+
+  @if (open() && !loading() && filteredCities().length > 0) {
+    <cdk-virtual-scroll-viewport
+      class="listbox"
+      id="city-listbox"
+      role="listbox"
+      [itemSize]="38"
+      [style.height.px]="dropdownHeight()"
+    >
+      <div
+        *cdkVirtualFor="let c of filteredCities(); let i = index; trackBy: trackByCity"
+        class="listbox-item"
+        role="option"
+        [class.active]="activeIndex() === i"
+        [attr.aria-selected]="activeIndex() === i"
+        (mousedown)="$event.preventDefault(); select(c.name)"
+      >
+        {{ c.name }}
+      </div>
+    </cdk-virtual-scroll-viewport>
+  }
+</div>

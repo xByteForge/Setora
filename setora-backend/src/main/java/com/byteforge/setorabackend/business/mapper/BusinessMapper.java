@@ -1,18 +1,18 @@
 package com.byteforge.setorabackend.business.mapper;
 
-import com.byteforge.setorabackend.business.dtos.BusinessDetailedResponseDto;
-import com.byteforge.setorabackend.business.dtos.BusinessLocationDto;
-import com.byteforge.setorabackend.business.dtos.BusinessResponseDto;
-import com.byteforge.setorabackend.business.dtos.CategoryDto;
+import com.byteforge.setorabackend.business.dtos.*;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.model.Category;
 import com.byteforge.setorabackend.business.model.Location;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
 import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
+import com.byteforge.setorabackend.user.User;
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -101,7 +101,56 @@ public class BusinessMapper {
         return new CategoryDto(category.getId(), category.getName());
     }
 
+    public Business toEntity(
+            CreateBusinessRequestDto dto,
+            User owner,
+            Category category,
+            ZoneId timezone,
+            List<String> photoUrls,
+            String thumbnailUrl) {
+        Business business = new Business();
+        business.setOwner(owner);
+        business.setCategory(category);
+        business.setName(dto.name().trim());
+        business.setSlug(dto.slug().trim().toLowerCase(Locale.ROOT));
+        business.setDescription(trimToNull(dto.description()));
+        business.setLocation(toLocationEntity(dto.location()));
+        business.setPhone(trimToNull(dto.phone()));
+        business.setEmail(dto.email().trim().toLowerCase(Locale.ROOT));
+        business.setTimezone(timezone);
+        business.setPhotoUrls(photoUrls.toArray(String[]::new));
+        business.setThumbnailUrl(thumbnailUrl);
+        business.setTags(normalizeTags(dto.tags()));
+        return business;
+    }
+
+    public Location toLocationEntity(BusinessLocationRequestDto dto) {
+        if (dto == null) {
+            return null;
+        }
+        return new Location(trimToNull(dto.locationName()), trimToNull(dto.address()), dto.latitude(), dto.longitude());
+    }
+
     private List<String> toList(String[] array) {
         return array == null ? List.of() : Arrays.asList(array);
+    }
+
+    private String[] normalizeTags(List<String> tags) {
+        if (tags == null || tags.isEmpty()) {
+            return new String[0];
+        }
+        return tags.stream()
+                .map(String::trim)
+                .filter(tag -> !tag.isEmpty())
+                .distinct()
+                .toArray(String[]::new);
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }
