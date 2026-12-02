@@ -4,6 +4,7 @@ import com.byteforge.setorabackend.error.exceptions.*;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -125,6 +126,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiErrorResponse> handleForbidden(AccessDeniedException ex) {
         return error(HttpStatus.FORBIDDEN, "FORBIDDEN", "You are not allowed to perform this action.", "");
+    }
+
+    // a row lock (SELECT ... FOR UPDATE) was not obtained in time
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<ApiErrorResponse> handleLockTimeout(PessimisticLockingFailureException ex) {
+        return error(HttpStatus.CONFLICT, "RESOURCE_BUSY", "The resource is busy, please try again.", "");
     }
 
     // without this, the Exception fallback below would turn these into 500

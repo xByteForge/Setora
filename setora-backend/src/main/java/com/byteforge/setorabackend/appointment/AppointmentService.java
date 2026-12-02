@@ -3,6 +3,7 @@ package com.byteforge.setorabackend.appointment;
 import com.byteforge.setorabackend.appointment.dtos.*;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.service.BusinessService;
+import com.byteforge.setorabackend.common.BusinessConsistency;
 import com.byteforge.setorabackend.common.DateTimeInterval;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
@@ -155,12 +156,10 @@ public class AppointmentService {
 
         Business business = service.getBusiness();
 
-        if (employee.getBusiness().getId() != business.getId()) {
-            throw new InvalidInputException("Employee does not belong to the business offering this service");
-        }
+        BusinessConsistency.requireEmployeeWorksForService(employee, service);
 
-        if (request.businessId() != null && request.businessId() != business.getId()) {
-            throw new InvalidInputException("Service does not belong to the specified business");
+        if (request.businessId() != null) {
+            BusinessConsistency.requireServiceInBusiness(service, request.businessId());
         }
 
         User client = null;
@@ -238,7 +237,9 @@ public class AppointmentService {
 
         Business business = service.getBusiness();
 
-        // Validate business, employee and service compatibility.
+        BusinessConsistency.requireServiceInBusiness(service, request.businessId());
+        BusinessConsistency.requireEmployeeWorksForService(employee, service);
+
         // TODO: Check time slots to prevent double bookings.
         Appointment appointment = AppointmentMapper.toEntity(request, employee, service, null, business.getTimezone());
 

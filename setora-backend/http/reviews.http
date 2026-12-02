@@ -1,0 +1,80 @@
+@host = http://localhost:8080
+@businessId = 1
+
+### login as the client who posts the review
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "client@gmail.com",
+  "password": "GottaBeAtLeast8"
+}
+
+> {% client.global.set("clientAccessToken", response.body.accessToken); %}
+
+
+### confirmed past appointments of the current user at this business, without a review
+GET {{host}}/api/reviews/{{businessId}}/unreviewed-bookings
+Authorization: Bearer {{clientAccessToken}}
+
+
+### create a review (pick an appointment id from the call above)
+POST {{host}}/api/reviews
+Authorization: Bearer {{clientAccessToken}}
+Content-Type: application/json
+
+{
+  "businessId": {{businessId}},
+  "appointmentId": 1,
+  "rating": 5,
+  "content": "Very nice experience"
+}
+
+> {% client.global.set("reviewId", response.body.id); %}
+
+
+### rating-only review (content is optional)
+POST {{host}}/api/reviews
+Authorization: Bearer {{clientAccessToken}}
+Content-Type: application/json
+
+{
+  "businessId": {{businessId}},
+  "appointmentId": 2,
+  "rating": 4
+}
+
+
+### same appointment again (expects 409)
+POST {{host}}/api/reviews
+Authorization: Bearer {{clientAccessToken}}
+Content-Type: application/json
+
+{
+  "businessId": {{businessId}},
+  "appointmentId": 1,
+  "rating": 3,
+  "content": "Second try"
+}
+
+
+### invalid rating and content too long (expects 400 VALIDATION_ERROR)
+POST {{host}}/api/reviews
+Authorization: Bearer {{clientAccessToken}}
+Content-Type: application/json
+
+{
+  "businessId": {{businessId}},
+  "appointmentId": 1,
+  "rating": 6
+}
+
+
+### reviews of a business, newest first
+GET {{host}}/api/reviews/{{businessId}}?page=0&size=5
+Authorization: Bearer {{clientAccessToken}}
+
+
+### delete the review (only its author can)
+DELETE {{host}}/api/reviews/{{reviewId}}
+Authorization: Bearer {{clientAccessToken}}

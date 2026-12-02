@@ -61,6 +61,7 @@ class AppointmentServiceTest {
         service = createService(10, business, "Haircut", 45, BigDecimal.valueOf(60.00));
         employeeUser = createUser(50, "George", "Ionescu", "george@example.com", "+40733445566");
         employee = createEmployee(20, business, employeeUser);
+        employee.getServiceItems().add(service);
         registeredClient = createUser(100, "Maria", "Popescu", "maria@example.com", "+40722334455");
     }
 
@@ -200,6 +201,21 @@ class AppointmentServiceTest {
         InvalidInputException ex =
                 assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
         assertTrue(ex.getMessage().contains("Employee does not belong to the business offering this service"));
+    }
+
+    @Test
+    void createAppointment_employeeDoesNotPerformService_throwsInvalidInputException() {
+        employee.getServiceItems().clear();
+
+        CreateAppointmentRequestDto request = validRequest(100, null, null, null);
+
+        when(serviceItemService.findById(10)).thenReturn(service);
+        when(employeeService.findById(20)).thenReturn(employee);
+
+        InvalidInputException ex =
+                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        assertEquals("Employee does not perform this service", ex.getMessage());
+        verify(appointmentRepository, never()).save(any());
     }
 
     @Test
