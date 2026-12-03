@@ -7,6 +7,10 @@
 
   <app-business-gallery [photos]="photos()" />
 
+  @if (business()?.description; as description) {
+    <p class="description">{{ description }}</p>
+  }
+
   <div class="layout">
     <div class="main">
       <app-business-services [services]="services()" />

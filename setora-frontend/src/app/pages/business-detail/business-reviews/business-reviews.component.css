@@ -32,17 +32,6 @@ h2 {
   color: var(--text-secondary);
 }
 
-.overall {
-  display: flex;
-  gap: 2px;
-  margin: 6px 0;
-  color: var(--control-border);
-}
-
-.overall svg.is-on {
-  fill: var(--brand-mint);
-  color: var(--brand-mint);
-}
 
 .dist {
   list-style: none;
@@ -102,3 +91,10 @@ h2 {
 .more:active:not(:disabled) { transform: scale(0.97); }
 .more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .more:disabled { opacity: 0.6; cursor: not-allowed; }
+
+
+.overall { display: flex; gap: 2px; margin: 6px 0; }
+.overall .star { display: inline-flex; color: var(--control-border); }
+.overall .star svg { fill: none; stroke: currentColor; }
+.overall .star.is-on { color: var(--brand-mint); }
+.overall .star.is-on svg { fill: currentColor; }

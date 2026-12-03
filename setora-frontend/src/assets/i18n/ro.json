@@ -603,6 +603,8 @@
     "PICK_VISIT": "Alege o programare",
     "NO_REVIEWABLE": "Poți lăsa o recenzie după o programare finalizată la acest business.",
     "LOAD_MORE": "Încarcă mai multe recenzii",
-    "NO_REVIEWABLE_SHORT": "Nu ai programări finalizate de recenzat"
+    "NO_REVIEWABLE_SHORT": "Nu ai programări finalizate de recenzat",
+    "EMAIL_BUSINESS": "E-mail business",
+    "PHONE_BUSINESS": "Telefon business"
   }
 }

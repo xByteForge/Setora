@@ -1,34 +1,56 @@
-@if (photos().length > 0) {
+@if (visible().length > 0) {
   <section class="gallery" [attr.aria-label]="'BUSINESS_DETAIL.GALLERY' | transloco">
     <div class="stage">
-      <img [src]="photos()[index()]" alt="" />
-      @if (photos().length > 1) {
+      <img
+        [src]="visible()[current()]"
+        alt=""
+        referrerpolicy="no-referrer"
+        (load)="onLoad($event, visible()[current()])"
+        (error)="onError(visible()[current()])"
+      />
+
+      @if (visible().length > 1) {
         <button
           type="button"
           class="nav nav--prev"
           (click)="prev()"
           [attr.aria-label]="'BUSINESS_DETAIL.PREV' | transloco"
-        >
-          ‹
-        </button>
+        >‹</button>
         <button
           type="button"
           class="nav nav--next"
           (click)="next()"
           [attr.aria-label]="'BUSINESS_DETAIL.NEXT' | transloco"
-        >
-          ›
-        </button>
+        >›</button>
       }
-      <span class="counter">{{ index() + 1 }} / {{ photos().length }}</span>
+
+      <span class="counter">{{ current() + 1 }} / {{ visible().length }}</span>
     </div>
 
-    <div class="thumbs">
-      @for (src of photos(); track $index; let i = $index) {
-        <button type="button" class="thumb" [class.is-active]="i === index()" (click)="index.set(i)">
-          <img [src]="src" alt="" />
-        </button>
-      }
-    </div>
+    @if (visible().length > 1) {
+      <div class="thumbs">
+        @for (src of visible(); track src; let i = $index) {
+          <button
+            type="button"
+            class="thumb"
+            [class.is-active]="i === current()"
+            [attr.aria-label]="(i + 1) + ' / ' + visible().length"
+            (click)="index.set(i)"
+          >
+            <img
+              [src]="src"
+              alt=""
+              referrerpolicy="no-referrer"
+              (load)="onLoad($event, src)"
+              (error)="onError(src)"
+            />
+          </button>
+        }
+      </div>
+    }
   </section>
+} @else {
+  <div class="placeholder" role="img" [attr.aria-label]="'BUSINESS_DETAIL.NO_PHOTOS' | transloco">
+    <span>{{ 'BUSINESS_DETAIL.NO_PHOTOS' | transloco }}</span>
+  </div>
 }

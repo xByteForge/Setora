@@ -11,10 +11,16 @@ import {
   ReviewSummary,
 } from '../ui-models/business-detail-view.model';
 
-
 interface PagedModelResponse<T> {
   content: T[];
   page: { size: number; number: number; totalElements: number; totalPages: number };
+}
+
+/** ReviewsSummary din backend. Cheile din map sunt string-uri în JSON, iar stelele fără recenzii lipsesc. */
+interface ReviewsSummaryResponse {
+  total: number;
+  average: number;
+  nrRatingsPerStar: Record<string, number>;
 }
 
 /** ReviewResponseDto din backend. */
@@ -33,7 +39,7 @@ interface ReviewResponse {
   employeeName: string;
 }
 
-const REVIEWS_PAGE_SIZE = 2;
+const REVIEWS_PAGE_SIZE = 4;
 
 function toReview(r: ReviewResponse): Review {
   return {
@@ -49,17 +55,39 @@ function toReview(r: ReviewResponse): Review {
   };
 }
 
+/** Completează toate cele 5 niveluri, cu 0 unde backend-ul nu a trimis nimic. */
+function toSummary(res: ReviewsSummaryResponse): ReviewSummary {
+  const count = (star: 1 | 2 | 3 | 4 | 5): number => res.nrRatingsPerStar?.[String(star)] ?? 0;
+
+  return {
+    total: res.total,
+    average: Math.round(res.average * 10) / 10,
+    distribution: {
+      1: count(1),
+      2: count(2),
+      3: count(3),
+      4: count(4),
+      5: count(5),
+    },
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReviewApi {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
 
-  // TODO backend: GET /api/reviews/{businessId}/summary. 
-  getSummary(_businessId: number): Observable<ReviewSummary> {
-    return of(EMPTY_REVIEW_SUMMARY);
+  /** GET /api/reviews/{businessId}/summary. La eroare, sumarul gol, ca pagina să se încarce oricum. */
+  getSummary(businessId: number): Observable<ReviewSummary> {
+    return this.http
+      .get<ReviewsSummaryResponse>(`${this.base}/reviews/${businessId}/summary`)
+      .pipe(
+        map(toSummary),
+        catchError(() => of(EMPTY_REVIEW_SUMMARY)),
+      );
   }
 
-  /** GET /api/reviews/{businessId}?page=&size=  */
+  /** GET /api/reviews/{businessId}?page=&size= */
   getReviews(businessId: number, page: number, size = REVIEWS_PAGE_SIZE): Observable<ReviewPage> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http

@@ -603,6 +603,8 @@
     "PICK_VISIT": "Choose an appointment",
     "NO_REVIEWABLE": "You can review a business after a completed appointment there.",
     "LOAD_MORE": "Load more reviews",
-    "NO_REVIEWABLE_SHORT": "No completed appointments to review"
+    "NO_REVIEWABLE_SHORT": "No completed appointments to review",
+    "EMAIL_BUSINESS": "Business email",
+    "PHONE_BUSINESS": "Business phone"
   }
 }

@@ -8,7 +8,9 @@
         <span class="out-of"> / 5</span>
         <div class="overall">
           @for (n of slots; track n) {
-            <svg lucideStar [size]="18" [class.is-on]="n <= roundedAverage(s)" aria-hidden="true"></svg>
+            <span class="star" [class.is-on]="n <= roundedAverage(s)">
+              <svg lucideStar [size]="18" aria-hidden="true"></svg>
+            </span>
           }
         </div>
         <p class="sub">{{ 'BUSINESS_DETAIL.REVIEWS_COUNT' | transloco: { count: s.total } }}</p>
