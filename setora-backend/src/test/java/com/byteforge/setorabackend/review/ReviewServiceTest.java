@@ -19,6 +19,7 @@ import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
 import com.byteforge.setorabackend.review.dtos.CreateReviewRequestDto;
 import com.byteforge.setorabackend.review.dtos.ReviewResponseDto;
+import com.byteforge.setorabackend.review.dtos.ReviewsSummary;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserService;
@@ -29,6 +30,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -480,6 +482,85 @@ class ReviewServiceTest {
         verify(reviewRepository, never()).findAppointmentsWithoutReview(anyInt(), anyInt(), any(), any());
     }
 
+    // endregion
+
+    // region getReviewsSummary
+    @Test
+    void getReviewSummary_businessDoesNotExist_throwsEntityNotFoundException() {
+        int businessId = 1;
+
+        when(businessService.findById(businessId)).thenThrow(EntityNotFoundException.class);
+
+        assertThrows(EntityNotFoundException.class, () -> reviewService.getReviewsSummary(businessId));
+
+        verify(reviewRepository, never()).getReviewSummary(anyInt());
+    }
+
+    @Test
+    void getReviewSummary_businessHasNoReviews_returnsZerosEverywhereSummary() {
+        int businessId = 1;
+
+        when(businessService.findById(businessId)).thenReturn(any());
+        when(reviewRepository.getReviewSummary(businessId)).thenReturn(List.of());
+
+        ReviewsSummary summary = reviewService.getReviewsSummary(businessId);
+
+        assertEquals(0, summary.total());
+        assertEquals(0.0, summary.average());
+        assertEquals(
+                Map.of(
+                        1, 0,
+                        2, 0,
+                        3, 0,
+                        4, 0,
+                        5, 0),
+                summary.nrRatingsPerStar());
+    }
+
+    @Test
+    void getReviewSummary_singleRatingCategory_returnsCorrectSummary() {
+        int businessId = 1;
+
+        when(businessService.findById(businessId)).thenReturn(any());
+        when(reviewRepository.getReviewSummary(businessId))
+                .thenReturn(List.<Object[]>of(new Object[] {(short) 5, 10L}));
+
+        ReviewsSummary summary = reviewService.getReviewsSummary(businessId);
+
+        assertEquals(10, summary.total());
+        assertEquals(5.0, summary.average());
+        assertEquals(
+                Map.of(
+                        1, 0,
+                        2, 0,
+                        3, 0,
+                        4, 0,
+                        5, 10),
+                summary.nrRatingsPerStar());
+    }
+
+    @Test
+    void getReviewSummary_multipleRatingCategories_returnsCorrectSummary() {
+        int businessId = 1;
+
+        when(businessService.findById(businessId)).thenReturn(any());
+        when(reviewRepository.getReviewSummary(businessId))
+                .thenReturn(List.of(
+                        new Object[] {(short) 3, 1L}, new Object[] {(short) 4, 2L}, new Object[] {(short) 5, 2L}));
+
+        ReviewsSummary summary = reviewService.getReviewsSummary(businessId);
+
+        assertEquals(5, summary.total());
+        assertEquals(4.2, summary.average(), 0.001);
+        assertEquals(
+                Map.of(
+                        1, 0,
+                        2, 0,
+                        3, 1,
+                        4, 2,
+                        5, 2),
+                summary.nrRatingsPerStar());
+    }
     // endregion
 
     // region helpers

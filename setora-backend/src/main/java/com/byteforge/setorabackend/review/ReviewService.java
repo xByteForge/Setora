@@ -12,11 +12,14 @@ import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
 import com.byteforge.setorabackend.review.dtos.CreateReviewRequestDto;
 import com.byteforge.setorabackend.review.dtos.ReviewMapper;
 import com.byteforge.setorabackend.review.dtos.ReviewResponseDto;
+import com.byteforge.setorabackend.review.dtos.ReviewsSummary;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
@@ -128,5 +131,32 @@ public class ReviewService {
             return null;
         }
         return content.trim();
+    }
+
+    public ReviewsSummary getReviewsSummary(int businessId) {
+        businessService.findById(businessId); // throws if business does not exist
+
+        List<Object[]> results = reviewRepository.getReviewSummary(businessId);
+
+        int total = 0;
+        int weightedSum = 0;
+        Map<Integer, Integer> nrRatingsPerStar = new HashMap<>();
+
+        for (int rating = 1; rating <= 5; rating++) {
+            nrRatingsPerStar.put(rating, 0);
+        }
+        for (Object[] row : results) {
+            int rating = ((Number) row[0]).intValue();
+            int count = ((Number) row[1]).intValue();
+
+            total += count;
+            weightedSum += rating * count;
+
+            nrRatingsPerStar.put(rating, count);
+        }
+
+        float average = total == 0 ? 0 : ((float) weightedSum / total);
+
+        return new ReviewsSummary(total, average, nrRatingsPerStar);
     }
 }

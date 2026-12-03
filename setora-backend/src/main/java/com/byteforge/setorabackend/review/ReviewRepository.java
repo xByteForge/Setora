@@ -47,4 +47,14 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
             @Param("businessId") int businessId,
             @Param("status") AppointmentStatus status,
             @Param("before") Instant before);
+
+    @Query("""
+        SELECT r.rating, COUNT(r)
+        FROM Review r
+        JOIN r.appointment a
+        JOIN a.serviceItem s
+        WHERE s.business.id = :businessId
+        GROUP BY r.rating
+        """)
+    List<Object[]> getReviewSummary(@Param("businessId") int businessId);
 }

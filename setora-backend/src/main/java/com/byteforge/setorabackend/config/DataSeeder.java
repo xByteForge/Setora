@@ -135,11 +135,11 @@ public class DataSeeder implements CommandLineRunner {
             "Str. Memorandumului", "Calea Victoriei", "Str. Republicii", "Str. Nicolae Balcescu", "Piata Unirii");
 
     private static final double[][] COORDINATES = {
-            {46.7694, 23.5899},
-            {44.4268, 26.1025},
-            {45.6579, 25.6012},
-            {45.7983, 24.1256},
-            {45.7489, 21.2087}
+        {46.7694, 23.5899},
+        {44.4268, 26.1025},
+        {45.6579, 25.6012},
+        {45.7983, 24.1256},
+        {45.7489, 21.2087}
     };
 
     private static final List<String> BUSINESS_DESCRIPTIONS = List.of(
@@ -199,15 +199,15 @@ public class DataSeeder implements CommandLineRunner {
             "Lazar");
 
     private static final BigDecimal[] BASE_PRICES = {
-            new BigDecimal("70.00"), new BigDecimal("120.00"), new BigDecimal("200.00"), new BigDecimal("55.00")
+        new BigDecimal("70.00"), new BigDecimal("120.00"), new BigDecimal("200.00"), new BigDecimal("55.00")
     };
 
     private static final int[][] SERVICE_DURATIONS = {
-            {30, 45, 60, 30},
-            {45, 60, 90, 60},
-            {60, 75, 120, 30},
-            {30, 60, 90, 60},
-            {45, 90, 120, 45}
+        {30, 45, 60, 30},
+        {45, 60, 90, 60},
+        {60, 75, 120, 30},
+        {30, 60, 90, 60},
+        {45, 90, 120, 45}
     };
 
     private static final List<String> SERVICE_DESCRIPTIONS = List.of(
@@ -665,9 +665,7 @@ public class DataSeeder implements CommandLineRunner {
             int businessIndex,
             int reviewCount) {
 
-        LocalTime[] baseSlots = {
-                LocalTime.of(10, 0), LocalTime.of(11, 0), LocalTime.of(9, 0), LocalTime.of(14, 0)
-        };
+        LocalTime[] baseSlots = {LocalTime.of(10, 0), LocalTime.of(11, 0), LocalTime.of(9, 0), LocalTime.of(14, 0)};
 
         for (int r = 0; r < reviewCount; r++) {
             int employeeIdx = r % employees.size();
@@ -681,8 +679,8 @@ public class DataSeeder implements CommandLineRunner {
             LocalDate pastDate = pastAnchorMonday.minusWeeks(r).plusDays(r % 5);
             LocalTime slotTime = appointmentTime(baseSlots[employeeIdx], businessIndex);
 
-            Appointment pastAppointment = seedAppointment(
-                    client, employee, service, pastDate, slotTime, AppointmentStatus.CONFIRMED);
+            Appointment pastAppointment =
+                    seedAppointment(client, employee, service, pastDate, slotTime, AppointmentStatus.CONFIRMED);
 
             Instant appointmentEnd = pastDate.atTime(slotTime)
                     .atZone(ZONE)
@@ -691,16 +689,13 @@ public class DataSeeder implements CommandLineRunner {
             Instant publishedAt = appointmentEnd.plus(Duration.ofHours(2 + (r % 48)));
 
             short rating = REVIEW_RATINGS[(businessIndex + r) % REVIEW_RATINGS.length];
-            String content = (r % 6 == 5)
-                    ? null
-                    : REVIEW_COMMENTS.get((businessIndex + r) % REVIEW_COMMENTS.size());
+            String content = (r % 6 == 5) ? null : REVIEW_COMMENTS.get((businessIndex + r) % REVIEW_COMMENTS.size());
 
             seedReview(client, pastAppointment, rating, content, publishedAt);
         }
     }
 
-    private void seedReview(
-            User client, Appointment appointment, short rating, String content, Instant publishedAt) {
+    private void seedReview(User client, Appointment appointment, short rating, String content, Instant publishedAt) {
 
         Review review = new Review();
 

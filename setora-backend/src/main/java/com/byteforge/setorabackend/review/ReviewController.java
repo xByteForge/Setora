@@ -4,6 +4,7 @@ import com.byteforge.setorabackend.appointment.dtos.AppointmentResponseDto;
 import com.byteforge.setorabackend.common.PaginationParams;
 import com.byteforge.setorabackend.review.dtos.CreateReviewRequestDto;
 import com.byteforge.setorabackend.review.dtos.ReviewResponseDto;
+import com.byteforge.setorabackend.review.dtos.ReviewsSummary;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -35,6 +36,11 @@ public class ReviewController {
     public ResponseEntity<@NonNull PagedModel<@NonNull ReviewResponseDto>> getReviews(
             @PathVariable int businessId, @Valid @ModelAttribute PaginationParams pageParams) {
         return ResponseEntity.ok(reviewService.getReviews(businessId, pageParams));
+    }
+
+    @GetMapping("/reviews/{businessId}/summary")
+    public ResponseEntity<@NonNull ReviewsSummary> getReviewSummary(@PathVariable int businessId) {
+        return ResponseEntity.ok(reviewService.getReviewsSummary(businessId));
     }
 
     @PostMapping("/reviews")
