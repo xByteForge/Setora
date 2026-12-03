@@ -11,7 +11,8 @@
  * - 400 employees (4 per business).
  * - 510 users (10 clients, 100 business owners, 400 employees).
  * - 2,000 work schedules (5 weekdays per employee).
- * - 1,100 appointments (11 per business).
+ * - 1,579 appointments (11 upcoming + 3-6 past per business, 35 past for business 100).
+ * - 479 reviews (3-6 per business, 35 for business 100 for paginated testing).
  * - 2,400 unavailable slots (5 recurring breaks and 1 specific
  *   unavailable slot per employee).
  *
@@ -37,6 +38,7 @@ import com.byteforge.setorabackend.employees.model.WorkSchedule;
 import com.byteforge.setorabackend.employees.repository.EmployeeRepository;
 import com.byteforge.setorabackend.employees.repository.UnavailableSlotRepository;
 import com.byteforge.setorabackend.employees.repository.WorkScheduleRepository;
+import com.byteforge.setorabackend.review.*;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.ServiceItemRepository;
 import com.byteforge.setorabackend.serviceItem.ServiceType;
@@ -73,6 +75,10 @@ public class DataSeeder implements CommandLineRunner {
     private static final int BUSINESSES_PER_LOCATION = 20;
 
     private static final int TOTAL_BUSINESSES = BUSINESSES_PER_LOCATION * 5;
+
+    private static final int PAGINATED_TEST_BUSINESS_INDEX = TOTAL_BUSINESSES - 1;
+
+    private static final int PAGINATED_TEST_REVIEW_COUNT = 35;
 
     private static final List<DayOfWeek> WORK_DAYS =
             List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY);
@@ -210,6 +216,22 @@ public class DataSeeder implements CommandLineRunner {
             "A personalized experience tailored to your preferences.",
             "An express treatment designed for convenience and quality.");
 
+    private static final short[] REVIEW_RATINGS = {5, 4, 5, 3, 5, 4, 2, 5, 4, 1};
+
+    private static final List<String> REVIEW_COMMENTS = List.of(
+            "Excellent service and very welcoming atmosphere. Will definitely come back!",
+            "Very professional staff and great attention to detail.",
+            "Clean studio, punctual appointment, and wonderful results.",
+            "Good overall experience, though the wait time was slightly longer than expected.",
+            "Loved the outcome! The specialist listened carefully to what I wanted.",
+            "Friendly team and high-quality products used throughout the session.",
+            "Decent service, reasonable prices, convenient location.",
+            "Highly recommended! Easily one of the best places in town.",
+            "Relaxing environment and skilled professionals. Exceeded my expectations.",
+            "Average experience this time, might try a different service next visit.",
+            "Super happy with the result and the helpful advice I received.",
+            "Smooth booking process and top-notch execution from start to finish.");
+
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final BusinessRepository businessRepository;
@@ -219,6 +241,7 @@ public class DataSeeder implements CommandLineRunner {
     private final WorkScheduleRepository workScheduleRepository;
     private final AppointmentRepository appointmentRepository;
     private final UnavailableSlotRepository unavailableSlotRepository;
+    private final ReviewRepository reviewRepository;
     private final JdbcTemplate jdbcTemplate;
 
     private int userCounter = 0;
@@ -249,6 +272,8 @@ public class DataSeeder implements CommandLineRunner {
         LocalDate nextMonday = LocalDate.now(ZONE).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
 
         LocalDate nextTuesday = nextMonday.plusDays(1);
+
+        LocalDate pastAnchorMonday = nextMonday.minusWeeks(2);
 
         for (int i = 0; i < TOTAL_BUSINESSES; i++) {
 
@@ -391,6 +416,16 @@ public class DataSeeder implements CommandLineRunner {
                     nextTuesday,
                     appointmentTime(LocalTime.of(15, 0), i),
                     AppointmentStatus.CONFIRMED);
+
+            // ==========================================
+            // PAST APPOINTMENTS & REVIEWS
+            // ==========================================
+
+            int reviewCount = (business.getId() == 100 || i == PAGINATED_TEST_BUSINESS_INDEX)
+                    ? PAGINATED_TEST_REVIEW_COUNT
+                    : 3 + (i % 4);
+
+            seedBusinessReviews(clients, employees, services, pastAnchorMonday, i, reviewCount);
         }
 
         // Create recurring breaks and specific unavailable slots.
@@ -403,6 +438,7 @@ public class DataSeeder implements CommandLineRunner {
         log.info("Services: {}", serviceItemRepository.count());
         log.info("Employees: {}", employeeRepository.count());
         log.info("Appointments: {}", appointmentRepository.count());
+        log.info("Reviews: {}", reviewRepository.count());
         log.info("Work schedules: {}", workScheduleRepository.count());
         log.info("Unavailable slots: {}", unavailableSlotRepository.count());
         log.info("Users: {}", userRepository.count());
@@ -507,7 +543,13 @@ public class DataSeeder implements CommandLineRunner {
 
         business.setPhone(String.format("0264%06d", 100000 + index));
         business.setTimezone(ZONE);
-
+        business.setPhotoUrls(new String[] {
+            "/uploads/businesses/spa-cat-1.png",
+            "/uploads/businesses/grey-cat-in-snow.png",
+            "/uploads/businesses/spa-cat-2.png"
+        });
+        int chance = ((int) (Math.random() * 5));
+        if (chance <= 2) business.setThumbnailUrl("uploads/businesses/img" + chance + ".png");
         return businessRepository.save(business);
     }
 
@@ -597,7 +639,7 @@ public class DataSeeder implements CommandLineRunner {
         return baseTime.plusMinutes((businessIndex % 4) * 15L);
     }
 
-    private void seedAppointment(
+    private Appointment seedAppointment(
             User client,
             Employee employee,
             ServiceItem serviceItem,
@@ -618,7 +660,58 @@ public class DataSeeder implements CommandLineRunner {
         appointment.setStatus(status);
         appointment.setPriceAtAppointment(serviceItem.getPrice());
 
-        appointmentRepository.save(appointment);
+        return appointmentRepository.save(appointment);
+    }
+
+    private void seedBusinessReviews(
+            List<User> clients,
+            List<Employee> employees,
+            List<ServiceItem> services,
+            LocalDate pastAnchorMonday,
+            int businessIndex,
+            int reviewCount) {
+
+        LocalTime[] baseSlots = {LocalTime.of(10, 0), LocalTime.of(11, 0), LocalTime.of(9, 0), LocalTime.of(14, 0)};
+
+        for (int r = 0; r < reviewCount; r++) {
+            int employeeIdx = r % employees.size();
+            Employee employee = employees.get(employeeIdx);
+            ServiceItem service = employee.getServiceItems().iterator().next();
+            if (r < services.size() && employee.getServiceItems().contains(services.get(r))) {
+                service = services.get(r);
+            }
+
+            User client = clients.get((businessIndex + r) % clients.size());
+            LocalDate pastDate = pastAnchorMonday.minusWeeks(r).plusDays(r % 5);
+            LocalTime slotTime = appointmentTime(baseSlots[employeeIdx], businessIndex);
+
+            Appointment pastAppointment =
+                    seedAppointment(client, employee, service, pastDate, slotTime, AppointmentStatus.CONFIRMED);
+
+            Instant appointmentEnd = pastDate.atTime(slotTime)
+                    .atZone(ZONE)
+                    .toInstant()
+                    .plus(Duration.ofMinutes(service.getDurationMinutes()));
+            Instant publishedAt = appointmentEnd.plus(Duration.ofHours(2 + (r % 48)));
+
+            short rating = REVIEW_RATINGS[(businessIndex + r) % REVIEW_RATINGS.length];
+            String content = (r % 6 == 5) ? null : REVIEW_COMMENTS.get((businessIndex + r) % REVIEW_COMMENTS.size());
+
+            seedReview(client, pastAppointment, rating, content, publishedAt);
+        }
+    }
+
+    private void seedReview(User client, Appointment appointment, short rating, String content, Instant publishedAt) {
+
+        Review review = new Review();
+
+        review.setUser(client);
+        review.setAppointment(appointment);
+        review.setRating(rating);
+        review.setContent(content);
+        review.setPublishedAt(publishedAt);
+
+        reviewRepository.save(review);
     }
 
     private void seedUnavailableSlots(List<Employee> employees) {
