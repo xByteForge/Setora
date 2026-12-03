@@ -598,6 +598,11 @@
     "TRY_AGAIN": "Încearcă din nou",
     "DONE": "Gata",
     "CHAR_COUNT": "{{count}} / 1.000 de caractere",
-    "REVIEW_HINT": "Alege stelele și adaugă un comentariu pentru a publica. Recenzia va apărea cu numele și fotografia contului tău."
+    "REVIEW_HINT": "Alege stelele și adaugă un comentariu pentru a publica. Recenzia va apărea cu numele și fotografia contului tău.",
+    "SELECT_VISIT": "La ce programare te referi?",
+    "PICK_VISIT": "Alege o programare",
+    "NO_REVIEWABLE": "Poți lăsa o recenzie după o programare finalizată la acest business.",
+    "LOAD_MORE": "Încarcă mai multe recenzii",
+    "NO_REVIEWABLE_SHORT": "Nu ai programări finalizate de recenzat"
   }
 }

@@ -1,6 +1,29 @@
 <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <h3>{{ 'BUSINESS_DETAIL.LEAVE_REVIEW' | transloco }}</h3>
 
+  <label class="field">
+    <span class="label">{{ 'BUSINESS_DETAIL.SELECT_VISIT' | transloco }}</span>
+    <select
+      class="select"
+      formControlName="appointmentId"
+      [attr.disabled]="bookings().length === 0 ? '' : null"
+    >
+      <option [ngValue]="0" disabled>
+        {{ (bookings().length === 0
+          ? 'BUSINESS_DETAIL.NO_REVIEWABLE_SHORT'
+          : 'BUSINESS_DETAIL.PICK_VISIT') | transloco }}
+      </option>
+      @for (b of bookings(); track b.id) {
+        <option [ngValue]="b.id">
+          {{ b.serviceName }} · {{ b.employeeName }} · {{ b.start | date: 'mediumDate' }}
+        </option>
+      }
+    </select>
+    @if (bookings().length === 0) {
+      <span class="hint">{{ 'BUSINESS_DETAIL.NO_REVIEWABLE' | transloco }}</span>
+    }
+  </label>
+
   <div class="stars" role="radiogroup" [attr.aria-label]="'BUSINESS_DETAIL.RATING' | transloco">
     @for (n of slots; track n) {
       <div class="star-cell">

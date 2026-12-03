@@ -1,7 +1,6 @@
+import { BusinessCategory } from "../models/business-category.model";
+import { BusinessLocation } from "../models/business-location.model";
 
-import { BusinessCategory } from '../models/business-category.model';
-import { BusinessLocation } from '../models/business-location.model';
-import { ServiceResponse } from './business-detail-view.model';
 
 export interface BusinessDetail {
   id: number;
@@ -18,5 +17,4 @@ export interface BusinessDetail {
   photoUrls: string[];
   thumbnailUrl: string | null;
   tags: string[];
-  services: ServiceResponse[];
 }

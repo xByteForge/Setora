@@ -6,9 +6,9 @@ import { ServiceOffer } from '../../../core/ui-models/business-detail-view.model
   selector: 'app-business-services',
   standalone: true,
   imports: [TranslocoModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './business-services.component.html',
   styleUrl: './business-services.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BusinessServicesComponent {
   readonly services = input<ServiceOffer[]>([]);
@@ -19,8 +19,4 @@ export class BusinessServicesComponent {
     const q = this.query().trim().toLowerCase();
     return q ? this.services().filter((s) => s.name.toLowerCase().includes(q)) : this.services();
   });
-
-  employeeNames(s: ServiceOffer): string {
-    return s.employees.map((e) => e.name).join(', ');
-  }
 }

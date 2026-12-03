@@ -21,9 +21,6 @@
           <p class="desc">{{ s.description }}</p>
           <p class="meta">
             {{ 'BUSINESS_DETAIL.DURATION' | transloco: { minutes: s.durationMinutes } }}
-            @if (s.employees.length > 0) {
-              · {{ employeeNames(s) }}
-            }
           </p>
         </div>
 

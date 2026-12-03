@@ -9,14 +9,18 @@
 
   <div class="layout">
     <div class="main">
-      <app-business-services [services]="services()" (choose)="onChoose($event)" />
+      <app-business-services [services]="services()" />
 
-      <app-business-team [members]="team()" (viewServices)="selectedEmployee.set($event)" />
+      <app-business-team [members]="team()" (viewServices)="openEmployee($event)" />
 
       <app-business-reviews
         [summary]="summary()"
         [reviews]="reviews()"
+        [bookings]="bookings()"
+        [hasMore]="hasMoreReviews()"
+        [loadingMore]="loadingMore()"
         (submitReview)="onSubmitReview($event)"
+        (loadMore)="loadMoreReviews()"
       />
     </div>
 
@@ -28,7 +32,8 @@
   @if (selectedEmployee(); as employee) {
     <app-employee-services-modal
       [employee]="employee"
-      [services]="services()"
+      [services]="employeeServices()"
+      [loading]="employeeServicesLoading()"
       (closed)="selectedEmployee.set(null)"
     />
   }

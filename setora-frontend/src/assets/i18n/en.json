@@ -598,6 +598,11 @@
     "TRY_AGAIN": "Try again",
     "DONE": "Done",
     "CHAR_COUNT": "{{count}} / 1,000 characters",
-    "REVIEW_HINT": "Choose a rating and add a comment to publish. Your review will appear with your account name and photo."
+    "REVIEW_HINT": "Choose a rating and add a comment to publish. Your review will appear with your account name and photo.",
+    "SELECT_VISIT": "Which visit are you reviewing?",
+    "PICK_VISIT": "Choose an appointment",
+    "NO_REVIEWABLE": "You can review a business after a completed appointment there.",
+    "LOAD_MORE": "Load more reviews",
+    "NO_REVIEWABLE_SHORT": "No completed appointments to review"
   }
 }

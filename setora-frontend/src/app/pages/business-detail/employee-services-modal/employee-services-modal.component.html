@@ -2,10 +2,14 @@
   [title]="'BUSINESS_DETAIL.SERVICES_MODAL_TITLE' | transloco: { name: employee().name }"
   (closed)="closed.emit()"
 >
-  @if (list().length === 0) {
+  <!-- @if (list().length === 0) {
     <p class="empty">{{ 'BUSINESS_DETAIL.SERVICES_MODAL_EMPTY' | transloco }}</p>
-  }
-
+  } -->
+  @if (loading()) {
+    <p class="empty">{{ 'BUSINESS_DETAIL.LOADING' | transloco }}</p>
+  } @else if (list().length === 0) {
+    <p class="empty">{{ 'BUSINESS_DETAIL.SERVICES_MODAL_EMPTY' | transloco }}</p>
+  } @else {
   <ul class="list">
     @for (s of list(); track s.id) {
       <li class="item">
@@ -20,4 +24,6 @@
       </li>
     }
   </ul>
+
+}
 </app-modal>

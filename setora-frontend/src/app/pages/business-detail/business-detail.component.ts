@@ -10,21 +10,23 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
-import { catchError, EMPTY, forkJoin, map, switchMap, tap } from 'rxjs';
+import { catchError, EMPTY, forkJoin, map, Observable, switchMap, tap } from 'rxjs';
 import { BusinessApi } from '../../core/api/business.api';
 import { ReviewService } from '../../core/services/review.service';
+import { FavoriteService } from '../../core/services/favourite.service';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
 import { UserService } from '../../core/services/user.service';
 import { BusinessDetail } from '../../core/ui-models/business-detail.model';
 import {
   NewReview,
   Review,
+  ReviewPage,
+  ReviewableBooking,
   ReviewSummary,
   ServiceOffer,
   ServiceResponse,
   TeamMember,
 } from '../../core/ui-models/business-detail-view.model';
-import { FavoriteService } from '../../core/services/favourite.service';
 import { BusinessGalleryComponent } from './business-gallery/business-gallery.component';
 import { BusinessHeaderComponent } from './business-header/business-header.component';
 import { BusinessInfoComponent } from './business-info/business-info.component';
@@ -32,6 +34,12 @@ import { BusinessReviewsComponent } from './business-reviews/business-reviews.co
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessTeamComponent } from './business-team/business-team.component';
 import { EmployeeServicesModalComponent } from './employee-services-modal/employee-services-modal.component';
+
+interface ReviewData {
+  summary: ReviewSummary;
+  reviews: ReviewPage;
+  bookings: ReviewableBooking[];
+}
 
 @Component({
   selector: 'app-business-detail',
@@ -63,16 +71,23 @@ export class BusinessDetailComponent {
   readonly failed = signal(false);
   readonly business = signal<BusinessDetail | null>(null);
   readonly team = signal<TeamMember[]>([]);
+  readonly services = signal<ServiceOffer[]>([]);
+
   readonly summary = signal<ReviewSummary | null>(null);
   readonly reviews = signal<Review[]>([]);
+  readonly reviewPage = signal<ReviewPage | null>(null);
+  readonly loadingMore = signal(false);
+  readonly bookings = signal<ReviewableBooking[]>([]);
 
-  /** Angajatul al cărui listă de servicii e deschisă, sau null. */
   readonly selectedEmployee = signal<TeamMember | null>(null);
+  readonly employeeServices = signal<ServiceOffer[]>([]);
+  readonly employeeServicesLoading = signal(false);
 
   readonly photos = computed(() => this.business()?.photoUrls ?? []);
-  readonly services = computed<ServiceOffer[]>(() =>
-    (this.business()?.services ?? []).map(toServiceOffer),
-  );
+  readonly hasMoreReviews = computed(() => {
+    const page = this.reviewPage();
+    return page !== null && page.number + 1 < page.totalPages;
+  });
 
   constructor() {
     this.favorites.load().pipe(takeUntilDestroyed()).subscribe();
@@ -110,27 +125,65 @@ export class BusinessDetailComponent {
     this.reviewService
       .create(id, input)
       .pipe(
-        switchMap(() => this.loadReviews(id)),
+        switchMap(() => this.reviewData$(id)),
+        tap((data) => this.applyReviewData(data)),
         catchError(() => EMPTY),
-        takeUntilDestroyed(),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
   }
 
-  onChoose(_service: ServiceOffer): void {}
+  loadMoreReviews(): void {
+    const current = this.reviewPage();
+    const id = this.business()?.id;
+    if (!current || id === undefined || this.loadingMore()) return;
+
+    this.loadingMore.set(true);
+    this.reviewService
+      .getReviews(id, current.number + 1)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => {
+          this.reviewPage.set(page);
+          this.reviews.update((list) => [...list, ...page.content]);
+          this.loadingMore.set(false);
+        },
+        error: () => this.loadingMore.set(false),
+      });
+  }
+
+  openEmployee(member: TeamMember): void {
+    this.selectedEmployee.set(member);
+    this.employeeServices.set([]);
+    this.employeeServicesLoading.set(true);
+
+    this.api
+      .getEmployeeServices(member.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => {
+          this.employeeServices.set(list.filter((s) => s.active).map(toServiceOffer));
+          this.employeeServicesLoading.set(false);
+        },
+        error: () => {
+          this.employeeServices.set([]);
+          this.employeeServicesLoading.set(false);
+        },
+      });
+  }
 
   private loadAll(id: number) {
     return forkJoin({
       business: this.api.getById(id),
       team: this.api.getTeam(id),
-      summary: this.reviewService.getSummary(id),
-      reviews: this.reviewService.getReviews(id),
+      services: this.api.getServices(id),
+      reviewData: this.reviewData$(id),
     }).pipe(
-      tap(({ business, team, summary, reviews }) => {
+      tap(({ business, team, services, reviewData }) => {
         this.business.set(business);
         this.team.set(team);
-        this.summary.set(summary);
-        this.reviews.set(reviews);
+        this.services.set(services.filter((s) => s.active).map(toServiceOffer));
+        this.applyReviewData(reviewData);
         this.loading.set(false);
       }),
       catchError(() => {
@@ -141,16 +194,19 @@ export class BusinessDetailComponent {
     );
   }
 
-  private loadReviews(id: number) {
+  private reviewData$(id: number): Observable<ReviewData> {
     return forkJoin({
       summary: this.reviewService.getSummary(id),
-      reviews: this.reviewService.getReviews(id),
-    }).pipe(
-      tap(({ summary, reviews }) => {
-        this.summary.set(summary);
-        this.reviews.set(reviews);
-      }),
-    );
+      reviews: this.reviewService.getReviews(id, 0),
+      bookings: this.reviewService.getUnreviewedBookings(id),
+    });
+  }
+
+  private applyReviewData(data: ReviewData): void {
+    this.summary.set(data.summary);
+    this.reviewPage.set(data.reviews);
+    this.reviews.set(data.reviews.content);
+    this.bookings.set(data.bookings);
   }
 }
 
@@ -161,6 +217,5 @@ function toServiceOffer(s: ServiceResponse): ServiceOffer {
     description: s.description ?? '',
     durationMinutes: s.durationMinutes,
     price: s.price,
-    employees: s.employees ?? [],
   };
 }
