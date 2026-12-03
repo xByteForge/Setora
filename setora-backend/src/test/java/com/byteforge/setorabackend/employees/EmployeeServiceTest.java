@@ -2,6 +2,7 @@ package com.byteforge.setorabackend.employees;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -13,7 +14,9 @@ import static org.mockito.Mockito.when;
 import com.byteforge.setorabackend.appointment.Appointment;
 import com.byteforge.setorabackend.appointment.AppointmentRepository;
 import com.byteforge.setorabackend.appointment.AppointmentStatus;
+import com.byteforge.setorabackend.appointment.PaymentMethod;
 import com.byteforge.setorabackend.business.model.Business;
+import com.byteforge.setorabackend.business.model.Category;
 import com.byteforge.setorabackend.common.DateTimeInterval;
 import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos.*;
@@ -28,8 +31,13 @@ import com.byteforge.setorabackend.employees.repository.WorkScheduleRepository;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
+import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.ServiceType;
+import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
+import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
 import com.byteforge.setorabackend.user.User;
 import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -37,10 +45,12 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -55,7 +65,11 @@ class EmployeeServiceTest {
     private UnavailableSlotRepository unavailableSlotRepository;
 
     @Mock
-    private AppointmentRepository appointmentRepository; // <--- Adăugat mock-ul nou
+    private AppointmentRepository appointmentRepository;
+
+    @Spy
+    private ServiceItemMapper serviceItemMapper =
+            new ServiceItemMapper(); // passed automatically in the EmployeeService constructor
 
     @InjectMocks
     private EmployeeService service;
@@ -269,6 +283,104 @@ class EmployeeServiceTest {
 
         assertEquals("Employee not found", ex.getMessage());
         verify(employeeRepository).findById(999);
+    }
+
+    // region getServicesByEmployeeId
+    @Test
+    void getServicesByEmployeeId_employeeHasServices_returnsServicesWithDetailsSortedByName() {
+        Business business = new Business();
+        business.setId(5);
+
+        Category category = new Category();
+        category.setId(3);
+        ServiceType type = new ServiceType();
+        type.setId(7);
+        type.setName("Haircut");
+        type.setCategory(category);
+
+        ServiceItem trim = serviceItem(2, business, "Trim", true);
+        ServiceItem beard = serviceItem(1, business, "Beard", true);
+        beard.setServiceType(type);
+
+        stubEmployeeWithServices(Set.of(trim, beard));
+
+        List<ServiceResponseDto> result = service.getServicesByEmployeeId(employeeId);
+
+        assertEquals(2, result.size());
+        assertEquals("Beard", result.get(0).name());
+        assertEquals("Trim", result.get(1).name());
+
+        ServiceResponseDto dto = result.get(0);
+        assertEquals(1, dto.id());
+        assertEquals(5, dto.businessId());
+        assertEquals("Beard description", dto.description());
+        assertEquals(new BigDecimal("50.00"), dto.price());
+        assertEquals(30, dto.durationMinutes());
+        assertTrue(dto.active());
+        assertEquals(PaymentMethod.ONLINE, dto.paymentMethod());
+        assertEquals(7, dto.type().id());
+        assertEquals("Haircut", dto.type().name());
+        assertEquals(3, dto.type().categoryId());
+        assertNull(result.get(1).type());
+    }
+
+    @Test
+    void getServicesByEmployeeId_employeeHasInactiveServices_returnsOnlyActiveServices() {
+        Business business = new Business();
+        business.setId(5);
+        ServiceItem active = serviceItem(1, business, "Active", true);
+        ServiceItem inactive = serviceItem(2, business, "Inactive", false);
+
+        stubEmployeeWithServices(Set.of(active, inactive));
+
+        List<ServiceResponseDto> result = service.getServicesByEmployeeId(employeeId);
+
+        assertEquals(1, result.size());
+        assertEquals(1, result.getFirst().id());
+        assertEquals("Active", result.getFirst().name());
+    }
+
+    @Test
+    void getServicesByEmployeeId_employeeHasNoServices_returnsEmptyList() {
+        stubEmployee();
+
+        List<ServiceResponseDto> result = service.getServicesByEmployeeId(employeeId);
+
+        assertTrue(result.isEmpty());
+        verify(employeeRepository).findById(employeeId);
+    }
+
+    @Test
+    void getServicesByEmployeeId_employeeNotFound_throwsEntityNotFoundException() {
+        when(employeeRepository.findById(999)).thenReturn(Optional.empty());
+
+        EntityNotFoundException ex =
+                assertThrows(EntityNotFoundException.class, () -> service.getServicesByEmployeeId(999));
+
+        assertEquals("Employee not found", ex.getMessage());
+    }
+
+    // endregion
+
+    private ServiceItem serviceItem(int id, Business business, String name, boolean active) {
+        ServiceItem item = new ServiceItem();
+        item.setId(id);
+        item.setBusiness(business);
+        item.setName(name);
+        item.setDescription(name + " description");
+        item.setPrice(new BigDecimal("50.00"));
+        item.setDurationMinutes(30);
+        item.setActive(active);
+        item.setPaymentMethod(PaymentMethod.ONLINE);
+        return item;
+    }
+
+    private void stubEmployeeWithServices(Set<ServiceItem> services) {
+        Employee employee = new Employee();
+        employee.setId(employeeId);
+        employee.setBusiness(new Business());
+        employee.setServiceItems(services);
+        when(employeeRepository.findById(employeeId)).thenReturn(Optional.of(employee));
     }
 
     private Employee createEmployee(int id, int businessId, String firstName, String lastName, String role) {
