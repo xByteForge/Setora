@@ -39,10 +39,12 @@
     }
   </div>
 
-  <app-review-form [bookings]="bookings()" (submitReview)="submitReview.emit($event)" />
   @if (hasMore()) {
     <button type="button" class="more" [disabled]="loadingMore()" (click)="loadMore.emit()">
       {{ (loadingMore() ? 'BUSINESS_DETAIL.LOADING' : 'BUSINESS_DETAIL.LOAD_MORE') | transloco }}
     </button>
   }
+
+  <app-review-form [bookings]="bookings()" (submitReview)="submitReview.emit($event)" />
+  
 </section>

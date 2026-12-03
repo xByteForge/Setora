@@ -6,13 +6,18 @@
         <p class="user">{{ '@' + review().authorUsername }}</p>
       }
     </div>
-    <span class="stars" [attr.aria-label]="review().rating + ' / 5'">
+
+    <div class="stars" role="img" [attr.aria-label]="filled() + ' / 5'">
       @for (n of slots; track n) {
-        <svg lucideStar [size]="14" [class.is-on]="n <= review().rating" aria-hidden="true"></svg>
+        <span class="star" [class.is-on]="n <= filled()">
+          <svg lucideStar [size]="14" aria-hidden="true"></svg>
+        </span>
       }
-    </span>
+    </div>
   </header>
+
   <p class="comment">{{ review().comment }}</p>
+
   <p class="meta">
     {{ review().createdAt | date: 'mediumDate' }}
     @if (review().serviceName) { · {{ review().serviceName }} }

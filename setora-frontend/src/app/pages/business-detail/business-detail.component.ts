@@ -12,7 +12,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
 import { catchError, EMPTY, forkJoin, map, Observable, switchMap, tap } from 'rxjs';
 import { BusinessApi } from '../../core/api/business.api';
-import { ReviewService } from '../../core/services/review.service';
 import { FavoriteService } from '../../core/services/favourite.service';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
 import { UserService } from '../../core/services/user.service';
@@ -34,6 +33,7 @@ import { BusinessReviewsComponent } from './business-reviews/business-reviews.co
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessTeamComponent } from './business-team/business-team.component';
 import { EmployeeServicesModalComponent } from './employee-services-modal/employee-services-modal.component';
+import { ReviewApi } from '../../core/api/review.api';
 
 interface ReviewData {
   summary: ReviewSummary;
@@ -62,7 +62,6 @@ export class BusinessDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(BusinessApi);
-  private readonly reviewService = inject(ReviewService);
   private readonly favorites = inject(FavoriteService);
   private readonly crumbs = inject(BreadcrumbService);
   private readonly users = inject(UserService);
@@ -82,6 +81,8 @@ export class BusinessDetailComponent {
   readonly selectedEmployee = signal<TeamMember | null>(null);
   readonly employeeServices = signal<ServiceOffer[]>([]);
   readonly employeeServicesLoading = signal(false);
+
+  private readonly reviewApi = inject(ReviewApi);
 
   readonly photos = computed(() => this.business()?.photoUrls ?? []);
   readonly hasMoreReviews = computed(() => {
@@ -122,7 +123,7 @@ export class BusinessDetailComponent {
     const id = this.business()?.id;
     if (id === undefined) return;
 
-    this.reviewService
+    this.reviewApi
       .create(id, input)
       .pipe(
         switchMap(() => this.reviewData$(id)),
@@ -139,7 +140,7 @@ export class BusinessDetailComponent {
     if (!current || id === undefined || this.loadingMore()) return;
 
     this.loadingMore.set(true);
-    this.reviewService
+    this.reviewApi
       .getReviews(id, current.number + 1)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -196,9 +197,9 @@ export class BusinessDetailComponent {
 
   private reviewData$(id: number): Observable<ReviewData> {
     return forkJoin({
-      summary: this.reviewService.getSummary(id),
-      reviews: this.reviewService.getReviews(id, 0),
-      bookings: this.reviewService.getUnreviewedBookings(id),
+      summary: this.reviewApi.getSummary(id),
+      reviews: this.reviewApi.getReviews(id, 0),
+      bookings: this.reviewApi.getUnreviewedBookings(id),
     });
   }
 

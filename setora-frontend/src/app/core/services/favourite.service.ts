@@ -12,7 +12,6 @@ export class FavoriteService {
     return this.ids().has(businessId);
   }
 
-  /** Încarcă lista la deschiderea unei pagini. Dacă eșuează, lista rămâne goală. */
   load(): Observable<void> {
     return this.api.getIds().pipe(
       tap((ids) => this.ids.set(new Set(ids))),
@@ -21,7 +20,6 @@ export class FavoriteService {
     );
   }
 
-  /** Actualizare optimistă: schimbă imediat, revine dacă serverul răspunde cu eroare. */
   toggle(businessId: number): void {
     const previous = this.ids();
     const next = new Set(previous);
@@ -34,11 +32,13 @@ export class FavoriteService {
     }
     this.ids.set(next);
 
-    const request = wasSaved ? this.api.remove(businessId) : this.api.add(businessId);
+    const request: Observable<unknown> = wasSaved
+      ? this.api.remove(businessId)
+      : this.api.add(businessId);
+
     request.subscribe({ error: () => this.ids.set(previous) });
   }
 
-  /** Apelat la logout, ca favoritele unui utilizator să nu rămână vizibile pentru următorul. */
   clear(): void {
     this.ids.set(new Set());
   }

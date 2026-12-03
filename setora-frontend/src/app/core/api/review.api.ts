@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of } from 'rxjs';
-import { API_BASE_URL } from '../api/api.config';
+import { API_BASE_URL } from './api.config';
 import {
   EMPTY_REVIEW_SUMMARY,
   NewReview,
@@ -11,7 +11,7 @@ import {
   ReviewSummary,
 } from '../ui-models/business-detail-view.model';
 
-/** Forma reală a PagedModel din Spring: datele de paginare sunt în `page`. */
+
 interface PagedModelResponse<T> {
   content: T[];
   page: { size: number; number: number; totalElements: number; totalPages: number };
@@ -33,7 +33,7 @@ interface ReviewResponse {
   employeeName: string;
 }
 
-const DEFAULT_PAGE_SIZE = 10;
+const REVIEWS_PAGE_SIZE = 2;
 
 function toReview(r: ReviewResponse): Review {
   return {
@@ -50,17 +50,17 @@ function toReview(r: ReviewResponse): Review {
 }
 
 @Injectable({ providedIn: 'root' })
-export class ReviewService {
+export class ReviewApi {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
 
-  
+  // TODO backend: GET /api/reviews/{businessId}/summary. 
   getSummary(_businessId: number): Observable<ReviewSummary> {
     return of(EMPTY_REVIEW_SUMMARY);
   }
 
-  /** GET /api/reviews/{businessId}?page=&size= (pagina e 0-based) */
-  getReviews(businessId: number, page: number, size = DEFAULT_PAGE_SIZE): Observable<ReviewPage> {
+  /** GET /api/reviews/{businessId}?page=&size=  */
+  getReviews(businessId: number, page: number, size = REVIEWS_PAGE_SIZE): Observable<ReviewPage> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http
       .get<PagedModelResponse<ReviewResponse>>(`${this.base}/reviews/${businessId}`, { params })
@@ -75,14 +75,14 @@ export class ReviewService {
       );
   }
 
-  /** GET /api/reviews/{businessId}/unreviewed-bookings. Opțional: la eroare, listă goală. */
+  /** GET /api/reviews/{businessId}/unreviewed-bookings. */
   getUnreviewedBookings(businessId: number): Observable<ReviewableBooking[]> {
     return this.http
       .get<ReviewableBooking[]>(`${this.base}/reviews/${businessId}/unreviewed-bookings`)
       .pipe(catchError(() => of([] as ReviewableBooking[])));
   }
 
-  /** POST /api/reviews. Corpul conține businessId, appointmentId, rating și content. */
+  /** POST /api/reviews */
   create(businessId: number, review: NewReview): Observable<Review> {
     return this.http
       .post<ReviewResponse>(`${this.base}/reviews`, {
@@ -94,7 +94,7 @@ export class ReviewService {
       .pipe(map(toReview));
   }
 
-  /** DELETE /api/reviews/{reviewId}. Încă fără buton în UI. */
+  /** DELETE /api/reviews/{reviewId}. */
   delete(reviewId: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/reviews/${reviewId}`);
   }
