@@ -1,5 +1,7 @@
-
 package com.byteforge.setorabackend.integration.authorization;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.byteforge.setorabackend.integration.AbstractTest;
 import com.byteforge.setorabackend.user.dtos.CreateUserRequestDto;
@@ -8,23 +10,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
 public class RegisterTest extends AbstractTest {
 
     private static final String REGISTER_URL = "/api/auth/register";
 
     @Test
     void shouldRegisterSuccessfully() throws Exception {
-        CreateUserRequestDto request = new CreateUserRequestDto(
-                "John",
-                "Doe",
-                "johndoe",
-                "john.doe@gmail.com",
-                "0712345678",
-                "Password123!"
-        );
+        CreateUserRequestDto request =
+                new CreateUserRequestDto("John", "Doe", "johndoe", "john.doe@gmail.com", "0712345678", "Password123!");
 
         mockMvc.perform(post(REGISTER_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -39,14 +32,8 @@ public class RegisterTest extends AbstractTest {
 
     @Test
     void shouldRegisterSuccessfullyWithoutOptionalFields() throws Exception {
-        CreateUserRequestDto request = new CreateUserRequestDto(
-                "Jane",
-                "Doe",
-                null,
-                "jane.doe@gmail.com",
-                null,
-                "Password123!"
-        );
+        CreateUserRequestDto request =
+                new CreateUserRequestDto("Jane", "Doe", null, "jane.doe@gmail.com", null, "Password123!");
 
         mockMvc.perform(post(REGISTER_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -60,33 +47,20 @@ public class RegisterTest extends AbstractTest {
     @Test
     void shouldNormalizeEmail() throws Exception {
         CreateUserRequestDto request = new CreateUserRequestDto(
-                "John",
-                "Doe",
-                "johndoe",
-                "  JOHN.DOE.NORMALIZE@GMAIL.COM  ",
-                null,
-                "Password123!"
-        );
+                "John", "Doe", "johndoe", "  JOHN.DOE.NORMALIZE@GMAIL.COM  ", null, "Password123!");
 
         mockMvc.perform(post(REGISTER_URL)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.email")
-                        .value("john.doe.normalize@gmail.com"));
+                .andExpect(jsonPath("$.email").value("john.doe.normalize@gmail.com"));
     }
 
     @Test
     void shouldRejectAlreadyRegisteredEmail() throws Exception {
         // This email is registered by AbstractTest.
-        CreateUserRequestDto request = new CreateUserRequestDto(
-                "Another",
-                "User",
-                "anotheruser",
-                "user@gmail.com",
-                null,
-                "Password123!"
-        );
+        CreateUserRequestDto request =
+                new CreateUserRequestDto("Another", "User", "anotheruser", "user@gmail.com", null, "Password123!");
 
         mockMvc.perform(post(REGISTER_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -95,9 +69,10 @@ public class RegisterTest extends AbstractTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            // Missing first name
-            """
+    @ValueSource(
+            strings = {
+                // Missing first name
+                """
             {
                 "lastName": "Doe",
                 "email": "validation1@gmail.com",
@@ -105,8 +80,8 @@ public class RegisterTest extends AbstractTest {
             }
             """,
 
-            // Missing last name
-            """
+                // Missing last name
+                """
             {
                 "firstName": "John",
                 "email": "validation2@gmail.com",
@@ -114,8 +89,8 @@ public class RegisterTest extends AbstractTest {
             }
             """,
 
-            // Missing email
-            """
+                // Missing email
+                """
             {
                 "firstName": "John",
                 "lastName": "Doe",
@@ -123,8 +98,8 @@ public class RegisterTest extends AbstractTest {
             }
             """,
 
-            // Missing password
-            """
+                // Missing password
+                """
             {
                 "firstName": "John",
                 "lastName": "Doe",
@@ -132,8 +107,8 @@ public class RegisterTest extends AbstractTest {
             }
             """,
 
-            // Blank first name
-            """
+                // Blank first name
+                """
             {
                 "firstName": " ",
                 "lastName": "Doe",
@@ -142,8 +117,8 @@ public class RegisterTest extends AbstractTest {
             }
             """,
 
-            // Blank password
-            """
+                // Blank password
+                """
             {
                 "firstName": "John",
                 "lastName": "Doe",
@@ -152,8 +127,8 @@ public class RegisterTest extends AbstractTest {
             }
             """,
 
-            // Invalid email
-            """
+                // Invalid email
+                """
             {
                 "firstName": "John",
                 "lastName": "Doe",
@@ -162,8 +137,8 @@ public class RegisterTest extends AbstractTest {
             }
             """,
 
-            // Password too short
-            """
+                // Password too short
+                """
             {
                 "firstName": "John",
                 "lastName": "Doe",
@@ -172,8 +147,8 @@ public class RegisterTest extends AbstractTest {
             }
             """,
 
-            // Password too long (65 characters)
-            """
+                // Password too long (65 characters)
+                """
             {
                 "firstName": "John",
                 "lastName": "Doe",
@@ -182,8 +157,8 @@ public class RegisterTest extends AbstractTest {
             }
             """,
 
-            // First name exceeds 100 characters
-            """
+                // First name exceeds 100 characters
+                """
             {
                 "firstName": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
                 "lastName": "Doe",
@@ -192,8 +167,8 @@ public class RegisterTest extends AbstractTest {
             }
             """,
 
-            // Last name exceeds 100 characters
-            """
+                // Last name exceeds 100 characters
+                """
             {
                 "firstName": "John",
                 "lastName": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -202,8 +177,8 @@ public class RegisterTest extends AbstractTest {
             }
             """,
 
-            // Username exceeds 100 characters
-            """
+                // Username exceeds 100 characters
+                """
             {
                 "firstName": "John",
                 "lastName": "Doe",
@@ -213,8 +188,8 @@ public class RegisterTest extends AbstractTest {
             }
             """,
 
-            // Phone number exceeds 30 characters
-            """
+                // Phone number exceeds 30 characters
+                """
             {
                 "firstName": "John",
                 "lastName": "Doe",
@@ -223,9 +198,8 @@ public class RegisterTest extends AbstractTest {
                 "password": "Password123!"
             }
             """
-    })
-    void shouldRejectInvalidRegistrationRequests(String requestBody)
-            throws Exception {
+            })
+    void shouldRejectInvalidRegistrationRequests(String requestBody) throws Exception {
 
         mockMvc.perform(post(REGISTER_URL)
                         .contentType(MediaType.APPLICATION_JSON)

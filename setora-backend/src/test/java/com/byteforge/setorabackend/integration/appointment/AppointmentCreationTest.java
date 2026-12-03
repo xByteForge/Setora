@@ -1,7 +1,9 @@
 package com.byteforge.setorabackend.integration.appointment;
 
-import com.byteforge.setorabackend.appointment.PaymentMethod;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.byteforge.setorabackend.appointment.PaymentMethod;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -10,19 +12,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
 class AppointmentCreationTest extends AbstractAppointmentTest {
 
     private static final String URL = "/api/appointments";
-    private static final String CREATE_GHOST_URL = URL+"/ghost";
+    private static final String CREATE_GHOST_URL = URL + "/ghost";
 
-    private static final LocalDate APPOINTMENT_DATE =
-            LocalDate.of(2030, 1, 15);
+    private static final LocalDate APPOINTMENT_DATE = LocalDate.of(2030, 1, 15);
 
     private static final String START_TIME = "16:00:00";
-
 
     @Test
     void shouldCreateAppointmentForRegisteredClient() throws Exception {
@@ -85,14 +82,8 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "serviceId",
-            "employeeId",
-            "date",
-            "startTime"
-    })
-    void shouldRejectNormalAppointmentWhenRequiredFieldIsMissing(String field)
-            throws Exception {
+    @ValueSource(strings = {"serviceId", "employeeId", "date", "startTime"})
+    void shouldRejectNormalAppointmentWhenRequiredFieldIsMissing(String field) throws Exception {
 
         Map<String, Object> request = validNormalRequest();
         request.remove(field);
@@ -120,8 +111,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     }
 
     @Test
-    void shouldRejectNormalAppointmentWithoutClientContactInformation()
-            throws Exception {
+    void shouldRejectNormalAppointmentWithoutClientContactInformation() throws Exception {
 
         Map<String, Object> request = validNormalRequest();
 
@@ -171,8 +161,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     }
 
     @Test
-    void shouldRejectNormalAppointmentWhenBusinessDoesNotMatchService()
-            throws Exception {
+    void shouldRejectNormalAppointmentWhenBusinessDoesNotMatchService() throws Exception {
 
         Map<String, Object> request = validNormalRequest();
         request.put("businessId", Integer.MAX_VALUE);
@@ -182,7 +171,6 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
                         .content(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isBadRequest());
     }
-
 
     @Test
     void shouldCreateGuestAppointment() throws Exception {
@@ -209,16 +197,8 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "clientName",
-            "clientPhone",
-            "clientEmail",
-            "date",
-            "startTime",
-            "paymentMethod"
-    })
-    void shouldRejectGuestAppointmentWhenRequiredFieldIsMissing(String field)
-            throws Exception {
+    @ValueSource(strings = {"clientName", "clientPhone", "clientEmail", "date", "startTime", "paymentMethod"})
+    void shouldRejectGuestAppointmentWhenRequiredFieldIsMissing(String field) throws Exception {
 
         Map<String, Object> request = validGuestRequest();
         request.remove(field);
@@ -254,13 +234,8 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "invalid",
-            "not-an-email",
-            "guest@"
-    })
-    void shouldRejectGuestAppointmentWithInvalidEmail(String email)
-            throws Exception {
+    @ValueSource(strings = {"invalid", "not-an-email", "guest@"})
+    void shouldRejectGuestAppointmentWithInvalidEmail(String email) throws Exception {
 
         Map<String, Object> request = validGuestRequest();
         request.put("clientEmail", email);
@@ -272,8 +247,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     }
 
     @Test
-    void shouldRejectGuestAppointmentWithClientNoteLongerThan1000Characters()
-            throws Exception {
+    void shouldRejectGuestAppointmentWithClientNoteLongerThan1000Characters() throws Exception {
 
         Map<String, Object> request = validGuestRequest();
         request.put("clientNote", "a".repeat(1001));

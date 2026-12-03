@@ -160,7 +160,7 @@ failed formatting or linting step causes the job to fail.
 
 ## 6. Suggested checks before opening a pull request
 
-From the repository root, run the backend checks:
+From each directory(BE or FE), run the backend checks:
 
 ``` bash
 ./gradlew spotlessApply

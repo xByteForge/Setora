@@ -1,5 +1,7 @@
-
 package com.byteforge.setorabackend.integration.authorization;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.byteforge.setorabackend.auth.dtos.LoginRequestDto;
 import com.byteforge.setorabackend.integration.AbstractTest;
@@ -8,19 +10,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
 public class LoginTest extends AbstractTest {
 
     private static final String LOGIN_URL = "/api/auth/login";
 
     @Test
     void shouldLoginSuccessfully() throws Exception {
-        LoginRequestDto request = new LoginRequestDto(
-                "user@gmail.com",
-                "1234QWErty!"
-        );
+        LoginRequestDto request = new LoginRequestDto("user@gmail.com", "1234QWErty!");
 
         mockMvc.perform(post(LOGIN_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -35,10 +31,7 @@ public class LoginTest extends AbstractTest {
 
     @Test
     void shouldLoginAdminSuccessfully() throws Exception {
-        LoginRequestDto request = new LoginRequestDto(
-                ADMIN_EMAIL,
-                DEFAULT_PASSWORD
-        );
+        LoginRequestDto request = new LoginRequestDto(ADMIN_EMAIL, DEFAULT_PASSWORD);
 
         mockMvc.perform(post(LOGIN_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -51,10 +44,7 @@ public class LoginTest extends AbstractTest {
 
     @Test
     void shouldRejectIncorrectPassword() throws Exception {
-        LoginRequestDto request = new LoginRequestDto(
-                "user@gmail.com",
-                "WrongPassword123!"
-        );
+        LoginRequestDto request = new LoginRequestDto("user@gmail.com", "WrongPassword123!");
 
         mockMvc.perform(post(LOGIN_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -64,10 +54,7 @@ public class LoginTest extends AbstractTest {
 
     @Test
     void shouldRejectUnknownEmail() throws Exception {
-        LoginRequestDto request = new LoginRequestDto(
-                "unknown@gmail.com",
-                "1234QWErty!"
-        );
+        LoginRequestDto request = new LoginRequestDto("unknown@gmail.com", "1234QWErty!");
 
         mockMvc.perform(post(LOGIN_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -76,75 +63,71 @@ public class LoginTest extends AbstractTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            // Missing email
-            """
+    @ValueSource(
+            strings = {
+                // Missing email
+                """
             {
                 "password": "1234QWErty!"
             }
             """,
 
-            // Missing password
-            """
+                // Missing password
+                """
             {
                 "email": "user@gmail.com"
             }
             """,
 
-            // Empty email
-            """
+                // Empty email
+                """
             {
                 "email": "",
                 "password": "1234QWErty!"
             }
             """,
 
-            // Blank email
-            """
+                // Blank email
+                """
             {
                 "email": "   ",
                 "password": "1234QWErty!"
             }
             """,
 
-            // Invalid email format
-            """
+                // Invalid email format
+                """
             {
                 "email": "not-an-email",
                 "password": "1234QWErty!"
             }
             """,
 
-            // Empty password
-            """
+                // Empty password
+                """
             {
                 "email": "user@gmail.com",
                 "password": ""
             }
             """,
 
-            // Blank password
-            """
+                // Blank password
+                """
             {
                 "email": "user@gmail.com",
                 "password": "   "
             }
             """
-    })
-    void shouldRejectInvalidLoginRequests(String requestBody)
-            throws Exception {
+            })
+    void shouldRejectInvalidLoginRequests(String requestBody) throws Exception {
 
-        mockMvc.perform(post(LOGIN_URL)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestBody))
+        mockMvc.perform(post(LOGIN_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void shouldRejectMalformedJson() throws Exception {
-        mockMvc.perform(post(LOGIN_URL)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        mockMvc.perform(post(LOGIN_URL).contentType(MediaType.APPLICATION_JSON).content("""
                                 {
                                     "email": "user@gmail.com",
                                     "password":
@@ -154,9 +137,7 @@ public class LoginTest extends AbstractTest {
 
     @Test
     void shouldRejectEmptyRequestBody() throws Exception {
-        mockMvc.perform(post(LOGIN_URL)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(""))
+        mockMvc.perform(post(LOGIN_URL).contentType(MediaType.APPLICATION_JSON).content(""))
                 .andExpect(status().isBadRequest());
     }
 }

@@ -14,6 +14,8 @@ import com.byteforge.setorabackend.common.storage.FileStorageService;
 import com.byteforge.setorabackend.common.storage.ImageProcessor;
 import com.byteforge.setorabackend.common.storage.LocalFileStorageService;
 import com.byteforge.setorabackend.error.exceptions.InvalidAvatarException;
+import com.byteforge.setorabackend.user.AvatarService;
+import com.byteforge.setorabackend.user.UserService;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -29,9 +31,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
-
-import com.byteforge.setorabackend.user.AvatarService;
-import com.byteforge.setorabackend.user.UserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

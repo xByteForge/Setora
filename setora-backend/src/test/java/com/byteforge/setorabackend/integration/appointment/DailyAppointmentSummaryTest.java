@@ -1,21 +1,16 @@
-
 package com.byteforge.setorabackend.integration.appointment;
-
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-
-import org.springframework.http.MediaType;
-
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-class DailyAppointmentSummaryTest extends AbstractAppointmentTest{
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.MediaType;
+
+class DailyAppointmentSummaryTest extends AbstractAppointmentTest {
 
     protected static final String SUMMARY_URL = URL + "/summary";
-
 
     @Test
     void shouldReturnDailySummary() throws Exception {
@@ -24,8 +19,7 @@ class DailyAppointmentSummaryTest extends AbstractAppointmentTest{
                         .param("businessId", String.valueOf(businessId))
                         .param("date", TEST_DATE.toString())))
                 .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.number").value(6))
                 .andExpect(jsonPath("$.confirmed").value(2))
                 .andExpect(jsonPath("$.pending").value(3))
@@ -33,8 +27,7 @@ class DailyAppointmentSummaryTest extends AbstractAppointmentTest{
     }
 
     @Test
-    void shouldReturnZeroCountsWhenThereAreNoAppointments()
-            throws Exception {
+    void shouldReturnZeroCountsWhenThereAreNoAppointments() throws Exception {
 
         mockMvc.perform(authed(get(SUMMARY_URL)
                         .param("businessId", String.valueOf(businessId))
@@ -49,26 +42,19 @@ class DailyAppointmentSummaryTest extends AbstractAppointmentTest{
     @Test
     void shouldRequireBusinessId() throws Exception {
 
-        mockMvc.perform(authed(get(SUMMARY_URL)
-                        .param("date", TEST_DATE.toString())))
+        mockMvc.perform(authed(get(SUMMARY_URL).param("date", TEST_DATE.toString())))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void shouldRequireDate() throws Exception {
 
-        mockMvc.perform(authed(get(SUMMARY_URL)
-                        .param("businessId", String.valueOf(businessId))))
+        mockMvc.perform(authed(get(SUMMARY_URL).param("businessId", String.valueOf(businessId))))
                 .andExpect(status().isBadRequest());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "invalid",
-            "02-12-2026",
-            "2026/12/02",
-            "2026-13-01"
-    })
+    @ValueSource(strings = {"invalid", "02-12-2026", "2026/12/02", "2026-13-01"})
     void shouldRejectInvalidDate(String date) throws Exception {
 
         mockMvc.perform(authed(get(SUMMARY_URL)
@@ -78,26 +64,18 @@ class DailyAppointmentSummaryTest extends AbstractAppointmentTest{
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "abc",
-            "1.5",
-            "invalid"
-    })
+    @ValueSource(strings = {"abc", "1.5", "invalid"})
     void shouldRejectInvalidBusinessId(String id) throws Exception {
 
-        mockMvc.perform(authed(get(SUMMARY_URL)
-                        .param("businessId", id)
-                        .param("date", TEST_DATE.toString())))
+        mockMvc.perform(authed(get(SUMMARY_URL).param("businessId", id).param("date", TEST_DATE.toString())))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void shouldReturnNotFoundForNonexistentBusiness()
-            throws Exception {
+    void shouldReturnNotFoundForNonexistentBusiness() throws Exception {
 
-        mockMvc.perform(authed(get(SUMMARY_URL)
-                        .param("businessId", "2147483647")
-                        .param("date", TEST_DATE.toString())))
+        mockMvc.perform(authed(
+                        get(SUMMARY_URL).param("businessId", "2147483647").param("date", TEST_DATE.toString())))
                 .andExpect(status().isNotFound());
     }
 }
