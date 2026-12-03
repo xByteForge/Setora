@@ -1,6 +1,5 @@
-import { BusinessCategory } from "../models/business-category.model";
-import { BusinessLocation } from "../models/business-location.model";
-
+import { BusinessCategory } from '../models/business-category.model';
+import { BusinessLocation } from '../models/business-location.model';
 
 export interface BusinessDetail {
   id: number;

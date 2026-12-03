@@ -27,7 +27,11 @@
 
   <p class="meta">
     {{ review().createdAt | date: 'mediumDate' }}
-    @if (review().serviceName) { · {{ review().serviceName }} }
-    @if (review().employeeName) { · {{ review().employeeName }} }
+    @if (review().serviceName) {
+      · {{ review().serviceName }}
+    }
+    @if (review().employeeName) {
+      · {{ review().employeeName }}
+    }
   </p>
 </article>

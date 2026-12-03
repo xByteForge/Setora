@@ -9,9 +9,12 @@
       [attr.disabled]="bookings().length === 0 ? '' : null"
     >
       <option [ngValue]="0" disabled>
-        {{ (bookings().length === 0
-          ? 'BUSINESS_DETAIL.NO_REVIEWABLE_SHORT'
-          : 'BUSINESS_DETAIL.PICK_VISIT') | transloco }}
+        {{
+          (bookings().length === 0
+            ? 'BUSINESS_DETAIL.NO_REVIEWABLE_SHORT'
+            : 'BUSINESS_DETAIL.PICK_VISIT'
+          ) | transloco
+        }}
       </option>
       @for (b of bookings(); track b.id) {
         <option [ngValue]="b.id">

@@ -16,13 +16,11 @@ interface PagedModelResponse<T> {
   page: { size: number; number: number; totalElements: number; totalPages: number };
 }
 
-
 interface ReviewsSummaryResponse {
   total: number;
   average: number;
   nrRatingsPerStar: Record<string, number>;
 }
-
 
 interface ReviewResponse {
   id: number;
@@ -79,12 +77,10 @@ export class ReviewApi {
 
   /** GET /api/reviews/{businessId}/summary. */
   getSummary(businessId: number): Observable<ReviewSummary> {
-    return this.http
-      .get<ReviewsSummaryResponse>(`${this.base}/reviews/${businessId}/summary`)
-      .pipe(
-        map(toSummary),
-        catchError(() => of(EMPTY_REVIEW_SUMMARY)),
-      );
+    return this.http.get<ReviewsSummaryResponse>(`${this.base}/reviews/${businessId}/summary`).pipe(
+      map(toSummary),
+      catchError(() => of(EMPTY_REVIEW_SUMMARY)),
+    );
   }
 
   /** GET /api/reviews/{businessId}?page=&size= */

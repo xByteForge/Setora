@@ -63,7 +63,6 @@ export interface ReviewSummary {
   distribution: Record<1 | 2 | 3 | 4 | 5, number>;
 }
 
-
 export interface ReviewableBooking {
   id: number;
   serviceId: number;

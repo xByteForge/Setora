@@ -14,7 +14,6 @@ import {
 import { API_BASE_URL } from '../api/api.config';
 import { toMediaUrl } from '../utils/media-url.utils';
 
-
 const SORT_MAP: Record<BusinessSort, string> = {
   relevance: 'NEWEST',
   newest: 'NEWEST',

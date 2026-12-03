@@ -15,13 +15,17 @@
           class="nav nav--prev"
           (click)="prev()"
           [attr.aria-label]="'BUSINESS_DETAIL.PREV' | transloco"
-        >‹</button>
+        >
+          ‹
+        </button>
         <button
           type="button"
           class="nav nav--next"
           (click)="next()"
           [attr.aria-label]="'BUSINESS_DETAIL.NEXT' | transloco"
-        >›</button>
+        >
+          ›
+        </button>
       }
 
       <span class="counter">{{ current() + 1 }} / {{ visible().length }}</span>
@@ -34,7 +38,7 @@
             type="button"
             class="thumb"
             [class.is-active]="i === current()"
-            [attr.aria-label]="(i + 1) + ' / ' + visible().length"
+            [attr.aria-label]="i + 1 + ' / ' + visible().length"
             (click)="index.set(i)"
           >
             <img

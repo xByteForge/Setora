@@ -4,7 +4,6 @@ import { map, Observable } from 'rxjs';
 import { API_BASE_URL } from './api.config';
 import { PreferredBusiness } from '../ui-models/preffered-business.model';
 
-
 @Injectable({ providedIn: 'root' })
 export class FavoriteApi {
   private readonly http = inject(HttpClient);
@@ -16,7 +15,6 @@ export class FavoriteApi {
   getAll(): Observable<PreferredBusiness[]> {
     return this.http.get<PreferredBusiness[]>(`${this.base}/preferred-businesses`);
   }
-
 
   getIds(): Observable<number[]> {
     return this.getAll().pipe(map((list) => list.map((p) => p.business.id)));

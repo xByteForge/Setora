@@ -2,7 +2,6 @@ import { inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, tap } from 'rxjs';
 import { FavoriteApi } from '../api/favourite.api';
 
-
 @Injectable({ providedIn: 'root' })
 export class FavoriteService {
   private readonly api = inject(FavoriteApi);

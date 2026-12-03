@@ -14,7 +14,6 @@ import { TranslocoModule } from '@ngneat/transloco';
 import { LucideStar } from '@lucide/angular';
 import { ReviewableBooking, NewReview } from '../../../core/ui-models/business-detail-view.model';
 
-
 const STAR_SLOTS = [1, 2, 3, 4, 5];
 const MAX_COMMENT_LENGTH = 1000;
 
@@ -52,8 +51,7 @@ export class ReviewFormComponent {
 
   readonly length = computed(() => this.comment().length);
   readonly canSubmit = computed(
-    () =>
-      this.rating() > 0 && this.appointmentId() > 0 && this.comment().trim().length > 0,
+    () => this.rating() > 0 && this.appointmentId() > 0 && this.comment().trim().length > 0,
   );
 
   setRating(n: number): void {

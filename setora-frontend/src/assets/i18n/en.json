@@ -542,7 +542,7 @@
     "CANCEL": "Cancel",
     "CONFIRM": "Confirm"
   },
-    "BUSINESS_DETAIL": {
+  "BUSINESS_DETAIL": {
     "BREADCRUMB": "Business details",
     "LOADING": "Loading...",
     "ERROR": "We couldn't load this business.",

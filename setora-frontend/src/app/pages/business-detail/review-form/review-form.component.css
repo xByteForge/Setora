@@ -146,10 +146,27 @@ textarea:focus-visible {
   }
 }
 
-.field { display: flex; flex-direction: column; gap: 6px; }
-.label { font-size: 14px; font-weight: 700; color: var(--ink); }
-.select {
-  height: 44px; padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px;
-  background: var(--paper); color: var(--ink); font: inherit; font-size: 14px;
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
-.select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.select {
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

@@ -16,7 +16,9 @@ export class ReviewAvatarService {
     const ids = [...new Set(reviews.map((r) => r.authorUserId))];
     if (ids.length === 0) return of([]);
 
-    return forkJoin(ids.map((id) => this.avatarFor(id).pipe(map((url) => [id, url] as const)))).pipe(
+    return forkJoin(
+      ids.map((id) => this.avatarFor(id).pipe(map((url) => [id, url] as const))),
+    ).pipe(
       map((pairs) => {
         const byUser = new Map(pairs);
         return reviews.map((r) => ({ ...r, authorAvatarUrl: byUser.get(r.authorUserId) ?? null }));

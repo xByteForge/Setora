@@ -3,7 +3,6 @@ import { TranslocoModule } from '@ngneat/transloco';
 import { LucideMail, LucideMapPin, LucidePhone } from '@lucide/angular';
 import { BusinessDetail } from '../../../core/ui-models/business-detail.model';
 
-
 @Component({
   selector: 'app-business-info',
   standalone: true,

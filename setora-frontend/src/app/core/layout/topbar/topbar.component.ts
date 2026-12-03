@@ -86,7 +86,6 @@ export class TopbarComponent {
     { initialValue: [] as Breadcrumb[] },
   );
 
-
   private readonly users = inject(UserService);
   private readonly crumbs = inject(BreadcrumbService);
 
@@ -95,10 +94,7 @@ export class TopbarComponent {
     if (override) return override;
 
     const username = this.users.currentUser()?.username;
-    return [
-      ...(username ? [{ label: username, url: '/settings' }] : []),
-      ...this.routeCrumbs(),
-    ];
+    return [...(username ? [{ label: username, url: '/settings' }] : []), ...this.routeCrumbs()];
   });
 
   readonly languages = ['ro', 'en'];

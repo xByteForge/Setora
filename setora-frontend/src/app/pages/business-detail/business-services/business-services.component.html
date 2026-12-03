@@ -25,7 +25,9 @@
         </div>
 
         <div class="right">
-          <strong class="price">{{ 'BUSINESS_DETAIL.PRICE' | transloco: { price: s.price } }}</strong>
+          <strong class="price">{{
+            'BUSINESS_DETAIL.PRICE' | transloco: { price: s.price }
+          }}</strong>
           <button type="button" class="choose" (click)="choose.emit(s)">
             {{ 'BUSINESS_DETAIL.CHOOSE' | transloco }}
           </button>

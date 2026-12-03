@@ -4,7 +4,6 @@ import { TranslocoModule } from '@ngneat/transloco';
 import { LucideStar } from '@lucide/angular';
 import { Review } from '../../../core/ui-models/business-detail-view.model';
 
-
 const STAR_SLOTS = [1, 2, 3, 4, 5];
 
 @Component({
