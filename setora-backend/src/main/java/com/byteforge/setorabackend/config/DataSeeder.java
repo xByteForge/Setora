@@ -548,6 +548,7 @@ public class DataSeeder implements CommandLineRunner {
                 "/uploads/business-images/grey-cat-in-snow.png",
                 "/uploads/business-images/spa-cat-2.png"
         });
+        business.setThumbnailUrl("uploads/thumbnails/img" + ((int)(Math.random() * 3)) + ".png");
         return businessRepository.save(business);
     }
 
