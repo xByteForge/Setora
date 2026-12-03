@@ -1,5 +1,5 @@
 @host = http://localhost:8080
-@businessId = 1
+@businessId = 100
 
 ### login as the client who posts the review
 POST {{host}}/api/auth/login
@@ -7,7 +7,7 @@ Content-Type: application/json
 
 {
   "email": "client@gmail.com",
-  "password": "GottaBeAtLeast8"
+  "password": "GottaBeAtLeast8#"
 }
 
 > {% client.global.set("clientAccessToken", response.body.accessToken); %}

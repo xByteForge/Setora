@@ -1,14 +1,13 @@
-
 package com.byteforge.setorabackend.preferredBusiness;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import com.byteforge.setorabackend.business.dtos.BusinessResponseDto;
 import com.byteforge.setorabackend.business.mapper.BusinessMapper;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.service.BusinessService;
-import com.byteforge.setorabackend.business.dtos.BusinessResponseDto;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.preferredBusiness.dtos.PreferredBusinessResponseDto;
 import com.byteforge.setorabackend.user.User;
@@ -70,16 +69,12 @@ class PreferredBusinessServiceTest {
 
         BusinessResponseDto anotherBusinessDto = mock(BusinessResponseDto.class);
 
-        when(preferredBusinessRepository.findByUser_IdOrderByIdDesc(10))
-                .thenReturn(List.of(first, second));
+        when(preferredBusinessRepository.findByUser_IdOrderByIdDesc(10)).thenReturn(List.of(first, second));
 
-        when(businessMapper.toResponseDto(business))
-                .thenReturn(businessResponseDto);
-        when(businessMapper.toResponseDto(anotherBusiness))
-                .thenReturn(anotherBusinessDto);
+        when(businessMapper.toResponseDto(business)).thenReturn(businessResponseDto);
+        when(businessMapper.toResponseDto(anotherBusiness)).thenReturn(anotherBusinessDto);
 
-        List<PreferredBusinessResponseDto> result =
-                preferredBusinessService.getPreferredBusinesses(10);
+        List<PreferredBusinessResponseDto> result = preferredBusinessService.getPreferredBusinesses(10);
 
         assertEquals(2, result.size());
         assertEquals(1, result.get(0).id());
@@ -94,11 +89,9 @@ class PreferredBusinessServiceTest {
 
     @Test
     void getPreferredBusinesses_withNoBusinesses_returnsEmptyList() {
-        when(preferredBusinessRepository.findByUser_IdOrderByIdDesc(10))
-                .thenReturn(List.of());
+        when(preferredBusinessRepository.findByUser_IdOrderByIdDesc(10)).thenReturn(List.of());
 
-        List<PreferredBusinessResponseDto> result =
-                preferredBusinessService.getPreferredBusinesses(10);
+        List<PreferredBusinessResponseDto> result = preferredBusinessService.getPreferredBusinesses(10);
 
         assertTrue(result.isEmpty());
 
@@ -111,10 +104,8 @@ class PreferredBusinessServiceTest {
     void addPreferredBusiness_withValidData_savesAndReturnsMappedResult() {
         when(userService.findActiveUserById(10)).thenReturn(user);
         when(businessService.findById(20)).thenReturn(business);
-        when(preferredBusinessRepository.existsByUser_IdAndBusiness_Id(10, 20))
-                .thenReturn(false);
-        when(businessMapper.toResponseDto(business))
-                .thenReturn(businessResponseDto);
+        when(preferredBusinessRepository.existsByUser_IdAndBusiness_Id(10, 20)).thenReturn(false);
+        when(businessMapper.toResponseDto(business)).thenReturn(businessResponseDto);
 
         when(preferredBusinessRepository.saveAndFlush(any(PreferredBusiness.class)))
                 .thenAnswer(invocation -> {
@@ -123,15 +114,13 @@ class PreferredBusinessServiceTest {
                     return saved;
                 });
 
-        PreferredBusinessResponseDto result =
-                preferredBusinessService.addPreferredBusiness(10, 20);
+        PreferredBusinessResponseDto result = preferredBusinessService.addPreferredBusiness(10, 20);
 
         assertNotNull(result);
         assertEquals(1, result.id());
         assertSame(businessResponseDto, result.business());
 
-        ArgumentCaptor<PreferredBusiness> captor =
-                ArgumentCaptor.forClass(PreferredBusiness.class);
+        ArgumentCaptor<PreferredBusiness> captor = ArgumentCaptor.forClass(PreferredBusiness.class);
 
         verify(preferredBusinessRepository).saveAndFlush(captor.capture());
 
@@ -142,23 +131,18 @@ class PreferredBusinessServiceTest {
 
         verify(userService).findActiveUserById(10);
         verify(businessService).findById(20);
-        verify(preferredBusinessRepository)
-                .existsByUser_IdAndBusiness_Id(10, 20);
+        verify(preferredBusinessRepository).existsByUser_IdAndBusiness_Id(10, 20);
     }
 
     @Test
     void addPreferredBusiness_whenAlreadyPreferred_throwsDataConflictException() {
         when(userService.findActiveUserById(10)).thenReturn(user);
         when(businessService.findById(20)).thenReturn(business);
-        when(preferredBusinessRepository.existsByUser_IdAndBusiness_Id(10, 20))
-                .thenReturn(true);
+        when(preferredBusinessRepository.existsByUser_IdAndBusiness_Id(10, 20)).thenReturn(true);
 
-        assertThrows(
-                DataConflictException.class,
-                () -> preferredBusinessService.addPreferredBusiness(10, 20));
+        assertThrows(DataConflictException.class, () -> preferredBusinessService.addPreferredBusiness(10, 20));
 
-        verify(preferredBusinessRepository, never())
-                .saveAndFlush(any(PreferredBusiness.class));
+        verify(preferredBusinessRepository, never()).saveAndFlush(any(PreferredBusiness.class));
 
         verifyNoInteractions(businessMapper);
     }
@@ -167,15 +151,13 @@ class PreferredBusinessServiceTest {
     void addPreferredBusiness_whenConcurrentDuplicateOccurs_throwsDataConflictException() {
         when(userService.findActiveUserById(10)).thenReturn(user);
         when(businessService.findById(20)).thenReturn(business);
-        when(preferredBusinessRepository.existsByUser_IdAndBusiness_Id(10, 20))
-                .thenReturn(false);
+        when(preferredBusinessRepository.existsByUser_IdAndBusiness_Id(10, 20)).thenReturn(false);
 
         when(preferredBusinessRepository.saveAndFlush(any(PreferredBusiness.class)))
                 .thenThrow(new DataIntegrityViolationException("Unique constraint violation"));
 
-        DataConflictException exception = assertThrows(
-                DataConflictException.class,
-                () -> preferredBusinessService.addPreferredBusiness(10, 20));
+        DataConflictException exception =
+                assertThrows(DataConflictException.class, () -> preferredBusinessService.addPreferredBusiness(10, 20));
 
         assertInstanceOf(DataIntegrityViolationException.class, exception.getCause());
 
@@ -190,8 +172,7 @@ class PreferredBusinessServiceTest {
         when(userService.findActiveUserById(10)).thenThrow(expected);
 
         EntityNotFoundException actual = assertThrows(
-                EntityNotFoundException.class,
-                () -> preferredBusinessService.addPreferredBusiness(10, 20));
+                EntityNotFoundException.class, () -> preferredBusinessService.addPreferredBusiness(10, 20));
 
         assertSame(expected, actual);
 
@@ -207,14 +188,12 @@ class PreferredBusinessServiceTest {
         when(businessService.findById(20)).thenThrow(expected);
 
         EntityNotFoundException actual = assertThrows(
-                EntityNotFoundException.class,
-                () -> preferredBusinessService.addPreferredBusiness(10, 20));
+                EntityNotFoundException.class, () -> preferredBusinessService.addPreferredBusiness(10, 20));
 
         assertSame(expected, actual);
 
         verifyNoInteractions(businessMapper);
-        verify(preferredBusinessRepository, never())
-                .saveAndFlush(any(PreferredBusiness.class));
+        verify(preferredBusinessRepository, never()).saveAndFlush(any(PreferredBusiness.class));
     }
 
     // REMOVE PREFERRED BUSINESS
@@ -231,24 +210,19 @@ class PreferredBusinessServiceTest {
 
         preferredBusinessService.removePreferredBusiness(10, 20);
 
-        verify(preferredBusinessRepository)
-                .findByUser_IdAndBusiness_Id(10, 20);
+        verify(preferredBusinessRepository).findByUser_IdAndBusiness_Id(10, 20);
 
         verify(preferredBusinessRepository).delete(preferredBusiness);
     }
 
     @Test
     void removePreferredBusiness_whenBusinessIsNotPreferred_throwsEntityNotFoundException() {
-        when(preferredBusinessRepository.findByUser_IdAndBusiness_Id(10, 20))
-                .thenReturn(Optional.empty());
+        when(preferredBusinessRepository.findByUser_IdAndBusiness_Id(10, 20)).thenReturn(Optional.empty());
 
         EntityNotFoundException exception = assertThrows(
-                EntityNotFoundException.class,
-                () -> preferredBusinessService.removePreferredBusiness(10, 20));
+                EntityNotFoundException.class, () -> preferredBusinessService.removePreferredBusiness(10, 20));
 
-        assertEquals(
-                "Business is not in your preferred businesses",
-                exception.getMessage());
+        assertEquals("Business is not in your preferred businesses", exception.getMessage());
 
         verify(preferredBusinessRepository, never()).delete(any());
     }
