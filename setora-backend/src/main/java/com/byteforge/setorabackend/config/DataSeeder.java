@@ -544,13 +544,13 @@ public class DataSeeder implements CommandLineRunner {
         business.setPhone(String.format("0264%06d", 100000 + index));
         business.setTimezone(ZONE);
         business.setPhotoUrls(new String[]{
-                "/uploads/business-images/spa-cat-1.png",
-                "/uploads/business-images/grey-cat-in-snow.png",
-                "/uploads/business-images/spa-cat-2.png"
+                "/uploads/businesses/spa-cat-1.png",
+                "/uploads/businesses/grey-cat-in-snow.png",
+                "/uploads/businesses/spa-cat-2.png"
         });
         int chance = ((int)(Math.random() * 5));
         if(chance <=2)
-            business.setThumbnailUrl("uploads/thumbnails/img" + chance  + ".png");
+            business.setThumbnailUrl("uploads/businesses/img" + chance  + ".png");
         return businessRepository.save(business);
     }
 
