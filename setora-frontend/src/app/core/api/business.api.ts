@@ -9,14 +9,31 @@ import {
   TeamMember,
 } from '../ui-models/business-detail-view.model';
 
+/**
+ * Backend-ul trimite căi relative la server: "/uploads/businesses/x.png" sau
+ * "uploads/businesses/x.png". Le transformăm în URL-uri către serverul API,
+ * altfel <img> le cere de la dev server-ul Angular (4200) și primește 302.
+ */
+function toMediaUrl(path: string, origin: string): string {
+  if (/^https?:\/\//.test(path)) return path;
+  return `${origin}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 @Injectable({ providedIn: 'root' })
 export class BusinessApi {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
+  private readonly origin = new URL(this.base).origin;
 
   /** GET /api/businesses/{id} */
   getById(id: number): Observable<BusinessDetail> {
-    return this.http.get<BusinessDetail>(`${this.base}/businesses/${id}`);
+    return this.http.get<BusinessDetail>(`${this.base}/businesses/${id}`).pipe(
+      map((b) => ({
+        ...b,
+        photoUrls: b.photoUrls.map((p) => toMediaUrl(p, this.origin)),
+        thumbnailUrl: b.thumbnailUrl ? toMediaUrl(b.thumbnailUrl, this.origin) : null,
+      })),
+    );
   }
 
   /** GET /api/employees?businessId={id} */

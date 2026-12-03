@@ -12,8 +12,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
 import { catchError, EMPTY, forkJoin, map, Observable, switchMap, tap } from 'rxjs';
 import { BusinessApi } from '../../core/api/business.api';
+import { ReviewApi } from '../../core/api/review.api';
 import { FavoriteService } from '../../core/services/favourite.service';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
+import { ReviewAvatarService } from '../../core/services/review-avatar.service';
 import { UserService } from '../../core/services/user.service';
 import { BusinessDetail } from '../../core/ui-models/business-detail.model';
 import {
@@ -33,7 +35,6 @@ import { BusinessReviewsComponent } from './business-reviews/business-reviews.co
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessTeamComponent } from './business-team/business-team.component';
 import { EmployeeServicesModalComponent } from './employee-services-modal/employee-services-modal.component';
-import { ReviewApi } from '../../core/api/review.api';
 
 interface ReviewData {
   summary: ReviewSummary;
@@ -62,6 +63,8 @@ export class BusinessDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(BusinessApi);
+  private readonly reviewApi = inject(ReviewApi);
+  private readonly avatars = inject(ReviewAvatarService);
   private readonly favorites = inject(FavoriteService);
   private readonly crumbs = inject(BreadcrumbService);
   private readonly users = inject(UserService);
@@ -82,8 +85,6 @@ export class BusinessDetailComponent {
   readonly employeeServices = signal<ServiceOffer[]>([]);
   readonly employeeServicesLoading = signal(false);
 
-  private readonly reviewApi = inject(ReviewApi);
-
   readonly photos = computed(() => this.business()?.photoUrls ?? []);
   readonly hasMoreReviews = computed(() => {
     const page = this.reviewPage();
@@ -93,7 +94,6 @@ export class BusinessDetailComponent {
   constructor() {
     this.favorites.load().pipe(takeUntilDestroyed()).subscribe();
 
-    // Username > Discover > Nume business
     effect(() => {
       const business = this.business();
       const user = this.users.currentUser();
@@ -103,7 +103,9 @@ export class BusinessDetailComponent {
         ...(business ? [{ label: business.name }] : []),
       ]);
     });
+
     this.destroyRef.onDestroy(() => this.crumbs.clear());
+    this.destroyRef.onDestroy(() => this.avatars.release());
 
     this.route.paramMap
       .pipe(
@@ -140,8 +142,7 @@ export class BusinessDetailComponent {
     if (!current || id === undefined || this.loadingMore()) return;
 
     this.loadingMore.set(true);
-    this.reviewApi
-      .getReviews(id, current.number + 1)
+    this.withAvatars(this.reviewApi.getReviews(id, current.number + 1))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {
@@ -198,9 +199,18 @@ export class BusinessDetailComponent {
   private reviewData$(id: number): Observable<ReviewData> {
     return forkJoin({
       summary: this.reviewApi.getSummary(id),
-      reviews: this.reviewApi.getReviews(id, 0),
+      reviews: this.withAvatars(this.reviewApi.getReviews(id, 0)),
       bookings: this.reviewApi.getUnreviewedBookings(id),
     });
+  }
+
+  /** Atașează avatarurile autorilor la o pagină de recenzii. Folosit pentru orice pagină. */
+  private withAvatars(page$: Observable<ReviewPage>): Observable<ReviewPage> {
+    return page$.pipe(
+      switchMap((page) =>
+        this.avatars.attach(page.content).pipe(map((content) => ({ ...page, content }))),
+      ),
+    );
   }
 
   private applyReviewData(data: ReviewData): void {

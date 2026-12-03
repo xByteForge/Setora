@@ -605,6 +605,7 @@
     "LOAD_MORE": "Încarcă mai multe recenzii",
     "NO_REVIEWABLE_SHORT": "Nu ai programări finalizate de recenzat",
     "EMAIL_BUSINESS": "E-mail business",
-    "PHONE_BUSINESS": "Telefon business"
+    "PHONE_BUSINESS": "Telefon business",
+    "BUSINESS_DETAIL.NO_PHOTOS": "Nu exista poze pentru acest business"
   }
 }

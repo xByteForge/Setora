@@ -13,3 +13,12 @@ h3 { margin: 0; font-size: 15px; color: var(--ink); }
 .star svg { fill: none; stroke: currentColor; }
 .star.is-on { color: var(--brand-mint); }
 .star.is-on svg { fill: currentColor; }
+
+.author { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.avatar {
+  width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; object-fit: cover;
+}
+.avatar--init {
+  display: grid; place-items: center;
+  background: var(--mint-wash); color: var(--accent-text); font-size: 13px; font-weight: 700;
+}

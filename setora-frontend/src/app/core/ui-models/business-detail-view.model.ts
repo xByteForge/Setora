@@ -38,6 +38,7 @@ export interface TeamMember {
 
 export interface Review {
   id: number;
+  authorUserId: number;
   authorName: string;
   authorUsername: string | null;
   authorAvatarUrl: string | null;

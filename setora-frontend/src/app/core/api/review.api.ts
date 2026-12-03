@@ -16,14 +16,14 @@ interface PagedModelResponse<T> {
   page: { size: number; number: number; totalElements: number; totalPages: number };
 }
 
-/** ReviewsSummary din backend. Cheile din map sunt string-uri în JSON, iar stelele fără recenzii lipsesc. */
+
 interface ReviewsSummaryResponse {
   total: number;
   average: number;
   nrRatingsPerStar: Record<string, number>;
 }
 
-/** ReviewResponseDto din backend. */
+
 interface ReviewResponse {
   id: number;
   appointmentId: number;
@@ -44,6 +44,7 @@ const REVIEWS_PAGE_SIZE = 4;
 function toReview(r: ReviewResponse): Review {
   return {
     id: r.id,
+    authorUserId: r.userId,
     authorName: r.userName,
     authorUsername: null,
     authorAvatarUrl: null,
@@ -55,7 +56,6 @@ function toReview(r: ReviewResponse): Review {
   };
 }
 
-/** Completează toate cele 5 niveluri, cu 0 unde backend-ul nu a trimis nimic. */
 function toSummary(res: ReviewsSummaryResponse): ReviewSummary {
   const count = (star: 1 | 2 | 3 | 4 | 5): number => res.nrRatingsPerStar?.[String(star)] ?? 0;
 
@@ -77,7 +77,7 @@ export class ReviewApi {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
 
-  /** GET /api/reviews/{businessId}/summary. La eroare, sumarul gol, ca pagina să se încarce oricum. */
+  /** GET /api/reviews/{businessId}/summary. */
   getSummary(businessId: number): Observable<ReviewSummary> {
     return this.http
       .get<ReviewsSummaryResponse>(`${this.base}/reviews/${businessId}/summary`)

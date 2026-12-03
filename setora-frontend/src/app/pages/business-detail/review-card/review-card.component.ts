@@ -20,4 +20,13 @@ export class ReviewCardComponent {
   readonly slots = STAR_SLOTS;
 
   readonly filled = computed(() => Math.min(5, Math.max(0, this.review().rating ?? 0)));
+
+  readonly initials = computed(() =>
+    this.review()
+      .authorName.split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join(''),
+  );
 }

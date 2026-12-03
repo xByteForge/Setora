@@ -1,10 +1,17 @@
 <article class="card">
   <header>
-    <div>
-      <h3>{{ review().authorName }}</h3>
-      @if (review().authorUsername) {
-        <p class="user">{{ '@' + review().authorUsername }}</p>
+    <div class="author">
+      @if (review().authorAvatarUrl) {
+        <img class="avatar" [src]="review().authorAvatarUrl" alt="" />
+      } @else {
+        <span class="avatar avatar--init" aria-hidden="true">{{ initials() }}</span>
       }
+      <div>
+        <h3>{{ review().authorName }}</h3>
+        @if (review().authorUsername) {
+          <p class="user">{{ '@' + review().authorUsername }}</p>
+        }
+      </div>
     </div>
 
     <div class="stars" role="img" [attr.aria-label]="filled() + ' / 5'">
