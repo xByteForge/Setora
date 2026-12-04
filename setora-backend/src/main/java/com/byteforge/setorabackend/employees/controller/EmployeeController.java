@@ -42,7 +42,7 @@ public class EmployeeController {
     }
 
     // use ?date=2026-11-20 or ?from=2026-11-16&to=2026-11-22
-    @GetMapping("/{employeeId}/unavailable-slots?")
+    @GetMapping("/{employeeId}/unavailable-slots")
     public UnavailableSlots getUnavailableSlots(
             @PathVariable("employeeId") int employeeId,
             @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)

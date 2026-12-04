@@ -17,14 +17,14 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @Service
-class AvatarService {
+public class AvatarService {
 
     private final UserService userService;
     private final ImageProcessor imageProcessor;
     private final FileStorageService fileStorageService;
     private final String avatarFolder;
 
-    AvatarService(
+    public AvatarService(
             UserService userService,
             ImageProcessor imageProcessor,
             FileStorageService fileStorageService,
