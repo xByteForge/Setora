@@ -91,4 +91,18 @@ public class BusinessController {
 
         return ResponseEntity.created(location).body(created);
     }
+
+    @GetMapping("/me")
+    public ResponseEntity<Page<BusinessResponseDto>> getMyBusinesses(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(defaultValue = "NEWEST") BusinessSortBy sortBy,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "6") int size) {
+        int ownerId = Integer.parseInt(Objects.requireNonNull(jwt.getSubject()));
+        BusinessFilterCriteria criteria = BusinessFilterCriteria.forOwner(ownerId);
+        Page<BusinessResponseDto> result =
+                businessService.getBusinesses(criteria, sortBy, new PaginationParams(page, size));
+
+        return ResponseEntity.ok(result);
+    }
 }

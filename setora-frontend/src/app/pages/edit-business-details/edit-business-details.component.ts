@@ -10,7 +10,7 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
-import { map } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs';
 import { LucideBriefcase, LucideCalendar, LucideStore, LucideUsers } from '@lucide/angular';
 import { Business } from '../../core/models/business.model';
 import { BusinessService } from '../../core/services/business.service';
@@ -24,6 +24,7 @@ import {
   ManagedEmployee,
   ManagedService,
 } from './business-management.model';
+import { BusinessDetail } from '../../core/ui-models/business-detail.model';
 
 export type EditBusinessTab = 'details' | 'appointments' | 'services' | 'employees';
 
@@ -52,9 +53,13 @@ export class EditBusinessDetailsComponent {
   private readonly router = inject(Router);
   private readonly businessService = inject(BusinessService);
 
-  private readonly routeId = toSignal(this.route.paramMap.pipe(map((p) => Number(p.get('id')))), {
-    initialValue: NaN,
-  });
+  private readonly routeId = toSignal(
+    this.route.paramMap.pipe(
+      map((p) => Number(p.get('id'))),
+      distinctUntilChanged(),
+    ),
+    { initialValue: NaN },
+  );
 
   private readonly queryTab = toSignal(this.route.queryParamMap.pipe(map((p) => p.get('tab'))), {
     initialValue: null,
@@ -63,16 +68,11 @@ export class EditBusinessDetailsComponent {
   readonly activeTab = signal<EditBusinessTab>('details');
   readonly detailsStatus = signal<'form' | 'pending' | 'success'>('form');
 
-  readonly business = computed<Business | null>(() => {
-    const id = this.routeId();
-    if (Number.isFinite(id)) {
-      const found = this.businessService.getOwnedById(id);
-      if (found) return found;
-    }
-    return this.businessService.current() ?? this.businessService.ownedBusinesses()[0] ?? null;
-  });
+  readonly business = signal<BusinessDetail | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
 
-  readonly businessName = computed(() => this.business()?.name ?? 'Studio Verde');
+  readonly businessName = computed(() => this.business()?.name ?? '');
 
   readonly services = signal<ManagedService[]>(INITIAL_MANAGED_SERVICES);
   readonly employees = signal<ManagedEmployee[]>(INITIAL_MANAGED_EMPLOYEES);
@@ -81,15 +81,33 @@ export class EditBusinessDetailsComponent {
   private nextEmployeeId = INITIAL_MANAGED_EMPLOYEES.length + 1;
 
   constructor() {
-    effect(() => {
-      const biz = this.business();
-      if (biz) {
-        untracked(() => {
-          if (this.businessService.current()?.id !== biz.id) {
-            this.businessService.setCurrent(biz);
-          }
-        });
+    effect((onCleanup) => {
+      const id = this.routeId();
+
+      if (!Number.isInteger(id) || id <= 0) {
+        this.business.set(null);
+        this.loading.set(false);
+        this.error.set('Invalid business identifier.');
+        return;
       }
+
+      this.loading.set(true);
+      this.error.set(null);
+
+      const sub = this.businessService.getById(id).subscribe({
+        next: (detail) => {
+          this.business.set(detail);
+          this.businessService.setCurrent(detail);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.business.set(null);
+          this.error.set('Failed to load business details.');
+          this.loading.set(false);
+        },
+      });
+
+      onCleanup(() => sub.unsubscribe());
     });
 
     effect(() => {
@@ -114,6 +132,8 @@ export class EditBusinessDetailsComponent {
   onBusinessSaved(payload: Omit<Business, 'id' | 'ownerId' | 'createdAt'>): void {
     const biz = this.business();
     if (!biz) return;
+
+    this.business.set({ ...biz, ...payload });
     this.businessService.updateOwnedBusiness(biz.id, payload);
   }
 
