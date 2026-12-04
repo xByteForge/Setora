@@ -43,6 +43,17 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/discover/discover.component').then((m) => m.DiscoverComponent),
       },
+
+      // Pagina de detalii a businessului: /business/:id și /business/:id/:slug (link-ul din Distribuie)
+      ...['business/:id', 'business/:id/:slug'].map((path) => ({
+        path,
+        data: { breadcrumb: 'BUSINESS_DETAIL.BREADCRUMB' },
+        loadComponent: () =>
+          import('./pages/business-detail/business-detail.component').then(
+            (m) => m.BusinessDetailComponent,
+          ),
+      })),
+
       {
         path: 'appointments',
         data: { breadcrumb: 'NAV.APPOINTMENTS' },

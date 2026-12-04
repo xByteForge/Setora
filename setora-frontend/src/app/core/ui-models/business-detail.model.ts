@@ -1,6 +1,19 @@
-import { Service } from '../models/service.model';
-import { Business } from '../models/business.model';
+import { BusinessCategory } from '../models/business-category.model';
+import { BusinessLocation } from '../models/business-location.model';
 
-export interface BusinessDetail extends Business {
-  services: Service[];
+export interface BusinessDetail {
+  id: number;
+  ownerId: number;
+  category: BusinessCategory;
+  name: string;
+  slug: string;
+  description: string | null;
+  location: BusinessLocation;
+  phone: string | null;
+  email: string;
+  timezone: string;
+  createdAt: string;
+  photoUrls: string[];
+  thumbnailUrl: string | null;
+  tags: string[];
 }
