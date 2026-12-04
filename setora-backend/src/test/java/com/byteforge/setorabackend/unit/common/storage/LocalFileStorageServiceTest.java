@@ -1,7 +1,8 @@
-package com.byteforge.setorabackend.common.storage;
+package com.byteforge.setorabackend.unit.common.storage;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.byteforge.setorabackend.common.storage.LocalFileStorageService;
 import com.byteforge.setorabackend.error.exceptions.InvalidFileException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

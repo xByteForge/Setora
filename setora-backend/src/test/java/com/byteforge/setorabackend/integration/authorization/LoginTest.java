@@ -16,7 +16,7 @@ public class LoginTest extends AbstractTest {
 
     @Test
     void shouldLoginSuccessfully() throws Exception {
-        LoginRequestDto request = new LoginRequestDto("user@gmail.com", "1234QWErty!");
+        LoginRequestDto request = new LoginRequestDto(clientEmail, "!Password123");
 
         mockMvc.perform(post(LOGIN_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -31,7 +31,7 @@ public class LoginTest extends AbstractTest {
 
     @Test
     void shouldLoginAdminSuccessfully() throws Exception {
-        LoginRequestDto request = new LoginRequestDto(ADMIN_EMAIL, DEFAULT_PASSWORD);
+        LoginRequestDto request = new LoginRequestDto(adminEmail, DEFAULT_PASSWORD);
 
         mockMvc.perform(post(LOGIN_URL)
                         .contentType(MediaType.APPLICATION_JSON)

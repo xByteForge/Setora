@@ -95,7 +95,7 @@ class UserCreationTest extends AbstractTest {
     @Test
     void shouldRejectDuplicateEmail() throws Exception {
         CreateUserRequestDto request =
-                new CreateUserRequestDto("Duplicate", "Email", null, ADMIN_EMAIL, null, "!Password123");
+                new CreateUserRequestDto("Duplicate", "Email", null, adminEmail, null, "!Password123");
 
         mockMvc.perform(authed(post(URL)
                         .contentType(MediaType.APPLICATION_JSON)

@@ -64,7 +64,7 @@ class DailyAppointmentSummaryTest extends AbstractAppointmentTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"abc", "1.5", "invalid"})
+    @ValueSource(strings = {"abc", "1.5", "invalid", "-1"})
     void shouldRejectInvalidBusinessId(String id) throws Exception {
 
         mockMvc.perform(authed(get(SUMMARY_URL).param("businessId", id).param("date", TEST_DATE.toString())))

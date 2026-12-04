@@ -58,9 +58,8 @@ public class RegisterTest extends AbstractTest {
 
     @Test
     void shouldRejectAlreadyRegisteredEmail() throws Exception {
-        // This email is registered by AbstractTest.
         CreateUserRequestDto request =
-                new CreateUserRequestDto("Another", "User", "anotheruser", "user@gmail.com", null, "Password123!");
+                new CreateUserRequestDto("Another", "User", "anotheruser", client.email(), null, "Password123!");
 
         mockMvc.perform(post(REGISTER_URL)
                         .contentType(MediaType.APPLICATION_JSON)

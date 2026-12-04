@@ -17,18 +17,25 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     private static final String URL = "/api/appointments";
     private static final String CREATE_GHOST_URL = URL + "/ghost";
 
-    private static final LocalDate APPOINTMENT_DATE = LocalDate.of(2030, 1, 15);
+    private static final LocalDate APPOINTMENT_DATE = TEST_DATE;
+    private static final LocalDate PAST_DATE = LocalDate.now().minusDays(3);
 
-    private static final String START_TIME = "16:00:00";
+    private static final String REGISTERED_CLIENT_TIME = "15:00:00";
+    private static final String DEFAULT_VALUES_TIME = "17:00:00";
+    private static final String GUEST_NORMAL_TIME = "18:00:00";
+    private static final String GUEST_ENDPOINT_TIME = "19:00:00";
+    private static final String PAST_TIME = "16:00:00";
+    private static final String INVALID_TEST_TIME = "21:00:00";
 
     @Test
     void shouldCreateAppointmentForRegisteredClient() throws Exception {
 
-        Map<String, Object> request = validNormalRequest();
+        Map<String, Object> request = validNormalRequest(APPOINTMENT_DATE, REGISTERED_CLIENT_TIME);
 
         mockMvc.perform(authed(post(URL)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request))))
+                .andDo(org.springframework.test.web.servlet.result.MockMvcResultHandlers.print())
                 .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").isNumber())
@@ -37,7 +44,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
                 .andExpect(jsonPath("$.employeeId").value(employeeId))
                 .andExpect(jsonPath("$.clientId").value(client.id()))
                 .andExpect(jsonPath("$.date").value(APPOINTMENT_DATE.toString()))
-                .andExpect(jsonPath("$.startTime").value(START_TIME))
+                .andExpect(jsonPath("$.startTime").value(REGISTERED_CLIENT_TIME))
                 .andExpect(jsonPath("$.endTime").exists())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.paymentMethod").value("PHYSICAL"))
@@ -47,7 +54,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldUseDefaultStatusAndPaymentMethod() throws Exception {
 
-        Map<String, Object> request = validNormalRequest();
+        Map<String, Object> request = validNormalRequest(APPOINTMENT_DATE, DEFAULT_VALUES_TIME);
 
         request.remove("status");
         request.remove("paymentMethod");
@@ -63,7 +70,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldCreateAppointmentForGuestClientUsingNormalEndpoint() throws Exception {
 
-        Map<String, Object> request = validNormalRequest();
+        Map<String, Object> request = validNormalRequest(APPOINTMENT_DATE, GUEST_NORMAL_TIME);
 
         request.remove("clientId");
         request.put("clientName", "Guest Client");
@@ -85,7 +92,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @ValueSource(strings = {"serviceId", "employeeId", "date", "startTime"})
     void shouldRejectNormalAppointmentWhenRequiredFieldIsMissing(String field) throws Exception {
 
-        Map<String, Object> request = validNormalRequest();
+        Map<String, Object> request = validNormalRequest(APPOINTMENT_DATE, INVALID_TEST_TIME);
         request.remove(field);
 
         mockMvc.perform(authed(post(URL)
@@ -97,7 +104,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldRejectNormalAppointmentWithoutClientInformation() throws Exception {
 
-        Map<String, Object> request = validNormalRequest();
+        Map<String, Object> request = validNormalRequest(APPOINTMENT_DATE, INVALID_TEST_TIME);
 
         request.remove("clientId");
         request.remove("clientName");
@@ -113,7 +120,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldRejectNormalAppointmentWithoutClientContactInformation() throws Exception {
 
-        Map<String, Object> request = validNormalRequest();
+        Map<String, Object> request = validNormalRequest(APPOINTMENT_DATE, INVALID_TEST_TIME);
 
         request.remove("clientId");
         request.put("clientName", "Guest Client");
@@ -127,7 +134,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldRejectNormalAppointmentForNonexistentService() throws Exception {
 
-        Map<String, Object> request = validNormalRequest();
+        Map<String, Object> request = validNormalRequest(APPOINTMENT_DATE, INVALID_TEST_TIME);
         request.put("serviceId", Integer.MAX_VALUE);
 
         mockMvc.perform(authed(post(URL)
@@ -139,7 +146,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldRejectNormalAppointmentForNonexistentEmployee() throws Exception {
 
-        Map<String, Object> request = validNormalRequest();
+        Map<String, Object> request = validNormalRequest(APPOINTMENT_DATE, INVALID_TEST_TIME);
         request.put("employeeId", Integer.MAX_VALUE);
 
         mockMvc.perform(authed(post(URL)
@@ -149,9 +156,19 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     }
 
     @Test
+    void shouldRejectNormalAppointmentForPastAppointmentEmployee() throws Exception {
+
+        Map<String, Object> request = validNormalRequest(PAST_DATE, PAST_TIME);
+        mockMvc.perform(authed(post(URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void shouldRejectNormalAppointmentForNonexistentClient() throws Exception {
 
-        Map<String, Object> request = validNormalRequest();
+        Map<String, Object> request = validNormalRequest(APPOINTMENT_DATE, INVALID_TEST_TIME);
         request.put("clientId", Integer.MAX_VALUE);
 
         mockMvc.perform(authed(post(URL)
@@ -163,7 +180,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldRejectNormalAppointmentWhenBusinessDoesNotMatchService() throws Exception {
 
-        Map<String, Object> request = validNormalRequest();
+        Map<String, Object> request = validNormalRequest(APPOINTMENT_DATE, INVALID_TEST_TIME);
         request.put("businessId", Integer.MAX_VALUE);
 
         mockMvc.perform(authed(post(URL)
@@ -175,7 +192,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldCreateGuestAppointment() throws Exception {
 
-        Map<String, Object> request = validGuestRequest();
+        Map<String, Object> request = validGuestRequest(GUEST_ENDPOINT_TIME);
 
         mockMvc.perform(authed(post(CREATE_GHOST_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -191,7 +208,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
                 .andExpect(jsonPath("$.clientPhone").value("+40123456789"))
                 .andExpect(jsonPath("$.clientEmail").value("guest@example.com"))
                 .andExpect(jsonPath("$.date").value(APPOINTMENT_DATE.toString()))
-                .andExpect(jsonPath("$.startTime").value(START_TIME))
+                .andExpect(jsonPath("$.startTime").value(GUEST_ENDPOINT_TIME))
                 .andExpect(jsonPath("$.paymentMethod").value("PHYSICAL"))
                 .andExpect(jsonPath("$.clientNote").value("Guest appointment test"));
     }
@@ -200,7 +217,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @ValueSource(strings = {"clientName", "clientPhone", "clientEmail", "date", "startTime", "paymentMethod"})
     void shouldRejectGuestAppointmentWhenRequiredFieldIsMissing(String field) throws Exception {
 
-        Map<String, Object> request = validGuestRequest();
+        Map<String, Object> request = validGuestRequest(INVALID_TEST_TIME);
         request.remove(field);
 
         mockMvc.perform(authed(post(CREATE_GHOST_URL)
@@ -212,7 +229,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldRejectGuestAppointmentWithBlankClientName() throws Exception {
 
-        Map<String, Object> request = validGuestRequest();
+        Map<String, Object> request = validGuestRequest(INVALID_TEST_TIME);
         request.put("clientName", " ");
 
         mockMvc.perform(authed(post(CREATE_GHOST_URL)
@@ -224,7 +241,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldRejectGuestAppointmentWithBlankClientPhone() throws Exception {
 
-        Map<String, Object> request = validGuestRequest();
+        Map<String, Object> request = validGuestRequest(INVALID_TEST_TIME);
         request.put("clientPhone", " ");
 
         mockMvc.perform(authed(post(CREATE_GHOST_URL)
@@ -237,7 +254,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @ValueSource(strings = {"invalid", "not-an-email", "guest@"})
     void shouldRejectGuestAppointmentWithInvalidEmail(String email) throws Exception {
 
-        Map<String, Object> request = validGuestRequest();
+        Map<String, Object> request = validGuestRequest(INVALID_TEST_TIME);
         request.put("clientEmail", email);
 
         mockMvc.perform(authed(post(CREATE_GHOST_URL)
@@ -249,7 +266,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldRejectGuestAppointmentWithClientNoteLongerThan1000Characters() throws Exception {
 
-        Map<String, Object> request = validGuestRequest();
+        Map<String, Object> request = validGuestRequest(INVALID_TEST_TIME);
         request.put("clientNote", "a".repeat(1001));
 
         mockMvc.perform(authed(post(CREATE_GHOST_URL)
@@ -261,7 +278,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldRejectGuestAppointmentForNonexistentService() throws Exception {
 
-        Map<String, Object> request = validGuestRequest();
+        Map<String, Object> request = validGuestRequest(INVALID_TEST_TIME);
         request.put("serviceId", Integer.MAX_VALUE);
 
         mockMvc.perform(authed(post(CREATE_GHOST_URL)
@@ -273,7 +290,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     @Test
     void shouldRejectGuestAppointmentForNonexistentEmployee() throws Exception {
 
-        Map<String, Object> request = validGuestRequest();
+        Map<String, Object> request = validGuestRequest(INVALID_TEST_TIME);
         request.put("employeeId", Integer.MAX_VALUE);
 
         mockMvc.perform(authed(post(CREATE_GHOST_URL)
@@ -282,7 +299,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
                 .andExpect(status().isNotFound());
     }
 
-    private Map<String, Object> validNormalRequest() {
+    private Map<String, Object> validNormalRequest(LocalDate date, String startTime) {
 
         Map<String, Object> request = new LinkedHashMap<>();
 
@@ -290,8 +307,8 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
         request.put("serviceId", serviceId);
         request.put("employeeId", employeeId);
         request.put("clientId", client.id());
-        request.put("date", APPOINTMENT_DATE.toString());
-        request.put("startTime", START_TIME);
+        request.put("date", date);
+        request.put("startTime", startTime);
         request.put("paymentMethod", PaymentMethod.PHYSICAL.name());
         request.put("status", "CONFIRMED");
         request.put("clientNote", "Integration test appointment");
@@ -299,7 +316,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
         return request;
     }
 
-    private Map<String, Object> validGuestRequest() {
+    private Map<String, Object> validGuestRequest(String startTime) {
 
         Map<String, Object> request = new LinkedHashMap<>();
 
@@ -310,7 +327,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
         request.put("clientPhone", "+40123456789");
         request.put("clientEmail", "guest@example.com");
         request.put("date", APPOINTMENT_DATE.toString());
-        request.put("startTime", START_TIME);
+        request.put("startTime", startTime);
         request.put("paymentMethod", PaymentMethod.PHYSICAL.name());
         request.put("clientNote", "Guest appointment test");
 

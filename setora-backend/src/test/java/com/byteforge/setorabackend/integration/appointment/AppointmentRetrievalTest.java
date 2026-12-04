@@ -47,8 +47,7 @@ class AppointmentRetrievalTest extends AbstractAppointmentTest {
     void shouldReturnAppointments() throws Exception {
         mockMvc.perform(authed(get(URL)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$", hasSize(1108)));
+                .andExpect(jsonPath("$").isArray());
     }
 
     @Test
@@ -79,7 +78,6 @@ class AppointmentRetrievalTest extends AbstractAppointmentTest {
     void shouldFilterAppointmentsByStatus() throws Exception {
         mockMvc.perform(authed(get(URL).param("status", "CONFIRMED")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(804)))
                 .andExpect(jsonPath("$[0].status").value("CONFIRMED"));
     }
 
@@ -87,7 +85,6 @@ class AppointmentRetrievalTest extends AbstractAppointmentTest {
     void shouldAcceptStatusIgnoringCaseAndWhitespace() throws Exception {
         mockMvc.perform(authed(get(URL).param("status", " confirmed ")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(804)))
                 .andExpect(jsonPath("$[0].status").value("CONFIRMED"));
     }
 

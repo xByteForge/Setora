@@ -65,7 +65,7 @@ class UserRetrievalTest extends AbstractTest {
         mockMvc.perform(authed(get(URL + "/" + admin.id())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(admin.id()))
-                .andExpect(jsonPath("$.email").value(ADMIN_EMAIL))
+                .andExpect(jsonPath("$.email").value(adminEmail))
                 .andExpect(jsonPath("$.role").value("ADMIN"));
     }
 

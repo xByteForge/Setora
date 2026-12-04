@@ -1,7 +1,9 @@
-package com.byteforge.setorabackend.common.storage;
+package com.byteforge.setorabackend.unit.common.storage;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.byteforge.setorabackend.common.storage.ImageProcessor;
+import com.byteforge.setorabackend.common.storage.ImageProfile;
 import com.byteforge.setorabackend.error.exceptions.InvalidFileException;
 import java.awt.AlphaComposite;
 import java.awt.Color;

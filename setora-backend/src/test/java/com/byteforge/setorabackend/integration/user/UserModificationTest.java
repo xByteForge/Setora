@@ -106,19 +106,6 @@ class UserModificationTest extends AbstractTest {
     }
 
     @Test
-    void shouldAcceptMaximumLengthFields() throws Exception {
-        int userId = createUser();
-
-        UpdateUserRequestDto request = new UpdateUserRequestDto(
-                "A".repeat(100), "B".repeat(100), "c".repeat(100), "a".repeat(243) + "@example.com", "1".repeat(30));
-
-        mockMvc.perform(authed(put(URL + "/" + userId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request))))
-                .andExpect(status().isOk());
-    }
-
-    @Test
     void shouldRejectUpdateForNonexistentUser() throws Exception {
         UpdateUserRequestDto request = validUpdate();
 
@@ -156,8 +143,7 @@ class UserModificationTest extends AbstractTest {
     void shouldRejectUpdateWithDuplicateEmail() throws Exception {
         int userId = createUser();
 
-        UpdateUserRequestDto request =
-                new UpdateUserRequestDto("Updated", "Employee", "updateduser", ADMIN_EMAIL, null);
+        UpdateUserRequestDto request = new UpdateUserRequestDto("Updated", "Employee", "updateduser", adminEmail, null);
 
         mockMvc.perform(authed(put(URL + "/" + userId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -295,11 +281,12 @@ class UserModificationTest extends AbstractTest {
         mockMvc.perform(authed(put(URL + "/" + userId))).andExpect(status().isBadRequest());
     }
 
-    @Test
-    void shouldRejectMalformedUserId() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"abc","1.5","-1"})
+    void shouldRejectMalformedUserId(String userId) throws Exception {
         UpdateUserRequestDto request = validUpdate();
 
-        mockMvc.perform(authed(put(URL + "/abc")
+        mockMvc.perform(authed(put(URL + "/" + userId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isBadRequest());

@@ -21,7 +21,7 @@ class CurrentUserTest extends AbstractTest {
         mockMvc.perform(get(ME_URL).header("Authorization", "Bearer " + client.token()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(client.id()))
-                .andExpect(jsonPath("$.email").value("user@gmail.com"));
+                .andExpect(jsonPath("$.email").value(client.email()));
     }
 
     @Test
@@ -29,7 +29,7 @@ class CurrentUserTest extends AbstractTest {
         mockMvc.perform(get(ME_URL).header("Authorization", "Bearer " + admin.token()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(admin.id()))
-                .andExpect(jsonPath("$.email").value("admin@example.com"));
+                .andExpect(jsonPath("$.email").value(admin.email()));
     }
 
     @Test
@@ -105,8 +105,8 @@ class CurrentUserTest extends AbstractTest {
         AuthenticatedUser testUser =
                 registerAndLogin("update-duplicate-email@gmail.com", "1234QWErty!", UserRole.CLIENT);
 
-        UpdateUserRequestDto request = new UpdateUserRequestDto(
-                "UpdatedFirstName", "UpdatedLastName", "updatedUsername", "admin@example.com", null);
+        UpdateUserRequestDto request =
+                new UpdateUserRequestDto("UpdatedFirstName", "UpdatedLastName", "updatedUsername", admin.email(), null);
 
         mockMvc.perform(put(ME_URL)
                         .header("Authorization", "Bearer " + testUser.token())

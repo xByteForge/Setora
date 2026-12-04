@@ -8,9 +8,14 @@ import com.byteforge.setorabackend.appointment.AppointmentStatus;
 import com.byteforge.setorabackend.appointment.PaymentMethod;
 import com.byteforge.setorabackend.auth.dtos.LoginRequestDto;
 import com.byteforge.setorabackend.business.model.Business;
+import com.byteforge.setorabackend.business.model.Category;
+import com.byteforge.setorabackend.business.model.Location;
 import com.byteforge.setorabackend.common.DateTimeInterval;
+import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.Employee;
+import com.byteforge.setorabackend.employees.model.WorkSchedule;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.ServiceType;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserRepository;
 import com.byteforge.setorabackend.user.UserRole;
@@ -18,10 +23,7 @@ import com.byteforge.setorabackend.user.dtos.CreateUserRequestDto;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
+import java.time.*;
 import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
@@ -63,11 +65,11 @@ public abstract class AbstractTest {
         registry.add("spring.datasource.password", postgres::getPassword);
     }
 
-    protected static final String ADMIN_EMAIL = "admin@example.com";
+    protected String clientEmail;
+    protected String adminEmail;
+
     protected static final String DEFAULT_PASSWORD = "!Password123";
-
-    protected static final LocalDate TEST_DATE = LocalDate.of(2026, 12, 2);
-
+    protected static final LocalDate TEST_DATE = LocalDate.now().plusDays(3);
     protected static final ZoneId BUSINESS_TIMEZONE = ZoneId.of("Europe/Bucharest");
 
     @Autowired
@@ -94,16 +96,19 @@ public abstract class AbstractTest {
 
     @BeforeAll
     void setUp() throws Exception {
+        String uniqueId = UUID.randomUUID().toString();
 
-        client = registerAndLogin("user@gmail.com", "1234QWErty!", UserRole.CLIENT);
+        clientEmail = "client-" + uniqueId + "@example.com";
+        adminEmail = "admin-" + uniqueId + "@example.com";
 
-        admin = registerAndLogin(ADMIN_EMAIL, DEFAULT_PASSWORD, UserRole.ADMIN);
+        client = registerAndLogin(clientEmail, DEFAULT_PASSWORD, UserRole.CLIENT);
+
+        admin = registerAndLogin(adminEmail, DEFAULT_PASSWORD, UserRole.ADMIN);
 
         setUpBusinessFixtures();
     }
 
     protected void setUpBusinessFixtures() {
-
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
 
         Objects.requireNonNull(
@@ -112,20 +117,60 @@ public abstract class AbstractTest {
 
                     String uniqueId = UUID.randomUUID().toString();
 
+                    // CATEGORY
+                    Category category = entityManager
+                            .createQuery("SELECT c FROM Category c WHERE c.name = :name", Category.class)
+                            .setParameter("name", "Hair Salon")
+                            .getResultStream()
+                            .findFirst()
+                            .orElseGet(() -> {
+                                Category newCategory = new Category();
+                                newCategory.setName("Hair Salon");
+                                entityManager.persist(newCategory);
+                                return newCategory;
+                            });
+
+                    // SERVICE TYPE
+                    ServiceType serviceType = entityManager
+                            .createQuery(
+                                    "SELECT s FROM ServiceType s WHERE s.name = :name AND s.category = :category",
+                                    ServiceType.class)
+                            .setParameter("name", "Women's Haircut")
+                            .setParameter("category", category)
+                            .getResultStream()
+                            .findFirst()
+                            .orElseGet(() -> {
+                                ServiceType newServiceType = new ServiceType();
+                                newServiceType.setName("Women's Haircut");
+                                newServiceType.setCategory(category);
+                                entityManager.persist(newServiceType);
+                                return newServiceType;
+                            });
+
+                    // BUSINESS
                     Business business = new Business();
+
                     business.setOwner(owner);
+                    business.setCategory(category);
                     business.setName("Test Business");
                     business.setSlug("test-business-" + uniqueId);
                     business.setEmail("business-" + uniqueId + "@example.com");
+                    business.setDescription("Business used for integration testing");
+                    business.setPhone("0721234567");
                     business.setTimezone(BUSINESS_TIMEZONE);
+
+                    business.setLocation(new Location("Timisoara", "Piata Unirii 10", 45.7489, 21.2087));
 
                     entityManager.persist(business);
                     entityManager.flush();
 
                     businessId = business.getId();
 
+                    // SERVICE
                     ServiceItem service = new ServiceItem();
+
                     service.setBusiness(business);
+                    service.setServiceType(serviceType);
                     service.setName("Test Service");
                     service.setDescription("Service used for integration tests");
                     service.setPrice(new BigDecimal("25.00"));
@@ -138,16 +183,33 @@ public abstract class AbstractTest {
 
                     serviceId = service.getId();
 
+                    // EMPLOYEE
                     Employee employee = new Employee();
+
                     employee.setBusiness(business);
                     employee.setUser(owner);
                     employee.setActive(true);
                     employee.setEmploymentRole("TEST EMPLOYEE");
+                    employee.getServiceItems().add(service);
 
                     entityManager.persist(employee);
                     entityManager.flush();
 
                     employeeId = employee.getId();
+
+                    // WORK SCHEDULES
+                    for (DayOfWeek day : DayOfWeek.values()) {
+
+                        WorkSchedule workSchedule = new WorkSchedule();
+
+                        workSchedule.setEmployee(employee);
+                        workSchedule.setDayOfWeek(day);
+                        workSchedule.setInterval(new TimeInterval(LocalTime.of(8, 0), LocalTime.of(20, 0)));
+
+                        entityManager.persist(workSchedule);
+                    }
+
+                    entityManager.flush();
 
                     return business.getId();
                 }),
@@ -155,7 +217,6 @@ public abstract class AbstractTest {
     }
 
     protected void createAppointment(AppointmentStatus status, LocalDate date, LocalTime time) {
-
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
 
         transaction.executeWithoutResult(transactionStatus -> {
@@ -193,7 +254,7 @@ public abstract class AbstractTest {
             business.setName("Empty Test Business");
             business.setSlug("empty-test-" + uniqueId);
             business.setEmail("empty-test-" + uniqueId + "@example.com");
-            business.setTimezone(ZoneId.of("Europe/Bucharest"));
+            business.setTimezone(BUSINESS_TIMEZONE);
 
             entityManager.persist(business);
             entityManager.flush();
@@ -202,7 +263,7 @@ public abstract class AbstractTest {
         }));
     }
 
-    protected record AuthenticatedUser(int id, String token, String refreshToken) {}
+    protected record AuthenticatedUser(int id, String token, String refreshToken, String email) {}
 
     protected AuthenticatedUser registerAndLogin(String email, String password, UserRole role) throws Exception {
 
@@ -211,13 +272,16 @@ public abstract class AbstractTest {
 
         AuthenticatedUser authenticated = login(email, password);
 
-        return new AuthenticatedUser(id, authenticated.token(), authenticated.refreshToken());
+        return new AuthenticatedUser(id, authenticated.token(), authenticated.refreshToken(), email);
     }
 
     private int register(String email, String password) throws Exception {
 
+        String uniqueUsername = "testuser-" + UUID.randomUUID();
+        String uniquePhone = "0" + UUID.randomUUID().toString().replace("-", "").substring(0, 9);
+
         CreateUserRequestDto request =
-                new CreateUserRequestDto("Test", "User", "testuser", email, "0123456789", password);
+                new CreateUserRequestDto("Test", "User", uniqueUsername, email, uniquePhone, password);
 
         String response = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -254,7 +318,7 @@ public abstract class AbstractTest {
         var json = objectMapper.readTree(response);
 
         return new AuthenticatedUser(
-                0, json.get("accessToken").asString(), json.get("refreshToken").asString());
+                0, json.get("accessToken").asString(), json.get("refreshToken").asString(), email);
     }
 
     protected MockHttpServletRequestBuilder authed(MockHttpServletRequestBuilder request) {
