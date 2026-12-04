@@ -9,6 +9,9 @@ import com.byteforge.setorabackend.employees.model.AvailabilityDtos.*;
 import com.byteforge.setorabackend.employees.repository.*;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
+import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
+import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
@@ -29,6 +32,7 @@ public class EmployeeService {
     private final WorkScheduleRepository workScheduleRepository;
     private final UnavailableSlotRepository unavailableSlotRepository;
     private final AppointmentRepository appointmentRepository;
+    private final ServiceItemMapper serviceItemMapper;
 
     @Transactional(readOnly = true)
     public WorkingHours getWorkingHours(int employeeId) {
@@ -83,7 +87,8 @@ public class EmployeeService {
         }
         TimeInterval interval = toInterval(request.start(), request.end());
 
-        Employee employee = findEmployee(employeeId);
+        // same lock as appointment creation, so a booking cannot slip in while the slot is added
+        Employee employee = findByIdForUpdate(employeeId);
         ZoneId zone = zoneOf(employee);
         LocalDate today = LocalDate.now(zone);
         if (oneOff && request.date().isBefore(today)) {
@@ -232,6 +237,13 @@ public class EmployeeService {
         return employeeRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Employee not found"));
     }
 
+    /** Must be called inside a transaction; the row lock is held until it ends. */
+    public Employee findByIdForUpdate(int id) {
+        return employeeRepository
+                .findByIdForUpdate(id)
+                .orElseThrow(() -> new EntityNotFoundException("Employee not found"));
+    }
+
     public List<Employee> findAllEmployeesByServiceId(int serviceId) {
         return employeeRepository.findAllByActiveTrueAndServiceItems_Id(serviceId);
     }
@@ -248,6 +260,16 @@ public class EmployeeService {
     public List<EmployeeResponseDto> getEmployeesByBusinessId(int businessId) {
         return employeeRepository.findByBusinessId(businessId).stream()
                 .map(EmployeeResponseDto::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ServiceResponseDto> getServicesByEmployeeId(int employeeId) {
+        Employee employee = findEmployee(employeeId);
+        return employee.getServiceItems().stream()
+                .filter(ServiceItem::isActive)
+                .sorted(Comparator.comparing(ServiceItem::getName))
+                .map(serviceItemMapper::toResponseDto)
                 .toList();
     }
 }

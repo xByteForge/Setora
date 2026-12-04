@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class EmployeeControllerTest {
 
     @Mock
-    private EmployeeService availabilityService;
+    private EmployeeService employeeService;
 
     @InjectMocks
     private EmployeeController employeeController;
@@ -42,7 +42,7 @@ class EmployeeControllerTest {
         EmployeeResponseDto dto = new EmployeeResponseDto(
                 10, businessId, 100, "Alex Smith", "alex@example.com", "+40711223344", "Stylist", true, List.of(1, 2));
 
-        when(availabilityService.getEmployeesByBusinessId(businessId)).thenReturn(List.of(dto));
+        when(employeeService.getEmployeesByBusinessId(businessId)).thenReturn(List.of(dto));
 
         mockMvc.perform(get("/api/employees")
                         .param("businessId", String.valueOf(businessId))
@@ -60,13 +60,13 @@ class EmployeeControllerTest {
                 .andExpect(jsonPath("$[0].active").value(true))
                 .andExpect(jsonPath("$[0].serviceIds.length()").value(2));
 
-        verify(availabilityService).getEmployeesByBusinessId(businessId);
+        verify(employeeService).getEmployeesByBusinessId(businessId);
     }
 
     @Test
     void returnsEmptyListWhenNoEmployees() throws Exception {
         int businessId = 99;
-        when(availabilityService.getEmployeesByBusinessId(businessId)).thenReturn(Collections.emptyList());
+        when(employeeService.getEmployeesByBusinessId(businessId)).thenReturn(Collections.emptyList());
 
         mockMvc.perform(get("/api/employees")
                         .param("businessId", String.valueOf(businessId))
@@ -75,7 +75,7 @@ class EmployeeControllerTest {
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$").isEmpty());
 
-        verify(availabilityService).getEmployeesByBusinessId(businessId);
+        verify(employeeService).getEmployeesByBusinessId(businessId);
     }
 
     @Test

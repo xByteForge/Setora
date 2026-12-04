@@ -5,7 +5,8 @@ import { Appointment } from '../models/appointment.model';
 import { Employee } from '../models/employee.model';
 import { CreateAppointmentPayload } from '../ui-models/create-appointment-payload.model';
 import { AppointmentSummary } from '../ui-models/appointment-summary.model';
-import { addMinutes, businessLocalToInstant } from '../utils/date.util';
+import { addMinutes, businessLocalToInstant, todayIn } from '../utils/date.util';
+import { API_BASE_URL } from '../api/api.config';
 import { CatalogService } from './catalog.service';
 import { PaymentMethod } from '../models/enums/payment-method.model';
 import { AppointmentStatus } from '../models/enums/appointment-status.model';
@@ -70,7 +71,7 @@ export interface BackendSummaryDto {
 export class CalendarService {
   private readonly http = inject(HttpClient);
   private readonly catalog = inject(CatalogService);
-  private readonly apiUrl = '/api/appointments';
+  private readonly apiUrl = `${inject(API_BASE_URL)}/appointments`;
 
   private readonly appointmentsSignal = signal<Appointment[]>([]);
   private readonly employeesSignal = signal<Employee[]>(INITIAL_EMPLOYEES);
@@ -261,7 +262,7 @@ export class CalendarService {
     return this.http.patch<BackendAppointmentDto>(`${this.apiUrl}/${id}/cancel`, {}).pipe(
       map((cancelled) => {
         const current = this.appointmentsSignal().find((a) => a.id === id);
-        const dateStr = cancelled.date || '2026-11-23';
+        const dateStr = cancelled.date || todayIn(tz);
         const sTime =
           cancelled.startTime?.length >= 5 ? cancelled.startTime.substring(0, 5) : '00:00';
         const eTime = cancelled.endTime?.length >= 5 ? cancelled.endTime.substring(0, 5) : '00:00';

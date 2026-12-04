@@ -1,5 +1,7 @@
 package com.byteforge.setorabackend.user;
 
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -394,4 +396,28 @@ class UserServiceTest {
     }
 
     // endregion
+
+    // findById
+    @Test
+    void findById_whenUserExists_returnsUser() {
+        User user = new User();
+        user.setId(10);
+        when(userRepository.findById(10)).thenReturn(Optional.of(user));
+
+        User result = userService.findById(10);
+
+        assertThat(result).isSameAs(user);
+        verify(userRepository).findById(10);
+    }
+
+    @Test
+    void findById_whenUserDoesNotExist_throwsEntityNotFoundException() {
+        when(userRepository.findById(99)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.findById(99))
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessage("User not found.");
+
+        verify(userRepository).findById(99);
+    }
 }

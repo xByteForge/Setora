@@ -1,0 +1,278 @@
+<section class="manage-section" *transloco="let t">
+  <div class="sub-breadcrumb">
+    <span>{{ businessName() }}</span>
+    <svg lucideChevronRight [size]="14" aria-hidden="true"></svg>
+    <span>{{ t('EDIT_BUSINESS.EMPLOYEES.TITLE') }}</span>
+  </div>
+
+  <div class="section-header">
+    <h2>{{ t('EDIT_BUSINESS.EMPLOYEES.TITLE') }}</h2>
+    <button type="button" class="btn-add" (click)="openAddModal()">
+      <svg lucidePlus [size]="16" aria-hidden="true"></svg>
+      <span>{{ t('EDIT_BUSINESS.EMPLOYEES.ADD_BUTTON') }}</span>
+    </button>
+  </div>
+
+  @if (pagedEmployees().length) {
+    <div class="list-card">
+      <div class="list-header" aria-hidden="true">
+        <span>{{ t('EDIT_BUSINESS.EMPLOYEES.COL_EMPLOYEE') }}</span>
+        <span>{{ t('EDIT_BUSINESS.EMPLOYEES.COL_SERVICES') }}</span>
+        <span>{{ t('EDIT_BUSINESS.EMPLOYEES.COL_STATUS') }}</span>
+        <span></span>
+      </div>
+
+      <div class="list-body">
+        @for (employee of pagedEmployees(); track employee.id) {
+          <div class="list-row" [class.menu-open]="openMenuId() === employee.id">
+            <div class="cell-employee">
+              <div class="employee-name">{{ employee.name }}</div>
+              <div class="employee-role">{{ employee.role }}</div>
+            </div>
+
+            <div class="cell-services">
+              @if (employeeServiceNames(employee).length) {
+                @for (serviceName of employeeServiceNames(employee); track serviceName) {
+                  <span class="service-pill">{{ serviceName }}</span>
+                }
+              } @else {
+                <span class="no-services">{{ t('EDIT_BUSINESS.EMPLOYEES.NO_SERVICES') }}</span>
+              }
+            </div>
+
+            <div class="cell-status-actions">
+              <span class="status-badge" [class.is-inactive]="!employee.active">
+                {{
+                  employee.active
+                    ? t('EDIT_BUSINESS.EMPLOYEES.STATUS_ACTIVE')
+                    : t('EDIT_BUSINESS.EMPLOYEES.STATUS_INACTIVE')
+                }}
+              </span>
+
+              <div class="action-cell">
+                <button
+                  type="button"
+                  class="dots-btn"
+                  [class.active]="openMenuId() === employee.id"
+                  aria-haspopup="menu"
+                  [attr.aria-expanded]="openMenuId() === employee.id"
+                  [attr.aria-label]="
+                    t('EDIT_BUSINESS.EMPLOYEES.ACTIONS_ARIA', { name: employee.name })
+                  "
+                  (click)="toggleMenu(employee.id, $event)"
+                >
+                  <svg lucideEllipsisVertical [size]="18" aria-hidden="true"></svg>
+                </button>
+
+                @if (openMenuId() === employee.id) {
+                  <div class="action-menu" role="menu" (click)="$event.stopPropagation()">
+                    <button
+                      type="button"
+                      class="action-menu__item"
+                      role="menuitem"
+                      (click)="openEditModal(employee)"
+                    >
+                      <svg lucidePencil [size]="16" aria-hidden="true"></svg>
+                      <span>{{ t('EDIT_BUSINESS.EMPLOYEES.ACTION_EDIT') }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="action-menu__item action-menu__item--danger"
+                      role="menuitem"
+                      (click)="openRemoveModal(employee)"
+                    >
+                      <svg lucideUserMinus [size]="16" aria-hidden="true"></svg>
+                      <span>{{ t('EDIT_BUSINESS.EMPLOYEES.ACTION_REMOVE') }}</span>
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <app-pagination
+      [page]="safePage()"
+      [pageSize]="pageSize()"
+      [total]="total()"
+      [pageSizes]="[3, 6, 12]"
+      rangeKey="EDIT_BUSINESS.EMPLOYEES.RANGE"
+      (pageChange)="setPage($event)"
+      (pageSizeChange)="setPageSize($event)"
+    />
+  } @else {
+    <div class="empty-state">
+      <p>{{ t('EDIT_BUSINESS.EMPLOYEES.EMPTY') }}</p>
+    </div>
+  }
+
+  <!-- ==================== Edit / Add Employee Modal ==================== -->
+  @if (formModalOpen()) {
+    <div class="modal-backdrop" (click)="closeFormModal()">
+      <div
+        class="modal-card modal-card--form"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="employee-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <h3 id="employee-modal-title" class="modal-title">
+          {{
+            editingEmployee()
+              ? t('EDIT_BUSINESS.EMPLOYEES.MODAL_EDIT_TITLE')
+              : t('EDIT_BUSINESS.EMPLOYEES.MODAL_ADD_TITLE')
+          }}
+        </h3>
+
+        <form [formGroup]="form" (ngSubmit)="saveEmployee()" novalidate>
+          <div class="form-field">
+            <label for="employee-name">{{ t('EDIT_BUSINESS.EMPLOYEES.FIELD_NAME') }}</label>
+            <input
+              id="employee-name"
+              type="text"
+              formControlName="name"
+              [placeholder]="t('EDIT_BUSINESS.EMPLOYEES.FIELD_NAME_PLACEHOLDER')"
+              [attr.aria-invalid]="showError('name')"
+            />
+            @if (showError('name')) {
+              <p class="field-error" role="alert">
+                {{ t('EDIT_BUSINESS.EMPLOYEES.ERROR_NAME') }}
+              </p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="employee-role">{{ t('EDIT_BUSINESS.EMPLOYEES.FIELD_ROLE') }}</label>
+            <input
+              id="employee-role"
+              type="text"
+              formControlName="role"
+              [placeholder]="t('EDIT_BUSINESS.EMPLOYEES.FIELD_ROLE_PLACEHOLDER')"
+              [attr.aria-invalid]="showError('role')"
+            />
+            @if (showError('role')) {
+              <p class="field-error" role="alert">
+                {{ t('EDIT_BUSINESS.EMPLOYEES.ERROR_ROLE') }}
+              </p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="employee-phone">{{ t('EDIT_BUSINESS.EMPLOYEES.FIELD_PHONE') }}</label>
+            <input
+              id="employee-phone"
+              type="tel"
+              formControlName="phone"
+              [placeholder]="t('EDIT_BUSINESS.EMPLOYEES.FIELD_PHONE_PLACEHOLDER')"
+              [attr.aria-invalid]="showError('phone')"
+            />
+            @if (showError('phone')) {
+              <p class="field-error" role="alert">
+                {{ t('EDIT_BUSINESS.EMPLOYEES.ERROR_PHONE') }}
+              </p>
+            }
+          </div>
+
+          <div class="form-field">
+            <span class="field-label">{{ t('EDIT_BUSINESS.EMPLOYEES.FIELD_SERVICES') }}</span>
+            <div class="services-grid">
+              @for (s of services(); track s.id) {
+                <div
+                  class="service-option"
+                  [class.is-selected]="isServiceSelected(s.id)"
+                  (click)="toggleService(s.id)"
+                >
+                  <label class="service-option__check" (click)="$event.stopPropagation()">
+                    <input
+                      type="checkbox"
+                      class="visually-hidden"
+                      [checked]="isServiceSelected(s.id)"
+                      (change)="toggleService(s.id)"
+                    />
+                    <span class="checkbox-box" [class.checked]="isServiceSelected(s.id)">
+                      @if (isServiceSelected(s.id)) {
+                        <svg lucideCheck [size]="13" aria-hidden="true"></svg>
+                      }
+                    </span>
+                    <span class="service-option__name">{{ s.name }}</span>
+                  </label>
+
+                  <div class="service-option__price" (click)="$event.stopPropagation()">
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      class="price-input"
+                      [value]="servicePrice(s.id, s.price)"
+                      [attr.aria-label]="s.name + ' ' + t('EDIT_BUSINESS.SERVICES.FIELD_PRICE')"
+                      (input)="onPriceChange(s.id, $event)"
+                    />
+                    <span class="price-unit">{{ t('EDIT_BUSINESS.SERVICES.CURRENCY') }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="active-toggle" [class.is-selected]="isActiveDraft()">
+              <input
+                type="checkbox"
+                class="visually-hidden"
+                [checked]="isActiveDraft()"
+                (change)="toggleActive()"
+              />
+              <span class="checkbox-box" [class.checked]="isActiveDraft()">
+                @if (isActiveDraft()) {
+                  <svg lucideCheck [size]="13" aria-hidden="true"></svg>
+                }
+              </span>
+              <span>{{ t('EDIT_BUSINESS.EMPLOYEES.FIELD_ACTIVE') }}</span>
+            </label>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-outline" (click)="closeFormModal()">
+              {{ t('EDIT_BUSINESS.EMPLOYEES.CANCEL') }}
+            </button>
+            <button type="submit" class="btn-mint">
+              {{ t('EDIT_BUSINESS.EMPLOYEES.SAVE') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- ==================== Remove Employee Confirmation Modal ==================== -->
+  @if (removeTarget(); as target) {
+    <div class="modal-backdrop" (click)="closeRemoveModal()">
+      <div
+        class="modal-card modal-card--confirm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="remove-employee-title"
+        aria-describedby="remove-employee-message"
+        (click)="$event.stopPropagation()"
+      >
+        <h3 id="remove-employee-title" class="modal-title">
+          {{ t('EDIT_BUSINESS.EMPLOYEES.REMOVE_TITLE') }}
+        </h3>
+        <p id="remove-employee-message" class="modal-message">
+          {{ t('EDIT_BUSINESS.EMPLOYEES.REMOVE_MESSAGE', { name: target.name }) }}
+        </p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-outline" (click)="closeRemoveModal()">
+            {{ t('EDIT_BUSINESS.EMPLOYEES.CANCEL') }}
+          </button>
+          <button type="button" class="btn-danger" (click)="confirmRemove()">
+            {{ t('EDIT_BUSINESS.EMPLOYEES.REMOVE_CONFIRM') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</section>

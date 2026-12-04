@@ -172,4 +172,9 @@ public class UserService {
         User user = userRepository.findById(userId).orElseThrow();
         return user.getAvatarPath();
     }
+
+    @Transactional(readOnly = true)
+    public User findById(Integer userId) {
+        return userRepository.findById(userId).orElseThrow(() -> new EntityNotFoundException("User not found."));
+    }
 }

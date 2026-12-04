@@ -14,6 +14,7 @@ export class PaginationComponent {
   readonly pageSize = input.required<number>();
   readonly total = input.required<number>();
   readonly pageSizes = input<number[]>([6, 12, 24]);
+  readonly rangeKey = input<string>('DISCOVER.RANGE');
 
   readonly pageChange = output<number>();
   readonly pageSizeChange = output<number>();

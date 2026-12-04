@@ -3,8 +3,11 @@ package com.byteforge.setorabackend.appointment;
 import com.byteforge.setorabackend.appointment.dtos.*;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.service.BusinessService;
+import com.byteforge.setorabackend.common.BusinessConsistency;
 import com.byteforge.setorabackend.common.DateTimeInterval;
+import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.Employee;
+import com.byteforge.setorabackend.employees.model.WorkSchedule;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
@@ -22,6 +25,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
@@ -151,16 +155,14 @@ public class AppointmentService {
         }
 
         ServiceItem service = serviceItemService.findById(request.serviceId());
-        Employee employee = employeeService.findById(request.employeeId());
+        Employee employee = employeeService.findByIdForUpdate(request.employeeId());
 
         Business business = service.getBusiness();
 
-        if (employee.getBusiness().getId() != business.getId()) {
-            throw new InvalidInputException("Employee does not belong to the business offering this service");
-        }
+        BusinessConsistency.requireEmployeeWorksForService(employee, service);
 
-        if (request.businessId() != null && request.businessId() != business.getId()) {
-            throw new InvalidInputException("Service does not belong to the specified business");
+        if (request.businessId() != null) {
+            BusinessConsistency.requireServiceInBusiness(service, request.businessId());
         }
 
         User client = null;
@@ -223,6 +225,10 @@ public class AppointmentService {
         appointment.setStatus(status);
         appointment.setClientNote(request.clientNote());
 
+        if (existsOverlappingAppointments(appointment)) {
+            throw new InvalidStateException("The selected time slot is not available");
+        }
+
         try {
             Appointment saved = appointmentRepository.save(appointment);
             return AppointmentMapper.toResponseDto(saved);
@@ -234,12 +240,13 @@ public class AppointmentService {
     @Transactional
     public AppointmentResponseDto createGuestAppointment(@Valid CreateAppointmentGhostClientRequestDto request) {
         ServiceItem service = serviceItemService.findById(request.serviceId());
-        Employee employee = employeeService.findById(request.employeeId());
+        Employee employee = employeeService.findByIdForUpdate(request.employeeId());
 
         Business business = service.getBusiness();
 
-        // Validate business, employee and service compatibility.
-        // TODO: Check time slots to prevent double bookings.
+        BusinessConsistency.requireEmployeeWorksForService(employee, service);
+        BusinessConsistency.requireServiceInBusiness(service, request.businessId());
+
         Appointment appointment = AppointmentMapper.toEntity(request, employee, service, null, business.getTimezone());
 
         appointment.setClientName(request.clientName());
@@ -247,6 +254,10 @@ public class AppointmentService {
         appointment.setClientPhone(request.clientPhone());
 
         appointment.setClientNote(request.clientNote());
+
+        if (existsOverlappingAppointments(appointment)) {
+            throw new InvalidStateException("The selected time slot is not available");
+        }
 
         return AppointmentMapper.toResponseDto(appointmentRepository.save(appointment));
     }
@@ -321,5 +332,57 @@ public class AppointmentService {
         Instant end = date.plusDays(1).atStartOfDay(zone).toInstant();
 
         return appointmentRepository.findByEmployee_IdOnDate(employeeId, start, end);
+    }
+
+    /**
+     * Returns true if the appointment cannot be placed: it is outside the employee's working hours
+     * for that day, it overlaps an unavailable slot, or it overlaps another non-cancelled appointment
+     * of the employee.
+     */
+    private boolean existsOverlappingAppointments(Appointment appointment) {
+        Employee employee = appointment.getEmployee();
+        ZoneId zone = employee.getBusiness().getTimezone() != null
+                ? employee.getBusiness().getTimezone()
+                : ZoneId.of("Europe/Bucharest");
+
+        // checks working hours
+        ZonedDateTime start = appointment.getInterval().getStart().atZone(zone);
+        ZonedDateTime end = appointment.getInterval().getEnd().atZone(zone);
+        LocalDate date = start.toLocalDate();
+
+        // a working day never passes midnight
+        if (!end.toLocalDate().equals(date)) {
+            return true;
+        }
+
+        Optional<WorkSchedule> workSchedule =
+                employeeService.findWorkScheduleByEmployeeId(employee.getId(), date.getDayOfWeek());
+        if (workSchedule.isEmpty()) {
+            return true;
+        }
+
+        TimeInterval workingHours = workSchedule.get().getInterval();
+        LocalTime startTime = start.toLocalTime();
+        LocalTime endTime = end.toLocalTime();
+
+        if (startTime.isBefore(workingHours.getStart()) || endTime.isAfter(workingHours.getEnd())) {
+            return true;
+        }
+        // checks unavailable slots
+        TimeInterval requested = new TimeInterval(startTime, endTime);
+        boolean overlapsUnavailable =
+                employeeService.getUnavailableSlots(employee.getId(), date, null, null).slots().stream()
+                        .anyMatch(slot -> new TimeInterval(slot.start(), slot.end()).overlaps(requested));
+        if (overlapsUnavailable) {
+            return true;
+        }
+
+        Instant dayStart = date.atStartOfDay(zone).toInstant();
+        Instant dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant();
+
+        // checks other existing appointments
+        return appointmentRepository.findByEmployee_IdOnDate(employee.getId(), dayStart, dayEnd).stream()
+                .filter(other -> other.getStatus() != AppointmentStatus.CANCELLED)
+                .anyMatch(other -> other.getInterval().overlaps(appointment.getInterval()));
     }
 }

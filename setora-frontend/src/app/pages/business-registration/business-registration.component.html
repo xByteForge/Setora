@@ -3,8 +3,10 @@
     <div class="content">
       <!-- ============================ Page header ============================ -->
       <div class="page-head">
-        <h1>{{ t('BUSINESS_REGISTRATION.TITLE') }}</h1>
-        <p class="subtitle">{{ t('BUSINESS_REGISTRATION.SUBTITLE') }}</p>
+        <h1>{{ t(isEditMode() ? 'EDIT_BUSINESS.TITLE' : 'BUSINESS_REGISTRATION.TITLE') }}</h1>
+        <p class="subtitle">
+          {{ t(isEditMode() ? 'EDIT_BUSINESS.SUBTITLE' : 'BUSINESS_REGISTRATION.SUBTITLE') }}
+        </p>
         <p class="required-hint">
           {{ t('BUSINESS_REGISTRATION.REQUIRED_HINT') }}
           <span class="required-mark" aria-hidden="true">*</span>
@@ -169,10 +171,13 @@
               ></textarea>
             </div>
 
-            <fieldset class="field">
-              <legend>{{ t('BUSINESS_REGISTRATION.FIELDS.CATEGORIES') }}</legend>
+            <fieldset class="field" [attr.aria-invalid]="categoryMissing()">
+              <legend>
+                {{ t('BUSINESS_REGISTRATION.FIELDS.CATEGORIES') }}
+                <span class="required-mark" aria-hidden="true">*</span>
+              </legend>
               <div class="chips-container">
-                @for (cat of categories; track cat.id) {
+                @for (cat of categories(); track cat.id) {
                   <button
                     type="button"
                     class="chip"
@@ -180,10 +185,16 @@
                     [attr.aria-pressed]="selectedCategory()?.id === cat.id"
                     (click)="toggleCategory(cat)"
                   >
-                    {{ t('BUSINESS_REGISTRATION.CATEGORY_OPTIONS.' + cat.name) }}
+                    {{ cat.name }}
                   </button>
                 }
               </div>
+              @if (categoryMissing()) {
+                <p class="msg error" role="alert">
+                  <span class="ico ico-error" aria-hidden="true"></span
+                  >{{ t('BUSINESS_REGISTRATION.SUBMIT.ERROR_FIELDS') }}
+                </p>
+              }
             </fieldset>
 
             <div class="field">
@@ -411,8 +422,8 @@
                       (change)="onPhoneCodeChange()"
                       [attr.aria-label]="t('BUSINESS_REGISTRATION.FIELDS.PHONE_CODE')"
                     >
-                      @for (d of dialCodes; track d.code) {
-                        <option [value]="d.dial">{{ d.code }} {{ d.dial }}</option>
+                      @for (opt of dialCodes(); track opt.iso2) {
+                        <option [value]="opt.iso2">{{ opt.label }}</option>
                       }
                     </select>
                     <span class="ico ico-chevron" aria-hidden="true"></span>
@@ -453,10 +464,8 @@
                 >
                 <div class="select-wrap">
                   <select id="country" formControlName="country" required>
-                    @for (c of countries; track c.id) {
-                      <option [value]="c.id">
-                        {{ t('BUSINESS_REGISTRATION.COUNTRIES.' + c.id) }}
-                      </option>
+                    @for (c of countries(); track c.iso2) {
+                      <option [value]="c.iso2">{{ c.name }}</option>
                     }
                   </select>
                   <span class="ico ico-chevron" aria-hidden="true"></span>
@@ -468,21 +477,13 @@
                   >{{ t('BUSINESS_REGISTRATION.FIELDS.CITY') }}
                   <span class="required-mark" aria-hidden="true">*</span></label
                 >
-                <div class="select-wrap">
-                  <select
-                    id="city"
-                    formControlName="city"
-                    required
-                    [attr.aria-invalid]="showError('city')"
-                  >
-                    @for (c of cities(); track c.id) {
-                      <option [value]="c.id">
-                        {{ t('BUSINESS_REGISTRATION.CITIES.' + c.id) }}
-                      </option>
-                    }
-                  </select>
-                  <span class="ico ico-chevron" aria-hidden="true"></span>
-                </div>
+                <app-city-combobox
+                  formControlName="city"
+                  [cities]="cities()"
+                  [loading]="citiesLoading()"
+                  [placeholder]="t('BUSINESS_REGISTRATION.FIELDS.CITY')"
+                  [invalid]="showError('city')"
+                />
               </div>
 
               <div class="field">
@@ -535,83 +536,13 @@
             }
 
             <!-- Illustrative map -->
-            <div
-              #map
-              class="map"
-              [class.adjusting]="adjusting()"
-              role="group"
-              [attr.aria-label]="t('BUSINESS_REGISTRATION.LOCATION.MAP_LABEL')"
-              (pointerdown)="onMapPointerDown($event, map)"
-              (pointermove)="onMapPointerMove($event, map)"
-            >
-              <div
-                class="map-canvas"
-                [style.transform]="'scale(' + zoom() + ')'"
-                aria-hidden="true"
-              >
-                <span class="block b1"></span>
-                <span class="block b2"></span>
-                <span class="block b3"></span>
-                <span class="block b4"></span>
-                <span class="road road-v"></span>
-                <span class="road road-h"
-                  ><span class="road-label">{{ streetLabel() }}</span></span
-                >
-              </div>
-
-              <div class="pin" [style.left.%]="pin().x" [style.top.%]="pin().y">
-                <span class="pin-tip">{{
-                  values().name.trim() || t('BUSINESS_REGISTRATION.PREVIEW.NAME_FALLBACK')
-                }}</span>
-                <button
-                  type="button"
-                  class="pin-dot"
-                  [attr.aria-label]="t('BUSINESS_REGISTRATION.LOCATION.PIN_LABEL')"
-                  (keydown)="onPinKeydown($event)"
-                >
-                  <span class="ico ico-pin" aria-hidden="true"></span>
-                </button>
-              </div>
-
-              <div class="zoom" (pointerdown)="$event.stopPropagation()">
-                <button
-                  type="button"
-                  (click)="zoomIn()"
-                  [attr.aria-label]="t('BUSINESS_REGISTRATION.LOCATION.ZOOM_IN')"
-                >
-                  <span class="ico ico-plus" aria-hidden="true"></span>
-                </button>
-                <button
-                  type="button"
-                  (click)="zoomOut()"
-                  [attr.aria-label]="t('BUSINESS_REGISTRATION.LOCATION.ZOOM_OUT')"
-                >
-                  <span class="ico ico-minus" aria-hidden="true"></span>
-                </button>
-              </div>
-            </div>
-            <p class="msg hint map-note">{{ t('BUSINESS_REGISTRATION.LOCATION.MAP_NOTE') }}</p>
-
-            <button
-              type="button"
-              class="btn-secondary btn-block"
-              [attr.aria-pressed]="adjusting()"
-              (click)="toggleAdjust()"
-            >
-              {{
-                adjusting()
-                  ? t('BUSINESS_REGISTRATION.LOCATION.ADJUST_DONE')
-                  : t('BUSINESS_REGISTRATION.LOCATION.ADJUST_PIN')
-              }}
-            </button>
-
-            <div class="coords">
-              <p class="coords-value">
-                {{ (location().latitude ?? 0).toFixed(3) }}° N ·
-                {{ (location().longitude ?? 0).toFixed(3) }}° E
-              </p>
-              <p class="msg hint">{{ t('BUSINESS_REGISTRATION.LOCATION.COORDS_NOTE') }}</p>
-            </div>
+            <app-business-location-map
+              [cityCenter]="cityCenter()"
+              [geocodeQuery]="geocodeQuery()"
+              [countryCode]="selectedCountry()"
+              [markerTitle]="values().name.trim()"
+              (coordinatesChange)="coordinates.set($event)"
+            />
 
             <div class="field">
               <label for="timezone"
@@ -625,10 +556,8 @@
                   required
                   (change)="onTimezoneChange()"
                 >
-                  @for (z of timezones; track z) {
-                    <option [value]="z">
-                      {{ t('BUSINESS_REGISTRATION.TIMEZONES.' + tzKey(z)) }} · {{ tzOffset(z) }}
-                    </option>
+                  @for (z of timezones; track z.zone) {
+                    <option [value]="z.zone">{{ z.label }}</option>
                   }
                 </select>
                 <span class="ico ico-chevron" aria-hidden="true"></span>
@@ -658,7 +587,9 @@
             class="preview-card"
             [attr.aria-label]="t('BUSINESS_REGISTRATION.PREVIEW.TITLE')"
           >
-            <span class="badge">{{ t('BUSINESS_REGISTRATION.PREVIEW.DRAFT') }}</span>
+            <span class="badge">{{
+              t(isEditMode() ? 'EDIT_BUSINESS.ACTIVE_BADGE' : 'BUSINESS_REGISTRATION.PREVIEW.DRAFT')
+            }}</span>
 
             @if (coverPhoto(); as cover) {
               <img class="preview-cover" [src]="cover.src" alt="" />
@@ -676,7 +607,7 @@
             @if (selectedCategory() || tags().length) {
               <ul class="preview-chips">
                 @if (selectedCategory(); as cat) {
-                  <li>{{ t('BUSINESS_REGISTRATION.CATEGORY_OPTIONS.' + cat.name) }}</li>
+                  <li>{{ t(cat.name) }}</li>
                 }
                 @for (tag of tags(); track tag) {
                   <li>{{ tagLabel(tag) }}</li>
@@ -703,10 +634,7 @@
               <p class="preview-address">
                 <span class="ico ico-pin" aria-hidden="true"></span>
                 <span>{{
-                  previewAddress(
-                    t('BUSINESS_REGISTRATION.CITIES.' + values().city),
-                    t('BUSINESS_REGISTRATION.COUNTRIES.' + values().country)
-                  )
+                  previewAddress(values().city, currentCountry()?.name ?? values().country)
                 }}</span>
               </p>
             }
@@ -748,33 +676,68 @@
           @if (slugInvalid()) {
             <p class="msg error summary" role="alert">
               <span class="ico ico-error" aria-hidden="true"></span
-              >{{ t('BUSINESS_REGISTRATION.SUBMIT.ERROR_URL') }}
+              >{{
+                t(
+                  isEditMode()
+                    ? 'EDIT_BUSINESS.SUBMIT.ERROR_URL'
+                    : 'BUSINESS_REGISTRATION.SUBMIT.ERROR_URL'
+                )
+              }}
             </p>
           } @else if (submitted() && form.invalid) {
             <p class="msg error summary" role="alert">
               <span class="ico ico-error" aria-hidden="true"></span
-              >{{ t('BUSINESS_REGISTRATION.SUBMIT.ERROR_FIELDS') }}
+              >{{
+                t(
+                  isEditMode()
+                    ? 'EDIT_BUSINESS.SUBMIT.ERROR_FIELDS'
+                    : 'BUSINESS_REGISTRATION.SUBMIT.ERROR_FIELDS'
+                )
+              }}
             </p>
           }
 
           @if (registered()) {
             <p class="msg success summary" role="status">
               <span class="ico ico-check" aria-hidden="true"></span
-              >{{ t('BUSINESS_REGISTRATION.SUBMIT.SUCCESS') }}
+              >{{
+                t(
+                  isEditMode()
+                    ? 'EDIT_BUSINESS.SUBMIT.SUCCESS'
+                    : 'BUSINESS_REGISTRATION.SUBMIT.SUCCESS'
+                )
+              }}
+            </p>
+          }
+
+          @if (submitError(); as apiErr) {
+            <p class="msg error summary" role="alert">
+              <span class="ico ico-error" aria-hidden="true"></span>{{ apiErr }}
             </p>
           }
 
           <button type="submit" class="btn-primary">
-            {{ t('BUSINESS_REGISTRATION.SUBMIT.BUTTON') }}
+            {{
+              t(
+                isEditMode() ? 'EDIT_BUSINESS.SUBMIT.BUTTON' : 'BUSINESS_REGISTRATION.SUBMIT.BUTTON'
+              )
+            }}
           </button>
-          <p class="muted submit-hint">{{ t('BUSINESS_REGISTRATION.SUBMIT.HINT') }}</p>
+          <p class="muted submit-hint">
+            {{
+              t(isEditMode() ? 'EDIT_BUSINESS.SUBMIT.HINT' : 'BUSINESS_REGISTRATION.SUBMIT.HINT')
+            }}
+          </p>
         </aside>
       </form>
     </div>
   } @else if (summary(); as s) {
     <app-business-registration-status
       [status]="registrationStatus() === 'pending' ? 'pending' : 'success'"
+      [mode]="mode()"
       [business]="s"
+      [embedded]="embedded()"
+      (backToForm)="returnToForm()"
     />
   }
 </div>

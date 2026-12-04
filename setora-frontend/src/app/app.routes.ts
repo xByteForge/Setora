@@ -31,6 +31,34 @@ export const routes: Routes = [
         (m) => m.BusinessRegistrationComponent,
       ),
   },
+  {
+    path: 'register-business/failed',
+    data: {
+      breadcrumb: 'BUSINESS_REGISTRATION.STATUS.FAILED_TITLE',
+      hideSidebar: true,
+      topbarBackUrl: '/my-businesses',
+      topbarBackLabelKey: 'BUSINESS_REGISTRATION.BACK_TO_BUSINESSES',
+      operationMode: 'register',
+    },
+    loadComponent: () =>
+      import('./pages/business-registration/business-operation-failed.component').then(
+        (m) => m.BusinessOperationFailedComponent,
+      ),
+  },
+  {
+    path: 'edit-business/failed',
+    data: {
+      breadcrumb: 'EDIT_BUSINESS.STATUS.FAILED_TITLE',
+      hideSidebar: true,
+      topbarBackUrl: '/my-businesses',
+      topbarBackLabelKey: 'MY_BUSINESSES.BACK',
+      operationMode: 'edit',
+    },
+    loadComponent: () =>
+      import('./pages/business-registration/business-operation-failed.component').then(
+        (m) => m.BusinessOperationFailedComponent,
+      ),
+  },
 
   // Necesită sesiune: orice rol (CLIENT, EMPLOYEE, ADMIN)
   {

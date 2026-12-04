@@ -1,6 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Observable, map, of } from 'rxjs';
+import { API_BASE_URL } from '../api/api.config';
+import { resolveBusinessAssets } from '../utils/asset-url.util';
 import { BusinessCategory } from '../models/business-category.model';
 import { ServiceType } from '../models/service-type.model';
 import { PageResult } from '../ui-models/page-result.model';
@@ -11,8 +13,6 @@ import {
   BusinessSort,
   DEFAULT_BUSINESS_QUERY,
 } from '../ui-models/business-query.model';
-import { API_BASE_URL } from '../api/api.config';
-import { toMediaUrl } from '../utils/media-url.utils';
 
 const SORT_MAP: Record<BusinessSort, string> = {
   relevance: 'NEWEST',
@@ -28,12 +28,12 @@ const SORT_MAP: Record<BusinessSort, string> = {
 export class BusinessDiscoveryService {
   private readonly http = inject(HttpClient);
   private readonly apiBase = inject(API_BASE_URL);
-  private readonly origin = new URL(this.apiBase).origin;
 
   private readonly categoryList = signal<BusinessCategory[]>([]);
   private readonly serviceTypeList = signal<ServiceType[]>([]);
 
   readonly cities = signal<string[]>([]);
+  readonly categoryItems = this.categoryList.asReadonly();
   readonly categories = computed(() => this.categoryList().map((c) => c.name));
   readonly serviceOptions = computed(() =>
     this.serviceTypeList().map((st) => ({ id: st.id, name: st.name })),
@@ -46,6 +46,8 @@ export class BusinessDiscoveryService {
   private readonly quickSearchResults = signal<BusinessListItem[]>([]);
   private lastQuickSearchQuery = '';
   private quickSearchSub: { unsubscribe(): void } | null = null;
+
+  private readonly refreshTrigger = signal(0);
 
   readonly result = signal<PageResult<BusinessListItem>>({
     content: [],
@@ -72,6 +74,7 @@ export class BusinessDiscoveryService {
     effect((onCleanup) => {
       const q = this.query();
       const categories = this.categoryList();
+      this.refreshTrigger();
       const params = this.buildParams(q, categories);
 
       this.loading.set(true);
@@ -79,7 +82,12 @@ export class BusinessDiscoveryService {
 
       const sub = this.http
         .get<PageResult<BusinessListItem>>(`${this.apiBase}/businesses`, { params })
-        .pipe(map((page) => this.resolvePage(page)))
+        .pipe(
+          map((page) => ({
+            ...page,
+            content: page.content.map((item) => resolveBusinessAssets(item)),
+          })),
+        )
         .subscribe({
           next: (page) => {
             this.result.set(page);
@@ -95,17 +103,16 @@ export class BusinessDiscoveryService {
     });
   }
 
+  refresh(): void {
+    this.lastQuickSearchQuery = '';
+    this.loadFilterMetadata();
+    this.refreshTrigger.update((v) => v + 1);
+  }
+
   getById(id: number): Observable<BusinessDetail> {
-    return this.http.get<BusinessDetail>(`${this.apiBase}/businesses/${id}`);
-  }
-
-  /** Transformă thumbnail-ul relativ într-un URL către serverul API. */
-  private resolveItem(item: BusinessListItem): BusinessListItem {
-    return { ...item, thumbnailUrl: toMediaUrl(item.thumbnailUrl, this.origin) };
-  }
-
-  private resolvePage(page: PageResult<BusinessListItem>): PageResult<BusinessListItem> {
-    return { ...page, content: page.content.map((item) => this.resolveItem(item)) };
+    return this.http
+      .get<BusinessDetail>(`${this.apiBase}/businesses/${id}`)
+      .pipe(map((detail) => resolveBusinessAssets(detail)));
   }
 
   servicesByCategory(category: string | null): { id: number; name: string }[] {
@@ -129,7 +136,7 @@ export class BusinessDiscoveryService {
     const params = new HttpParams().set('text', text).set('page', 0).set('size', 6);
     return this.http
       .get<PageResult<BusinessListItem>>(`${this.apiBase}/businesses`, { params })
-      .pipe(map((page) => page.content.map((item) => this.resolveItem(item))));
+      .pipe(map((page) => page.content.map((item) => resolveBusinessAssets(item))));
   }
 
   quickSearch(raw: string): BusinessListItem[] {

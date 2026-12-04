@@ -1,6 +1,7 @@
 package com.byteforge.setorabackend.business.service;
 
 import com.byteforge.setorabackend.business.dtos.CategoryDto;
+import com.byteforge.setorabackend.business.model.Category;
 import com.byteforge.setorabackend.business.repository.CategoryRepository;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
@@ -27,5 +28,12 @@ public class CategoryService {
         if (!categoryRepository.existsById(categoryId)) {
             throw new EntityNotFoundException("Category not found.");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Category findById(Integer categoryId) {
+        return categoryRepository
+                .findById(categoryId)
+                .orElseThrow(() -> new EntityNotFoundException("Category not found."));
     }
 }

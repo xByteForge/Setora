@@ -45,6 +45,9 @@
 }
 
 .pagination__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 40px;
   height: 40px;
   padding: 0 12px;
@@ -59,6 +62,11 @@
     background-color 200ms ease,
     border-color 200ms ease,
     box-shadow 200ms ease;
+}
+
+.pagination__btn--arrow {
+  font-size: 1.4rem;
+  line-height: 1;
 }
 
 .pagination__btn:hover:not(:disabled) {

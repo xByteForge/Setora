@@ -23,7 +23,7 @@ Content-Type: application/json
 
 {
   "email": "client@gmail.com",
-  "password": "GottaBeAtLeast8"
+  "password": "GottaBeAtLeast8#"
 }
 
 
