@@ -8,7 +8,10 @@ import {
   computed,
   effect,
   inject,
+  input,
+  output,
   signal,
+  untracked,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -41,6 +44,7 @@ import {
   BusinessLocationRequest,
   CreateBusinessRequest,
 } from '../../core/models/business-registration';
+import { Business } from '../../core/models/business.model';
 import { BusinessCategory } from '../../core/models/business-category.model';
 import {
   ACCEPTED_TYPES,
@@ -58,6 +62,7 @@ import {
   slugify,
 } from './business-registration.util';
 import {
+  BusinessOperationMode,
   BusinessRegistrationStatusComponent,
   RegisteredBusinessSummary,
 } from './business-registration-status/business-registration-status.component';
@@ -76,6 +81,9 @@ import { LatLng } from '../../core/services/maps-loader.service';
   templateUrl: './business-registration.component.html',
   styleUrl: './business-registration.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.is-embedded]': 'embedded()',
+  },
 })
 export class BusinessRegistrationComponent implements AfterViewInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -86,6 +94,13 @@ export class BusinessRegistrationComponent implements AfterViewInit {
   private readonly businessService = inject(BusinessService);
   private readonly discoveryService = inject(BusinessDiscoveryService);
   private readonly locationData = inject(LocationDataService);
+
+  readonly mode = input<BusinessOperationMode>('register');
+  readonly initialBusiness = input<Business | null>(null);
+  readonly embedded = input<boolean>(false);
+
+  readonly saved = output<Omit<Business, 'id' | 'ownerId' | 'createdAt'>>();
+  readonly statusChange = output<'form' | 'pending' | 'success'>();
 
   // data exposed to the template
   readonly sectionIds = SECTION_IDS;
@@ -103,6 +118,8 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     { lat: 44.447, lng: 26.098 },
     { equal: (a, b) => a.lat === b.lat && a.lng === b.lng },
   );
+
+  private readonly originalSlug = signal<string | null>(null);
 
   /* ---------------- form ---------------- */
 
@@ -174,6 +191,8 @@ export class BusinessRegistrationComponent implements AfterViewInit {
   );
 
   /* ---------------- derived state ---------------- */
+
+  readonly isEditMode = computed(() => this.mode() === 'edit');
 
   readonly currentCountry = computed(
     () => this.countries().find((c) => c.iso2 === this.selectedCountry()) ?? null,
@@ -325,7 +344,11 @@ export class BusinessRegistrationComponent implements AfterViewInit {
         distinctUntilChanged(),
         switchMap((slug) => {
           this.setSlugTakenState(false);
-          if (!slug || this.form.controls.slug.hasError('slugFormat')) {
+          if (
+            !slug ||
+            slug === this.originalSlug() ||
+            this.form.controls.slug.hasError('slugFormat')
+          ) {
             return EMPTY;
           }
           return this.businessService.checkSlugAvailability(slug).pipe(catchError(() => of(null)));
@@ -350,6 +373,18 @@ export class BusinessRegistrationComponent implements AfterViewInit {
       }
     });
 
+    effect(() => {
+      const biz = this.initialBusiness();
+      if (biz) {
+        untracked(() => this.applyBusiness(biz));
+      }
+    });
+
+    effect(() => {
+      const status = this.registrationStatus();
+      untracked(() => this.statusChange.emit(status));
+    });
+
     this.destroyRef.onDestroy(() => {
       this.photos().forEach((p) => p.objectUrl && URL.revokeObjectURL(p.src));
     });
@@ -357,6 +392,84 @@ export class BusinessRegistrationComponent implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.observeSections();
+  }
+
+  private applyBusiness(biz: Business): void {
+    this.slugManual = true;
+    this.originalSlug.set(biz.slug);
+    this.setSlugTakenState(false);
+
+    const { phoneCode, localPhone } = this.splitPhone(biz.phone);
+    this.phoneCodeManual = Boolean(biz.phone);
+    this.timezoneManual.set(Boolean(biz.timezone));
+
+    const cityName = biz.location.locationName ?? '';
+    this.form.patchValue(
+      {
+        name: biz.name,
+        slug: biz.slug,
+        description: biz.description ?? '',
+        email: biz.email,
+        phoneCode,
+        phone: localPhone,
+        country: 'RO',
+        city: cityName,
+        address: biz.location.address ?? '',
+        postalCode: '',
+        timezone: biz.timezone || 'Europe/Bucharest',
+      },
+      { emitEvent: false },
+    );
+    this.form.controls.slug.updateValueAndValidity({ emitEvent: false });
+
+    if (biz.location.latitude !== null && biz.location.longitude !== null) {
+      this.coordinates.set({ lat: biz.location.latitude, lng: biz.location.longitude });
+    }
+
+    const cats = this.categories();
+    const cat =
+      cats.find((c) => c.id === biz.category.id) ??
+      cats.find((c) => c.name.toLowerCase() === biz.category.name.toLowerCase()) ??
+      cats[0] ??
+      BUSINESS_CATEGORIES[0];
+    this.selectedCategory.set(cat);
+    this.tags.set([...(biz.tags ?? [])]);
+
+    this.photos().forEach((p) => p.objectUrl && URL.revokeObjectURL(p.src));
+    const urls = Array.from(
+      new Set([...(biz.thumbnailUrl ? [biz.thumbnailUrl] : []), ...(biz.photoUrls ?? [])]),
+    );
+    const items: PhotoItem[] = urls.map((src, idx) => ({
+      id: `existing-${biz.id}-${idx}`,
+      name: `photo-${idx + 1}`,
+      src,
+      objectUrl: false,
+    }));
+    this.photos.set(items);
+    this.coverId.set(items[0]?.id ?? null);
+    this.galleryIds.set(items.slice(1, 3).map((p) => p.id));
+  }
+
+  private splitPhone(phone: string | null): { phoneCode: string; localPhone: string } {
+    if (!phone) return { phoneCode: 'RO', localPhone: '' };
+    const trimmed = phone.trim();
+    const matchedDial = this.dialCodes().find((d) => trimmed.startsWith(d.code));
+    if (matchedDial) {
+      return {
+        phoneCode: matchedDial.iso2,
+        localPhone: trimmed.slice(matchedDial.code.length).trim(),
+      };
+    }
+    if (trimmed.startsWith('+40')) {
+      return { phoneCode: 'RO', localPhone: trimmed.slice(3).trim() };
+    }
+    return { phoneCode: 'RO', localPhone: trimmed };
+  }
+
+  returnToForm(): void {
+    this.registrationStatus.set('form');
+    this.submitted.set(false);
+    window.scrollTo({ top: 0 });
   }
 
   private countrySyncId = 0;
@@ -382,9 +495,16 @@ export class BusinessRegistrationComponent implements AfterViewInit {
 
       this.citiesData.set(data);
 
-      if (!data.byName.has(this.form.controls.city.value)) {
-        this.form.controls.city.setValue('');
-        this.form.controls.city.markAsUntouched();
+      const currentCity = this.form.controls.city.value;
+      if (currentCity && !data.byName.has(currentCity)) {
+        const norm = normalizeText(currentCity);
+        const matched = data.list.find((c) => c.normalizedName === norm);
+        if (matched) {
+          this.form.controls.city.setValue(matched.name, { emitEvent: false });
+        } else if (!this.isEditMode()) {
+          this.form.controls.city.setValue('');
+          this.form.controls.city.markAsUntouched();
+        }
       }
     } catch {
       if (syncId !== this.countrySyncId) {
@@ -397,8 +517,10 @@ export class BusinessRegistrationComponent implements AfterViewInit {
       }
 
       this.citiesData.set({ list: [], byName: new Map() });
-      this.form.controls.city.setValue('');
-      this.form.controls.city.markAsUntouched();
+      if (!this.isEditMode()) {
+        this.form.controls.city.setValue('');
+        this.form.controls.city.markAsUntouched();
+      }
     } finally {
       if (syncId === this.countrySyncId) {
         this.citiesLoading.set(false);
@@ -734,6 +856,18 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     this.registrationStatus.set('pending');
     window.scrollTo({ top: 0 });
 
+    if (this.isEditMode()) {
+      const updatedPayload = this.toBusinessPayload(category);
+      timer(1500)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => {
+          this.registered.set(true);
+          this.registrationStatus.set('success');
+          this.saved.emit(updatedPayload);
+        });
+      return;
+    }
+
     combineLatest([this.businessService.createBusiness(payload, files), timer(1500)])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -757,6 +891,25 @@ export class BusinessRegistrationComponent implements AfterViewInit {
           this.submitError.set(message);
         },
       });
+  }
+
+  private toBusinessPayload(
+    category: BusinessCategory,
+  ): Omit<Business, 'id' | 'ownerId' | 'createdAt'> {
+    const v = this.form.getRawValue();
+    return {
+      category,
+      name: v.name.trim(),
+      slug: v.slug.trim(),
+      description: v.description.trim() || null,
+      location: this.location(),
+      phone: this.phoneDisplay() || null,
+      email: v.email.trim(),
+      timezone: v.timezone,
+      photoUrls: this.photos().map((p) => p.src),
+      thumbnailUrl: this.coverPhoto()?.src ?? null,
+      tags: this.tags(),
+    };
   }
 
   private extractErrorMessage(err: unknown): string {

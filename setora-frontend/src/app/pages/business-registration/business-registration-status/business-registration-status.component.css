@@ -6,6 +6,11 @@
   font-family: Arimo, Arial, Helvetica, sans-serif;
 }
 
+:host.is-embedded {
+  min-height: auto;
+  background-color: transparent;
+}
+
 *,
 *::before,
 *::after {
@@ -17,6 +22,11 @@
   place-items: center;
   min-height: calc(100vh - 76px);
   padding: 32px 24px;
+}
+
+:host.is-embedded .stage {
+  min-height: min(640px, calc(100vh - 200px));
+  padding: 24px 0;
 }
 
 .card {
@@ -38,6 +48,12 @@
   border-radius: 50%;
   background: var(--mint-wash);
   color: var(--accent-text);
+}
+
+.card.is-failed .icon-circle {
+  background: var(--appt-cancelled-bg);
+  color: var(--appt-cancelled-text);
+  border: 1px solid var(--appt-cancelled-border);
 }
 
 .icon {
@@ -139,7 +155,17 @@ h1 {
   margin: 0 0 16px;
   text-align: left;
   font-size: 14px;
+  line-height: 1.5;
   color: var(--text-secondary);
+}
+
+.error-note {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--appt-cancelled-bg);
+  border: 1px solid var(--appt-cancelled-border);
+  color: var(--appt-cancelled-text);
+  margin-bottom: 24px;
 }
 
 .actions {
@@ -199,6 +225,10 @@ a:focus-visible {
   .stage {
     place-items: start center;
     padding: 32px 16px;
+  }
+
+  :host.is-embedded .stage {
+    padding: 16px 0;
   }
 
   .card {
