@@ -282,7 +282,7 @@ class UserModificationTest extends AbstractTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"abc","1.5","-1"})
+    @ValueSource(strings = {"abc", "1.5", "-1"})
     void shouldRejectMalformedUserId(String userId) throws Exception {
         UpdateUserRequestDto request = validUpdate();
 
