@@ -11,8 +11,6 @@ import {
   BusinessSort,
   DEFAULT_BUSINESS_QUERY,
 } from '../ui-models/business-query.model';
-import { API_BASE_URL } from '../api/api.config';
-import { toMediaUrl } from '../utils/media-url.utils';
 
 const SORT_MAP: Record<BusinessSort, string> = {
   relevance: 'NEWEST',
@@ -27,8 +25,7 @@ const SORT_MAP: Record<BusinessSort, string> = {
 @Injectable({ providedIn: 'root' })
 export class BusinessDiscoveryService {
   private readonly http = inject(HttpClient);
-  private readonly apiBase = inject(API_BASE_URL);
-  private readonly origin = new URL(this.apiBase).origin;
+  private readonly apiBase = 'http://localhost:8080/api';
 
   private readonly categoryList = signal<BusinessCategory[]>([]);
   private readonly serviceTypeList = signal<ServiceType[]>([]);
@@ -79,7 +76,6 @@ export class BusinessDiscoveryService {
 
       const sub = this.http
         .get<PageResult<BusinessListItem>>(`${this.apiBase}/businesses`, { params })
-        .pipe(map((page) => this.resolvePage(page)))
         .subscribe({
           next: (page) => {
             this.result.set(page);
@@ -97,15 +93,6 @@ export class BusinessDiscoveryService {
 
   getById(id: number): Observable<BusinessDetail> {
     return this.http.get<BusinessDetail>(`${this.apiBase}/businesses/${id}`);
-  }
-
-  /** Transformă thumbnail-ul relativ într-un URL către serverul API. */
-  private resolveItem(item: BusinessListItem): BusinessListItem {
-    return { ...item, thumbnailUrl: toMediaUrl(item.thumbnailUrl, this.origin) };
-  }
-
-  private resolvePage(page: PageResult<BusinessListItem>): PageResult<BusinessListItem> {
-    return { ...page, content: page.content.map((item) => this.resolveItem(item)) };
   }
 
   servicesByCategory(category: string | null): { id: number; name: string }[] {
@@ -129,7 +116,7 @@ export class BusinessDiscoveryService {
     const params = new HttpParams().set('text', text).set('page', 0).set('size', 6);
     return this.http
       .get<PageResult<BusinessListItem>>(`${this.apiBase}/businesses`, { params })
-      .pipe(map((page) => page.content.map((item) => this.resolveItem(item))));
+      .pipe(map((page) => page.content));
   }
 
   quickSearch(raw: string): BusinessListItem[] {
