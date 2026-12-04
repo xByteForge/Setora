@@ -15,6 +15,7 @@
   color: var(--ink, #000000);
 }
 
+/* Logo */
 .sidebar .sidebar-header {
   display: flex;
   justify-content: center;
@@ -33,6 +34,7 @@
   display: block;
 }
 
+/* Business */
 .sidebar .business-info {
   padding: 12px 12px 16px;
   border-bottom: 1px solid var(--border-color, #dce5e1);
@@ -51,6 +53,7 @@
   color: var(--text-secondary, #5b6b67);
 }
 
+/* Navigation (shared by main nav and footer links) */
 .sidebar .sidebar-nav {
   display: flex;
   flex-direction: column;
@@ -108,6 +111,7 @@
   outline-offset: 2px;
 }
 
+/* Hint card */
 .sidebar .sidebar-hint {
   margin-top: 16px;
   padding: 12px 14px;
@@ -139,13 +143,75 @@
   text-decoration: underline;
 }
 
-/* Footer: settings + user */
+/* Footer: theme, settings, logout, user */
 .sidebar .sidebar-footer {
   margin-top: auto;
   padding-top: 8px;
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* Settings sits right under the theme row, without its own divider */
+.sidebar-footer > .nav-link:not(.sidebar-logout) {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 10px;
+}
+
+/* Logout: only in the mobile drawer. On desktop it lives in the top bar. */
+.sidebar .nav-link.sidebar-logout {
+  display: none;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar .nav-link.sidebar-logout:hover {
+  background-color: var(--appt-cancelled-bg, #fee2e2);
+  color: var(--status-cancelled, #b42318);
+}
+
+/* User card: clickable footer block with the name */
+.sidebar .user-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 14px 12px 12px;
+  border-top: 1px solid var(--border-color, #dce5e1);
+  border-radius: 8px;
+  color: var(--ink, #000000);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.sidebar .user-card:hover,
+.sidebar .user-card.is-active {
+  background-color: var(--mint-wash, #e8f8f3);
+}
+
+.sidebar .user-card:focus-visible {
+  outline: 2px solid var(--focus, #087f6d);
+  outline-offset: 2px;
+}
+
+.sidebar .user-card__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sidebar .user-card__name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink, #000000);
 }
 
 .sidebar .avatar {
@@ -170,54 +236,6 @@
   height: 100%;
   border-radius: inherit;
   object-fit: cover;
-}
-
-.sidebar .user-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 8px;
-  color: var(--ink, #000000);
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    color 160ms ease;
-  border-top: 1px solid var(--border-color, #dce5e1);
-  margin-top: 4px;
-  padding-top: 14px;
-}
-
-.sidebar .user-card:hover,
-.sidebar .user-card.is-active {
-  background-color: var(--mint-wash, #e8f8f3);
-}
-
-.sidebar .user-card.is-active {
-  border-top-color: transparent;
-}
-
-.sidebar .user-card.is-active .user-card__name,
-.sidebar .user-card.is-active .user-card__role {
-  color: var(--accessible-green, #064e43);
-}
-
-.sidebar .user-card:focus-visible {
-  outline: 2px solid var(--focus, #087f6d);
-  outline-offset: 2px;
-}
-
-.sidebar .user-card__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.sidebar .user-card__name {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink, #000000);
 }
 
 .backdrop,
@@ -306,6 +324,10 @@
     color: var(--text-secondary, #5b6b67);
   }
 
+  .sidebar .nav-link.sidebar-logout {
+    display: flex;
+  }
+
   .sidebar .mobile-close:focus-visible,
   .sidebar .theme-row:focus-visible {
     outline: 2px solid var(--focus, #087f6d);
@@ -317,47 +339,4 @@
   .sidebar {
     transition: none;
   }
-}
-
-.sidebar .logout-btn {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-}
-
-.sidebar .logout-btn:hover {
-  background-color: var(--appt-cancelled-bg, #fee2e2);
-  color: var(--status-cancelled, #b42318);
-}
-
-.sidebar .nav-link.sidebar-logout {
-  display: none;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.sidebar .nav-link.sidebar-logout:hover {
-  background-color: var(--appt-cancelled-bg, #fee2e2);
-  color: var(--status-cancelled, #b42318);
-}
-
-@media (max-width: 900px) {
-  .sidebar .nav-link.sidebar-logout {
-    display: flex;
-  }
-}
-
-.sidebar-footer > .nav-link:not(.sidebar-logout) {
-  border-top: none;
-  margin-top: 0;
-  padding-top: 10px;
 }

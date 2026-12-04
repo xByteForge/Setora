@@ -1,12 +1,3 @@
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { filter, map, startWith } from 'rxjs';
-import { TranslocoModule } from '@ngneat/transloco';
-import { ThemeService } from '../../services/theme.service';
-import { MobileMenuService } from '../../services/mobile-menu.service';
-import { UserService } from '../../services/user.service';
-import { AuthService } from '../../services/auth.service';
-import { UserRole } from '../../models/enums/user-role.model';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -16,20 +7,29 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
+import { TranslocoModule } from '@ngneat/transloco';
+import { ThemeService } from '../../services/theme.service';
+import { MobileMenuService } from '../../services/mobile-menu.service';
+import { UserService } from '../../services/user.service';
+import { AuthService } from '../../services/auth.service';
+import { UserRole } from '../../models/enums/user-role.model';
+import { ConfirmModalComponent } from '../confirm-modal/confirm-modal.component';
 
 interface NavItem {
   path: string;
   labelKey: string;
   iconClass: string;
   badge?: number;
-  /** Rolurile care văd elementul. Lipsa listei înseamnă că îl văd toți. */
   roles?: UserRole[];
 }
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, TranslocoModule],
+  imports: [RouterLink, RouterLinkActive, TranslocoModule, ConfirmModalComponent],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +40,8 @@ export class SidebarComponent {
   private readonly userService = inject(UserService);
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+
+  readonly confirmingLogout = signal(false);
 
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
@@ -152,7 +154,16 @@ export class SidebarComponent {
     );
   });
 
-  logout(): void {
+  requestLogout(): void {
+    this.confirmingLogout.set(true);
+  }
+
+  cancelLogout(): void {
+    this.confirmingLogout.set(false);
+  }
+
+  confirmLogout(): void {
+    this.confirmingLogout.set(false);
     this.menu.close();
     this.auth.logout();
   }
