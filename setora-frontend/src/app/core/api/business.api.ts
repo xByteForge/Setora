@@ -10,7 +10,6 @@ import {
 } from '../ui-models/business-detail-view.model';
 import { toMediaUrl } from '../utils/media-url.utils';
 
-
 @Injectable({ providedIn: 'root' })
 export class BusinessApi {
   private readonly http = inject(HttpClient);

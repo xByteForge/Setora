@@ -6,7 +6,6 @@ import { FavoriteService } from '../../../core/services/favourite.service';
 import { BusinessDetail } from '../../../core/ui-models/business-detail.model';
 import { copyToClipboard } from '../../../core/utils/clipboard.utils';
 
-
 @Component({
   selector: 'app-business-header',
   standalone: true,
@@ -20,7 +19,6 @@ export class BusinessHeaderComponent {
   readonly rating = input<number | null>(null);
   readonly favorites = inject(FavoriteService);
 
-  
   readonly shareState = signal<'idle' | 'copied' | 'failed'>('idle');
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
 
