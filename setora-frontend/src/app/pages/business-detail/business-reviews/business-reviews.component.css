@@ -1,0 +1,133 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.sub {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.avg {
+  font-size: 40px;
+}
+
+.out-of {
+  color: var(--text-secondary);
+}
+
+.dist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dist li {
+  display: grid;
+  grid-template-columns: 40px 1fr 32px;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.level {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.level svg {
+  fill: var(--brand-mint);
+  color: var(--brand-mint);
+}
+
+.bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-color);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--brand-mint);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.more {
+  align-self: center;
+  height: 40px;
+  padding: 0 20px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.2, 0, 0, 1),
+    transform 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+.more:hover:not(:disabled) {
+  background: var(--mint-wash);
+  color: var(--accent-text);
+}
+.more:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.more:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.more:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.overall {
+  display: flex;
+  gap: 2px;
+  margin: 6px 0;
+}
+.overall .star {
+  display: inline-flex;
+  color: var(--control-border);
+}
+.overall .star svg {
+  fill: none;
+  stroke: currentColor;
+}
+.overall .star.is-on {
+  color: var(--brand-mint);
+}
+.overall .star.is-on svg {
+  fill: currentColor;
+}

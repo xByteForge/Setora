@@ -1,0 +1,30 @@
+<section class="card">
+  <h2>{{ 'BUSINESS_DETAIL.CONTACT' | transloco }}</h2>
+
+  <div class="row">
+    <svg lucideMail [size]="18" class="icon" aria-hidden="true"></svg>
+    <div class="text">
+      <span class="label">{{ 'BUSINESS_DETAIL.EMAIL_BUSINESS' | transloco }}</span>
+      <span class="value">{{ business().email }}</span>
+    </div>
+  </div>
+
+  <div class="row">
+    <svg lucidePhone [size]="18" class="icon" aria-hidden="true"></svg>
+    <div class="text">
+      <span class="label">{{ 'BUSINESS_DETAIL.PHONE_BUSINESS' | transloco }}</span>
+      <span class="value">{{ business().phone ?? '—' }}</span>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>{{ 'BUSINESS_DETAIL.LOCATION' | transloco }}</h2>
+
+  <div class="row">
+    <svg lucideMapPin [size]="18" class="icon" aria-hidden="true"></svg>
+    <p class="address">{{ business().location.address }}</p>
+  </div>
+
+  <div class="map-placeholder" aria-hidden="true"></div>
+</section>
