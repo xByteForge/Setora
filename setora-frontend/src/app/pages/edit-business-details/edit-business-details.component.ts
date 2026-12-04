@@ -61,6 +61,7 @@ export class EditBusinessDetailsComponent {
   });
 
   readonly activeTab = signal<EditBusinessTab>('details');
+  readonly detailsStatus = signal<'form' | 'pending' | 'success'>('form');
 
   readonly business = computed<Business | null>(() => {
     const id = this.routeId();
@@ -101,6 +102,7 @@ export class EditBusinessDetailsComponent {
 
   selectTab(tab: EditBusinessTab): void {
     this.activeTab.set(tab);
+    this.detailsStatus.set('form');
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab },

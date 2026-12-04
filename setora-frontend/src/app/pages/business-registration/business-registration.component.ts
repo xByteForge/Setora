@@ -100,6 +100,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
   readonly embedded = input<boolean>(false);
 
   readonly saved = output<Omit<Business, 'id' | 'ownerId' | 'createdAt'>>();
+  readonly statusChange = output<'form' | 'pending' | 'success'>();
 
   // data exposed to the template
   readonly sectionIds = SECTION_IDS;
@@ -377,6 +378,11 @@ export class BusinessRegistrationComponent implements AfterViewInit {
       if (biz) {
         untracked(() => this.applyBusiness(biz));
       }
+    });
+
+    effect(() => {
+      const status = this.registrationStatus();
+      untracked(() => this.statusChange.emit(status));
     });
 
     this.destroyRef.onDestroy(() => {
