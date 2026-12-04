@@ -55,8 +55,9 @@ export class DiscoverComponent {
     });
   }
 
-  onView(id: number): void {
-    void this.router.navigate(['/business', id]);
+  onView(id: number) {
+    // pagina de detalii a businessului nu exista inca
+    console.log('view business', id);
   }
 
   setCity(value: string): void {
