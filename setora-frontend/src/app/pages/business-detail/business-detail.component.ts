@@ -10,7 +10,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
-import { catchError, EMPTY, forkJoin, map, Observable, switchMap, tap } from 'rxjs';
+import { catchError, EMPTY, forkJoin, map, Observable, of, Subject, switchMap, tap } from 'rxjs';
 import { BusinessApi } from '../../core/api/business.api';
 import { ReviewApi } from '../../core/api/review.api';
 import { FavoriteService } from '../../core/services/favourite.service';
@@ -84,6 +84,7 @@ export class BusinessDetailComponent {
   readonly selectedEmployee = signal<TeamMember | null>(null);
   readonly employeeServices = signal<ServiceOffer[]>([]);
   readonly employeeServicesLoading = signal(false);
+  private readonly employeeSelection$ = new Subject<TeamMember | null>();
 
   readonly photos = computed(() => this.business()?.photoUrls ?? []);
   readonly hasMoreReviews = computed(() => {
@@ -96,9 +97,8 @@ export class BusinessDetailComponent {
 
     effect(() => {
       const business = this.business();
-      const user = this.users.currentUser();
       this.crumbs.set([
-        { label: user?.username ?? '', url: '/settings' },
+        { label: 'Setora' },
         { labelKey: 'NAV.DISCOVER', url: '/discover' },
         ...(business ? [{ label: business.name }] : []),
       ]);
@@ -107,13 +107,36 @@ export class BusinessDetailComponent {
     this.destroyRef.onDestroy(() => this.crumbs.clear());
     this.destroyRef.onDestroy(() => this.avatars.release());
 
+    this.employeeSelection$
+      .pipe(
+        tap((member) => {
+          this.selectedEmployee.set(member);
+          this.employeeServices.set([]);
+          this.employeeServicesLoading.set(member !== null);
+        }),
+        switchMap((member) =>
+          member === null
+            ? EMPTY
+            : this.api.getEmployeeServices(member.id).pipe(
+                map((list) => list.filter((s) => s.active).map(toServiceOffer)),
+                catchError(() => of([] as ServiceOffer[])),
+                tap((services) => {
+                  this.employeeServices.set(services);
+                  this.employeeServicesLoading.set(false);
+                }),
+              ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
+
     this.route.paramMap
       .pipe(
         map((p) => Number(p.get('id'))),
         tap(() => {
           this.loading.set(true);
           this.failed.set(false);
-          this.selectedEmployee.set(null);
+          this.employeeSelection$.next(null);
         }),
         switchMap((id) => this.loadAll(id)),
         takeUntilDestroyed(),
@@ -155,23 +178,11 @@ export class BusinessDetailComponent {
   }
 
   openEmployee(member: TeamMember): void {
-    this.selectedEmployee.set(member);
-    this.employeeServices.set([]);
-    this.employeeServicesLoading.set(true);
+    this.employeeSelection$.next(member);
+  }
 
-    this.api
-      .getEmployeeServices(member.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (list) => {
-          this.employeeServices.set(list.filter((s) => s.active).map(toServiceOffer));
-          this.employeeServicesLoading.set(false);
-        },
-        error: () => {
-          this.employeeServices.set([]);
-          this.employeeServicesLoading.set(false);
-        },
-      });
+  closeEmployee(): void {
+    this.employeeSelection$.next(null);
   }
 
   private loadAll(id: number) {

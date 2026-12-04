@@ -38,7 +38,7 @@
       [employee]="employee"
       [services]="employeeServices()"
       [loading]="employeeServicesLoading()"
-      (closed)="selectedEmployee.set(null)"
+      (closed)="closeEmployee()"
     />
   }
 }

@@ -606,6 +606,8 @@
     "NO_REVIEWABLE_SHORT": "Nu ai programări finalizate de recenzat",
     "EMAIL_BUSINESS": "E-mail business",
     "PHONE_BUSINESS": "Telefon business",
-    "BUSINESS_DETAIL.NO_PHOTOS": "Nu exista poze pentru acest business"
+    "NO_PHOTOS": "Nu exista poze pentru acest business",
+    "LINK_COPIED_SHORT": "Link copiat",
+    "LINK_COPY_FAILED_SHORT": "Copierea a eșuat"
   }
 }

@@ -21,9 +21,22 @@
       <span>{{ (isSaved() ? 'BUSINESS_DETAIL.SAVED' : 'BUSINESS_DETAIL.SAVE') | transloco }}</span>
     </button>
 
-    <button type="button" class="btn" (click)="share()">
-      <svg lucideShare2 [size]="18" aria-hidden="true"></svg>
-      <span>{{ 'BUSINESS_DETAIL.SHARE' | transloco }}</span>
+    <button
+      type="button"
+      class="btn"
+      [class.is-success]="shareState() === 'copied'"
+      [attr.aria-live]="'polite'"
+      (click)="share()"
+    >
+      @if (shareState() === 'copied') {
+        <svg lucideCheck [size]="18" aria-hidden="true"></svg>
+        <span>{{ 'BUSINESS_DETAIL.LINK_COPIED_SHORT' | transloco }}</span>
+      } @else if (shareState() === 'failed') {
+        <span>{{ 'BUSINESS_DETAIL.LINK_COPY_FAILED_SHORT' | transloco }}</span>
+      } @else {
+        <svg lucideShare2 [size]="18" aria-hidden="true"></svg>
+        <span>{{ 'BUSINESS_DETAIL.SHARE' | transloco }}</span>
+      }
     </button>
   </div>
 

@@ -18,7 +18,9 @@ export class BusinessGalleryComponent {
 
   readonly visible = computed(() => this.photos().filter((p) => !this.failed().has(p)));
 
-  readonly current = computed(() => Math.min(this.index(), Math.max(0, this.visible().length - 1)));
+  readonly current = computed(() =>
+    Math.min(this.index(), Math.max(0, this.visible().length - 1)),
+  );
 
   /** Eroare de rețea sau format invalid. */
   onError(src: string): void {
@@ -33,11 +35,13 @@ export class BusinessGalleryComponent {
 
   prev(): void {
     const n = this.visible().length;
+    if (n === 0) return;
     this.index.set((this.current() - 1 + n) % n);
   }
 
   next(): void {
     const n = this.visible().length;
+    if (n === 0) return;
     this.index.set((this.current() + 1) % n);
   }
 

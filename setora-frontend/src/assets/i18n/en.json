@@ -542,7 +542,7 @@
     "CANCEL": "Cancel",
     "CONFIRM": "Confirm"
   },
-  "BUSINESS_DETAIL": {
+    "BUSINESS_DETAIL": {
     "BREADCRUMB": "Business details",
     "LOADING": "Loading...",
     "ERROR": "We couldn't load this business.",
@@ -605,6 +605,9 @@
     "LOAD_MORE": "Load more reviews",
     "NO_REVIEWABLE_SHORT": "No completed appointments to review",
     "EMAIL_BUSINESS": "Business email",
-    "PHONE_BUSINESS": "Business phone"
+    "PHONE_BUSINESS": "Business phone",
+    "NO_PHOTOS": "There are no photos for this business",
+    "LINK_COPIED_SHORT": "Link copied",
+    "LINK_COPY_FAILED_SHORT": "Copy failed"
   }
 }

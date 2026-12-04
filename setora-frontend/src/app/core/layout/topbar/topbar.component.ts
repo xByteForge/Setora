@@ -93,8 +93,7 @@ export class TopbarComponent {
     const override = this.crumbs.override();
     if (override) return override;
 
-    const username = this.users.currentUser()?.username;
-    return [...(username ? [{ label: username, url: '/settings' }] : []), ...this.routeCrumbs()];
+    return [{ label: 'Setora' }, ...this.routeCrumbs()];
   });
 
   readonly languages = ['ro', 'en'];

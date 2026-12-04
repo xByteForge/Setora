@@ -83,19 +83,6 @@ export class SidebarComponent {
     return u ? `${u.firstName} ${u.lastName}` : '';
   });
 
-  readonly userRole = computed(() => {
-    switch (this.currentUser()?.role) {
-      case 'ADMIN':
-        return 'Administrator';
-      case 'EMPLOYEE':
-        return 'Employee';
-      case 'CLIENT':
-        return 'Client';
-      default:
-        return '';
-    }
-  });
-
   readonly userInitials = computed(() => {
     const u = this.currentUser();
     if (!u) return '';
