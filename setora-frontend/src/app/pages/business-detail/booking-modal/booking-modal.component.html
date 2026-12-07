@@ -1,0 +1,128 @@
+<app-modal
+  [title]="'BUSINESS_DETAIL.BOOK_TITLE' | transloco"
+  [closable]="state() !== 'submitting'"
+  (closed)="closed.emit()"
+>
+  @switch (state()) {
+    @case ('form') {
+      <div class="summary">
+        <div class="summary-top">
+          <strong>{{ service().name }}</strong>
+          <span>{{ 'BUSINESS_DETAIL.PRICE' | transloco: { price: service().price } }}</span>
+        </div>
+        <div class="summary-detail">
+          {{ 'BUSINESS_DETAIL.DURATION' | transloco: { minutes: service().durationMinutes } }}
+          @if (form.controls.time.value) {
+            · {{ form.controls.time.value }}–{{ endTime() }}
+          }
+        </div>
+      </div>
+
+      @if (eligibleEmployees().length === 0) {
+        <p class="error">{{ 'BUSINESS_DETAIL.NO_SPECIALIST' | transloco }}</p>
+      } @else {
+        <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <label class="field">
+            <span class="label">{{ 'BUSINESS_DETAIL.SPECIALIST' | transloco }}</span>
+            @if (eligibleEmployees().length > 1) {
+              <select class="input" formControlName="employeeId">
+                <option [ngValue]="0" disabled>
+                  {{ 'BUSINESS_DETAIL.PICK_SPECIALIST' | transloco }}
+                </option>
+                @for (e of eligibleEmployees(); track e.id) {
+                  <option [ngValue]="e.id">{{ e.name }}</option>
+                }
+              </select>
+            } @else {
+              <span class="static">{{ eligibleEmployees()[0].name }}</span>
+            }
+          </label>
+
+          <label class="field">
+            <span class="label">{{ 'BUSINESS_DETAIL.DATE' | transloco }}</span>
+            <input class="input" type="date" formControlName="date" [min]="minDate" />
+          </label>
+
+          <label class="field">
+            <span class="label">{{ 'BUSINESS_DETAIL.TIME' | transloco }}</span>
+            @if (form.controls.employeeId.value < 1) {
+              <span class="hint">{{ 'BUSINESS_DETAIL.PICK_SPECIALIST' | transloco }}</span>
+            } @else if (!form.controls.date.value) {
+              <span class="hint">{{ 'BUSINESS_DETAIL.SELECT_DATE' | transloco }}</span>
+            } @else if (slotsLoading()) {
+              <span class="hint">{{ 'BUSINESS_DETAIL.LOADING_SLOTS' | transloco }}</span>
+            } @else if (slots().length === 0) {
+              <span class="hint">{{ 'BUSINESS_DETAIL.NO_SLOTS' | transloco }}</span>
+            } @else {
+              <select class="input" formControlName="time">
+                <option value="" disabled>{{ 'BUSINESS_DETAIL.PICK_TIME' | transloco }}</option>
+                @for (t of slots(); track t) {
+                  <option [value]="t">{{ t }}</option>
+                }
+              </select>
+            }
+          </label>
+
+          <label class="field">
+            <span class="label">{{ 'APPOINTMENTS.FORM.NOTE' | transloco }}</span>
+            <textarea
+              class="input textarea"
+              rows="3"
+              formControlName="clientNote"
+              [placeholder]="'APPOINTMENTS.FORM.NOTE_PLACEHOLDER' | transloco"
+            ></textarea>
+          </label>
+
+          <div class="actions">
+            <button type="button" class="btn-secondary" (click)="closed.emit()">
+              {{ 'APPOINTMENTS.FORM.CANCEL' | transloco }}
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="!canSubmit()">
+              {{ 'BUSINESS_DETAIL.CREATE_APPOINTMENT' | transloco }}
+            </button>
+          </div>
+        </form>
+      }
+    }
+
+    @case ('submitting') {
+      <div class="center" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>{{ 'BUSINESS_DETAIL.BOOKING_LOADING' | transloco }}</p>
+      </div>
+    }
+
+    @case ('success') {
+      <div class="center">
+        <span class="badge badge--ok" aria-hidden="true">
+          <svg lucideCheck [size]="28"></svg>
+        </span>
+        <h3>{{ 'BUSINESS_DETAIL.BOOKING_SUCCESS_TITLE' | transloco }}</h3>
+        <p>{{ 'BUSINESS_DETAIL.BOOKING_SUCCESS_TEXT' | transloco }}</p>
+        <div class="actions">
+          <button type="button" class="btn-primary" (click)="closed.emit()">
+            {{ 'BUSINESS_DETAIL.DONE' | transloco }}
+          </button>
+        </div>
+      </div>
+    }
+
+    @case ('error') {
+      <div class="center">
+        <span class="badge badge--err" aria-hidden="true">
+          <svg lucideX [size]="28"></svg>
+        </span>
+        <h3>{{ 'BUSINESS_DETAIL.BOOKING_ERROR_TITLE' | transloco }}</h3>
+        <p>{{ 'BUSINESS_DETAIL.BOOKING_ERROR_TEXT' | transloco }}</p>
+        <div class="actions">
+          <button type="button" class="btn-secondary" (click)="closed.emit()">
+            {{ 'BUSINESS_DETAIL.CLOSE' | transloco }}
+          </button>
+          <button type="button" class="btn-primary" (click)="retry()">
+            {{ 'BUSINESS_DETAIL.TRY_AGAIN' | transloco }}
+          </button>
+        </div>
+      </div>
+    }
+  }
+</app-modal>

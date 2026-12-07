@@ -35,6 +35,7 @@ import { BusinessReviewsComponent } from './business-reviews/business-reviews.co
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessTeamComponent } from './business-team/business-team.component';
 import { EmployeeServicesModalComponent } from './employee-services-modal/employee-services-modal.component';
+import { BookingModalComponent } from './booking-modal/booking-modal.component';
 
 interface ReviewData {
   summary: ReviewSummary;
@@ -54,6 +55,7 @@ interface ReviewData {
     BusinessInfoComponent,
     BusinessReviewsComponent,
     EmployeeServicesModalComponent,
+    BookingModalComponent,
   ],
   templateUrl: './business-detail.component.html',
   styleUrl: './business-detail.component.css',
@@ -85,6 +87,9 @@ export class BusinessDetailComponent {
   readonly employeeServices = signal<ServiceOffer[]>([]);
   readonly employeeServicesLoading = signal(false);
   private readonly employeeSelection$ = new Subject<TeamMember | null>();
+
+  readonly selectedService = signal<ServiceOffer | null>(null);
+  readonly currentUserId = computed(() => this.users.currentUser()?.id ?? null);
 
   readonly photos = computed(() => this.business()?.photoUrls ?? []);
   readonly hasMoreReviews = computed(() => {
@@ -137,6 +142,7 @@ export class BusinessDetailComponent {
           this.loading.set(true);
           this.failed.set(false);
           this.employeeSelection$.next(null);
+          this.selectedService.set(null);
         }),
         switchMap((id) => this.loadAll(id)),
         takeUntilDestroyed(),

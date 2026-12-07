@@ -711,6 +711,7 @@
     "PHONE_BUSINESS": "Business phone",
     "NO_PHOTOS": "There are no photos for this business",
     "LINK_COPIED_SHORT": "Link copied",
-    "LINK_COPY_FAILED_SHORT": "Copy failed"
+    "LINK_COPY_FAILED_SHORT": "Copy failed",
+    "PICK_SPECIALIST": "Choose a specialist"
   }
 }
