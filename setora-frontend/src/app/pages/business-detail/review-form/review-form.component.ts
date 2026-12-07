@@ -28,7 +28,6 @@ const MAX_COMMENT_LENGTH = 1000;
 export class ReviewFormComponent {
   private readonly fb = inject(FormBuilder);
 
-  /** Programările finalizate, fără recenzie, din care userul alege la ce se referă. */
   readonly bookings = input<ReviewableBooking[]>([]);
   readonly submitReview = output<NewReview>();
 
@@ -39,7 +38,7 @@ export class ReviewFormComponent {
 
   readonly form = this.fb.nonNullable.group({
     appointmentId: [0],
-    comment: ['', [Validators.required, Validators.maxLength(MAX_COMMENT_LENGTH)]],
+    comment: ['', [Validators.maxLength(MAX_COMMENT_LENGTH)]],
   });
 
   private readonly appointmentId = toSignal(this.form.controls.appointmentId.valueChanges, {
@@ -51,7 +50,7 @@ export class ReviewFormComponent {
 
   readonly length = computed(() => this.comment().length);
   readonly canSubmit = computed(
-    () => this.rating() > 0 && this.appointmentId() > 0 && this.comment().trim().length > 0,
+    () => this.rating() > 0 && this.appointmentId() > 0 && this.length() <= MAX_COMMENT_LENGTH,
   );
 
   setRating(n: number): void {

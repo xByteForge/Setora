@@ -34,6 +34,7 @@ export interface TeamMember {
   bio: string;
   yearsOfExperience: number | null;
   avatarUrl: string | null;
+  serviceIds: number[];
 }
 
 export interface Review {

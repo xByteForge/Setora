@@ -55,5 +55,6 @@ function toTeamMember(e: EmployeeResponse): TeamMember {
     bio: '',
     yearsOfExperience: null,
     avatarUrl: null,
+    serviceIds: e.serviceIds,
   };
 }
