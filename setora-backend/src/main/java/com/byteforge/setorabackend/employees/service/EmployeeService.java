@@ -21,9 +21,10 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
+
+import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.ServiceItemRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -49,6 +50,7 @@ public class EmployeeService {
     private final BusinessRepository businessRepository;
     private final UserService userService;
     private final UserRepository userRepository;
+    private final ServiceItemRepository serviceItemRepository;
 
     @Transactional(readOnly = true)
     public WorkingHours getWorkingHours(int employeeId) {
@@ -373,4 +375,33 @@ public class EmployeeService {
         log.info("Employee deleted: employeeId={}, businessId={}", employeeId, businessId);
     }
 
+    @Transactional
+    public EmployeeResponseDto updateEmployeeServices(int businessId, int employeeId, int currentUserId, UpdateEmployeeServicesRequestDto request) {
+        findOwnedBusiness(businessId, currentUserId);
+
+        Employee employee = findEmployeeForBusiness(businessId, employeeId);
+
+        if (request == null || request.serviceIds() == null)
+            throw new IllegalArgumentException("Service IDs are required");
+
+        if (request.serviceIds().contains(null))
+            throw new IllegalArgumentException("Service IDs cannot contain null");
+
+        Set<Integer> ids = new HashSet<>(request.serviceIds());
+        List<ServiceItem> services = serviceItemRepository.findAllById(ids);
+
+        if (services.size() != ids.size())
+            throw new EntityNotFoundException("One or more services were not found");
+
+        for (ServiceItem service: services)
+            if (service.getBusiness().getId() != businessId)
+                throw new IllegalArgumentException("All services must belong to the employee's business");
+
+        employee.getServiceItems().clear();
+        employee.getServiceItems().addAll(services);
+
+        Employee saved = employeeRepository.saveAndFlush(employee);
+
+        log.info("Employee services updated: employeeId={}, businessId={}", employeeId, businessId);
+        return EmployeeResponseDto.from(saved);    }
 }

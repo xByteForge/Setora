@@ -7,6 +7,7 @@ import com.byteforge.setorabackend.common.PaginationParams;
 import com.byteforge.setorabackend.employees.model.CreateEmployeeRequestDto;
 import com.byteforge.setorabackend.employees.model.EmployeeResponseDto;
 import com.byteforge.setorabackend.employees.model.UpdateEmployeeRequestDto;
+import com.byteforge.setorabackend.employees.model.UpdateEmployeeServicesRequestDto;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
 import com.byteforge.setorabackend.serviceItem.ServiceItemService;
 import com.byteforge.setorabackend.serviceItem.dtos.SaveServiceRequestDto;
@@ -119,5 +120,12 @@ public class BusinessController {
 
         employeeService.deleteEmployee(businessId, employeeId, userId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/{businessId}/employees/{employeeId}/services")
+    public ResponseEntity<EmployeeResponseDto> updateEmployeeServices(@PathVariable int businessId, @PathVariable int employeeId, @AuthenticationPrincipal Jwt jwt, @RequestBody UpdateEmployeeServicesRequestDto request) {
+        int userId = Integer.parseInt(jwt.getSubject());
+
+        return ResponseEntity.ok(employeeService.updateEmployeeServices(businessId, employeeId, userId, request));
     }
 }
