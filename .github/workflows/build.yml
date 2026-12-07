@@ -18,8 +18,8 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_DB: setoradb
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: setora
+          POSTGRES_PASSWORD: 123456789
         ports:
           - 5432:5432
         options: >-
