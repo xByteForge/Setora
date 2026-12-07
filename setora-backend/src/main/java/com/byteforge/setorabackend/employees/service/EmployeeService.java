@@ -3,13 +3,13 @@ package com.byteforge.setorabackend.employees.service;
 import com.byteforge.setorabackend.appointment.Appointment;
 import com.byteforge.setorabackend.appointment.AppointmentRepository;
 import com.byteforge.setorabackend.appointment.AppointmentStatus;
-import com.byteforge.setorabackend.auth.User;
-import com.byteforge.setorabackend.auth.UserRepository;
-import com.byteforge.setorabackend.auth.UserRole;
-import com.byteforge.setorabackend.auth.UserService;
-import com.byteforge.setorabackend.auth.dtos.UserResponseDto;
-import com.byteforge.setorabackend.business.Business;
-import com.byteforge.setorabackend.business.BusinessRepository;
+import com.byteforge.setorabackend.user.User;
+import com.byteforge.setorabackend.user.UserRepository;
+import com.byteforge.setorabackend.user.UserRole;
+import com.byteforge.setorabackend.user.UserService;
+import com.byteforge.setorabackend.user.dtos.UserResponseDto;
+import com.byteforge.setorabackend.business.model.Business;
+import com.byteforge.setorabackend.business.repository.BusinessRepository;
 import com.byteforge.setorabackend.common.PaginationParams;
 import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.*;
@@ -25,7 +25,6 @@ import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.ServiceItemRepository;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,8 +39,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import jakarta.persistence.EntityNotFoundException;
-import com.byteforge.setorabackend.error.ConflictException;
+import com.byteforge.setorabackend.error.exceptions.ConflictException;
 
 @Service
 @RequiredArgsConstructor
@@ -265,8 +263,6 @@ public class EmployeeService {
     /** Must be called inside a transaction; the row lock is held until it ends. */
     public Employee findByIdForUpdate(int id) {
         return employeeRepository
-                .findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Employee not found"));
                 .findByIdForUpdate(id)
                 .orElseThrow(() -> new EntityNotFoundException("Employee not found"));
     }

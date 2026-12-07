@@ -3,8 +3,7 @@ package com.byteforge.setorabackend.error;
 import com.byteforge.setorabackend.error.exceptions.*;
 import jakarta.persistence.EntityNotFoundException;
 
-import java.nio.file.AccessDeniedException;
-import java.util.Map;
+import org.springframework.security.access.AccessDeniedException;
 import java.util.stream.Collectors;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -12,7 +11,6 @@ import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -110,15 +108,12 @@ public class GlobalExceptionHandler {
     // STANDARD EXCEPTIONS
     // ==========================================
 
-//    @ExceptionHandler(EntityNotFoundException.class)
-//    public ResponseEntity<Map<String, String>> handleNotFound(EntityNotFoundException ex) {
-//        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", ex.getMessage()));
-//    }
-
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleInvalidArgument(IllegalArgumentException ex) {
-        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    public ResponseEntity<@NonNull ApiErrorResponse> handleInvalidArgument(IllegalArgumentException ex) {
+        return error(HttpStatus.BAD_REQUEST, "INVALID_INPUT", ex.getMessage(), "");
     }
+
+    @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<@NonNull ApiErrorResponse> handleNotFound(EntityNotFoundException ex) {
         return error(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage(), "");
     }
@@ -150,20 +145,10 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST", "The request body is missing or malformed.", "");
     }
 
-    @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Map<String, String>> handleAccessDenied(AccessDeniedException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", ex.getMessage()));
-    }
-
     @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<Map<String, String>> handleConflict(ConflictException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", ex.getMessage()));
+    public ResponseEntity<@NonNull ApiErrorResponse> handleConflict(ConflictException ex) {
+        return error(HttpStatus.CONFLICT, "CONFLICT", ex.getMessage(), "");
     }
-
-//    @ExceptionHandler(EntityNotFoundException.class)
-//    public ResponseEntity<Map<String, String>> handleInvalidParameter(EntityNotFoundException ex) {
-//        return ResponseEntity.badRequest().body(Map.of("message", "Entity not found:  " + ex.getMessage()));
-//    }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<@NonNull ApiErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {

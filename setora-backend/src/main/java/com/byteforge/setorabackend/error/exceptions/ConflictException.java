@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.error;
+package com.byteforge.setorabackend.error.exceptions;
 
 public class ConflictException extends RuntimeException {
     public ConflictException(String message) {

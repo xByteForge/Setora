@@ -1,11 +1,11 @@
 package com.byteforge.setorabackend.serviceItem;
 
 import com.byteforge.setorabackend.appointment.AppointmentRepository;
-import com.byteforge.setorabackend.business.Business;
-import com.byteforge.setorabackend.business.BusinessRepository;
+import com.byteforge.setorabackend.business.model.Business;
+import com.byteforge.setorabackend.business.repository.BusinessRepository;
 import com.byteforge.setorabackend.common.PaginationParams;
 import com.byteforge.setorabackend.employees.repository.EmployeeRepository;
-import com.byteforge.setorabackend.error.ConflictException;
+import com.byteforge.setorabackend.error.exceptions.ConflictException;
 import com.byteforge.setorabackend.serviceItem.dtos.SaveServiceRequestDto;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
 import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
@@ -58,7 +58,7 @@ public class ServiceItemService {
                 Sort.by(Sort.Direction.ASC, "id")
         );
 
-        return serviceItemRepository.findByBusinessId(businessId, pageable).map(ServiceResponseDto::from);
+        return serviceItemRepository.findByBusinessId(businessId, pageable).map(serviceItemMapper::toResponseDto);
     }
 
     private Business findOwnedBusiness(int businessId, int currentUserId) {
@@ -103,7 +103,7 @@ public class ServiceItemService {
 
     @Transactional(readOnly = true)
     public ServiceResponseDto getServiceByBusinessId(int businessId, int serviceId) {
-        return ServiceResponseDto.from(findServiceForBusiness(businessId, serviceId));
+        return serviceItemMapper.toResponseDto(findServiceForBusiness(businessId, serviceId));
     }
 
     @Transactional
@@ -117,7 +117,7 @@ public class ServiceItemService {
         ServiceItem saved = serviceItemRepository.saveAndFlush(service);
 
         log.info("Service created: serviceId={}, businessId={}", saved.getId(), businessId);
-        return ServiceResponseDto.from(saved);
+        return serviceItemMapper.toResponseDto(saved);
     }
 
     @Transactional
@@ -130,7 +130,7 @@ public class ServiceItemService {
         ServiceItem saved = serviceItemRepository.saveAndFlush(service);
 
         log.info("Service updated: serviceId={}, businessId={}", serviceId, businessId);
-        return ServiceResponseDto.from(saved);
+        return serviceItemMapper.toResponseDto(saved);
     }
 
     @Transactional

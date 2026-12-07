@@ -1,6 +1,6 @@
 package com.byteforge.setorabackend.employees.model;
 
-import com.byteforge.setorabackend.auth.dtos.UpdateUserRequestDto;
+import com.byteforge.setorabackend.user.dtos.UpdateUserRequestDto;
 import jakarta.validation.Valid;
 
 public record UpdateEmployeeRequestDto(

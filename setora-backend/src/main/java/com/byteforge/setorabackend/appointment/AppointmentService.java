@@ -9,7 +9,7 @@ import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.model.WorkSchedule;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
-import com.byteforge.setorabackend.error.ConflictException;
+import com.byteforge.setorabackend.error.exceptions.ConflictException;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
@@ -31,10 +31,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -247,11 +245,8 @@ public class AppointmentService {
         Employee employee = employeeService.findByIdForUpdate(request.employeeId());
 
         Business business = service.getBusiness();
-        if (request.businessId() != business.getId())
-            throw new IllegalArgumentException("Service does not belong to the specified business");
 
         validateEmployeeService(employee, service);
-
         BusinessConsistency.requireEmployeeWorksForService(employee, service);
         BusinessConsistency.requireServiceInBusiness(service, request.businessId());
 
@@ -325,9 +320,6 @@ public class AppointmentService {
     }
 
     private void validateEmployeeService(Employee employee, ServiceItem service) {
-        if (employee.getBusiness().getId() != service.getBusiness().getId())
-            throw new IllegalArgumentException("Employee and service must belong to the same business");
-
         if (!employee.isActive() || employee.getUser().isDeleted())
             throw new ConflictException("Employee is inactive");
 
