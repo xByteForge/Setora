@@ -27,6 +27,7 @@
     "@lucide/angular": "^1.71.0",
     "@ngneat/transloco": "^6.0.4",
     "express": "^5.1.0",
+    "lint-staged": "^17.6.2",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
