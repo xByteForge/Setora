@@ -8,6 +8,7 @@ import com.byteforge.setorabackend.business.BusinessService;
 import com.byteforge.setorabackend.common.DateTimeInterval;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
+import com.byteforge.setorabackend.error.ConflictException;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.ServiceItemService;
 import jakarta.validation.Valid;
@@ -151,11 +152,7 @@ public class AppointmentService {
         Employee employee = employeeService.findById(request.employeeId());
 
         Business business = service.getBusiness();
-
-        if (employee.getBusiness().getId() != business.getId()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Employee does not belong to the business offering this service");
-        }
+        validateEmployeeService(employee, service);
 
         if (request.businessId() != null && request.businessId() != business.getId()) {
             throw new ResponseStatusException(
@@ -239,6 +236,10 @@ public class AppointmentService {
         Employee employee = employeeService.findById(request.employeeId());
 
         Business business = service.getBusiness();
+        if (request.businessId() != business.getId())
+            throw new IllegalArgumentException("Service does not belong to the specified business");
+
+        validateEmployeeService(employee, service);
 
         User client = userService.findByEmail("ghost@gmail.com");
 
@@ -312,4 +313,21 @@ public class AppointmentService {
     public List<Appointment> findByBusinessIdAndDateRange(Integer businessId, Instant start, Instant end) {
         return appointmentRepository.findByBusinessIdAndDateRange(businessId, start, end);
     }
+
+    private void validateEmployeeService(Employee employee, ServiceItem service) {
+        if (employee.getBusiness().getId() != service.getBusiness().getId())
+            throw new IllegalArgumentException("Employee and service must belong to the same business");
+
+        if (!employee.isActive() || employee.getUser().isDeleted())
+            throw new ConflictException("Employee is inactive");
+
+        if (!service.isActive())
+            throw new ConflictException("Service is inactive");
+
+        boolean assigned = employee.getServiceItems().stream().anyMatch(item -> item.getId() == service.getId());
+
+        if (!assigned)
+            throw new ConflictException("Employee is not assigned to this service");
+    }
+
 }
