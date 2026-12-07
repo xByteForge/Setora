@@ -48,6 +48,7 @@ public interface AppointmentRepository
 
     // for cascade check
     boolean existsByServiceItem_Id(int serviceId);
+
     boolean existsByEmployeeId(int employeeId);
 
     @Query("""

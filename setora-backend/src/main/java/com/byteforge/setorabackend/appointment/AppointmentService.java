@@ -320,18 +320,14 @@ public class AppointmentService {
     }
 
     private void validateEmployeeService(Employee employee, ServiceItem service) {
-        if (!employee.isActive() || employee.getUser().isDeleted())
-            throw new ConflictException("Employee is inactive");
+        if (!employee.isActive() || employee.getUser().isDeleted()) throw new ConflictException("Employee is inactive");
 
-        if (!service.isActive())
-            throw new ConflictException("Service is inactive");
+        if (!service.isActive()) throw new ConflictException("Service is inactive");
 
         boolean assigned = employee.getServiceItems().stream().anyMatch(item -> item.getId() == service.getId());
 
-        if (!assigned)
-            throw new ConflictException("Employee is not assigned to this service");
+        if (!assigned) throw new ConflictException("Employee is not assigned to this service");
     }
-
 
     public List<Appointment> findByEmployeeIdInInterval(int employeeId, Instant start, Instant end) {
         if (start == null || end == null || !start.isBefore(end)) {

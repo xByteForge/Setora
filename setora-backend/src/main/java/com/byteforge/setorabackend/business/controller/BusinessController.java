@@ -112,10 +112,8 @@ public class BusinessController {
 
     @GetMapping("/{businessId}/services/page")
     public ResponseEntity<Page<ServiceResponseDto>> getPaginatedServices(
-            @PathVariable int businessId,
-            @Valid @ModelAttribute PaginationParams pageParams) {
-        return ResponseEntity.ok(
-                serviceItemService.getServiceByBusinessIdPaginated(businessId, pageParams));
+            @PathVariable int businessId, @Valid @ModelAttribute PaginationParams pageParams) {
+        return ResponseEntity.ok(serviceItemService.getServiceByBusinessIdPaginated(businessId, pageParams));
     }
 
     @GetMapping("/{businessId}/services/{serviceId}")
@@ -133,8 +131,7 @@ public class BusinessController {
         int userId = Integer.parseInt(jwt.getSubject());
         ServiceResponseDto response = serviceItemService.createService(businessId, userId, request);
 
-        return ResponseEntity.created(
-                        URI.create("/api/businesses/" + businessId + "/services/" + response.id()))
+        return ResponseEntity.created(URI.create("/api/businesses/" + businessId + "/services/" + response.id()))
                 .body(response);
     }
 
@@ -147,15 +144,12 @@ public class BusinessController {
 
         int userId = Integer.parseInt(jwt.getSubject());
 
-        return ResponseEntity.ok(
-                serviceItemService.updateService(businessId, serviceId, userId, request));
+        return ResponseEntity.ok(serviceItemService.updateService(businessId, serviceId, userId, request));
     }
 
     @DeleteMapping("/{businessId}/services/{serviceId}")
     public ResponseEntity<Void> deleteService(
-            @PathVariable int businessId,
-            @PathVariable int serviceId,
-            @AuthenticationPrincipal Jwt jwt) {
+            @PathVariable int businessId, @PathVariable int serviceId, @AuthenticationPrincipal Jwt jwt) {
 
         int userId = Integer.parseInt(jwt.getSubject());
         serviceItemService.deleteService(businessId, serviceId, userId);
@@ -165,17 +159,14 @@ public class BusinessController {
 
     @GetMapping("/{businessId}/employees/page")
     public ResponseEntity<Page<EmployeeResponseDto>> getPaginatedEmployees(
-            @PathVariable int businessId,
-            @Valid @ModelAttribute PaginationParams pageParams) {
-        return ResponseEntity.ok(
-                employeeService.getEmployeesByBusinessIdPaginated(businessId, pageParams));
+            @PathVariable int businessId, @Valid @ModelAttribute PaginationParams pageParams) {
+        return ResponseEntity.ok(employeeService.getEmployeesByBusinessIdPaginated(businessId, pageParams));
     }
 
     @GetMapping("/{businessId}/employees/{employeeId}")
     public ResponseEntity<EmployeeResponseDto> getEmployeeById(
             @PathVariable int businessId, @PathVariable int employeeId) {
-        return ResponseEntity.ok(
-                employeeService.getEmployeeByBusinessId(businessId, employeeId));
+        return ResponseEntity.ok(employeeService.getEmployeeByBusinessId(businessId, employeeId));
     }
 
     @PostMapping("/{businessId}/employees")
@@ -187,8 +178,7 @@ public class BusinessController {
         int userId = Integer.parseInt(jwt.getSubject());
         EmployeeResponseDto response = employeeService.createEmployee(businessId, userId, request);
 
-        return ResponseEntity.created(
-                        URI.create("/api/businesses/" + businessId + "/employees/" + response.id()))
+        return ResponseEntity.created(URI.create("/api/businesses/" + businessId + "/employees/" + response.id()))
                 .body(response);
     }
 
@@ -201,15 +191,12 @@ public class BusinessController {
 
         int userId = Integer.parseInt(jwt.getSubject());
 
-        return ResponseEntity.ok(
-                employeeService.updateEmployee(businessId, employeeId, userId, request));
+        return ResponseEntity.ok(employeeService.updateEmployee(businessId, employeeId, userId, request));
     }
 
     @DeleteMapping("/{businessId}/employees/{employeeId}")
     public ResponseEntity<Void> deleteEmployee(
-            @PathVariable int businessId,
-            @PathVariable int employeeId,
-            @AuthenticationPrincipal Jwt jwt) {
+            @PathVariable int businessId, @PathVariable int employeeId, @AuthenticationPrincipal Jwt jwt) {
 
         int userId = Integer.parseInt(jwt.getSubject());
         employeeService.deleteEmployee(businessId, employeeId, userId);
@@ -226,8 +213,6 @@ public class BusinessController {
 
         int userId = Integer.parseInt(jwt.getSubject());
 
-        return ResponseEntity.ok(
-                employeeService.updateEmployeeServices(businessId, employeeId, userId, request));
+        return ResponseEntity.ok(employeeService.updateEmployeeServices(businessId, employeeId, userId, request));
     }
-
 }

@@ -17,11 +17,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -49,20 +47,16 @@ public class ServiceItemService {
 
     @Transactional(readOnly = true)
     public Page<ServiceResponseDto> getServiceByBusinessIdPaginated(int businessId, PaginationParams pageParams) {
-        if (!businessRepository.existsById(businessId))
-            throw new EntityNotFoundException("Business not found");
+        if (!businessRepository.existsById(businessId)) throw new EntityNotFoundException("Business not found");
 
-        PageRequest pageable = PageRequest.of(
-                pageParams.page(),
-                pageParams.size(),
-                Sort.by(Sort.Direction.ASC, "id")
-        );
+        PageRequest pageable = PageRequest.of(pageParams.page(), pageParams.size(), Sort.by(Sort.Direction.ASC, "id"));
 
         return serviceItemRepository.findByBusinessId(businessId, pageable).map(serviceItemMapper::toResponseDto);
     }
 
     private Business findOwnedBusiness(int businessId, int currentUserId) {
-        Business business = businessRepository.findById(businessId)
+        Business business = businessRepository
+                .findById(businessId)
                 .orElseThrow(() -> new EntityNotFoundException("Business not found"));
 
         if (business.getOwner().getId() != currentUserId) {
@@ -73,7 +67,8 @@ public class ServiceItemService {
     }
 
     private ServiceItem findServiceForBusiness(int businessId, int serviceId) {
-        return serviceItemRepository.findByIdAndBusinessId(serviceId, businessId)
+        return serviceItemRepository
+                .findByIdAndBusinessId(serviceId, businessId)
                 .orElseThrow(() -> new EntityNotFoundException("Service not found"));
     }
 
@@ -84,17 +79,15 @@ public class ServiceItemService {
         if (request.price() == null || request.price().signum() < 0)
             throw new IllegalArgumentException("Price must be non-negative");
 
-        if (request.durationMinutes() <= 0)
-            throw new IllegalArgumentException("Duration must be positive");
+        if (request.durationMinutes() <= 0) throw new IllegalArgumentException("Duration must be positive");
 
-        if (request.active() == null)
-            throw new IllegalArgumentException("Active status is required");
+        if (request.active() == null) throw new IllegalArgumentException("Active status is required");
 
-        if (request.paymentMethod() == null)
-            throw new IllegalArgumentException("Payment method is required");
+        if (request.paymentMethod() == null) throw new IllegalArgumentException("Payment method is required");
 
         service.setName(request.name().trim());
-        service.setDescription(request.description() == null ? null : request.description().trim());
+        service.setDescription(
+                request.description() == null ? null : request.description().trim());
         service.setPrice(request.price());
         service.setDurationMinutes(request.durationMinutes());
         service.setActive(request.active());
@@ -121,7 +114,8 @@ public class ServiceItemService {
     }
 
     @Transactional
-    public ServiceResponseDto updateService(int businessId, int serviceId, int currentUserId, SaveServiceRequestDto request) {
+    public ServiceResponseDto updateService(
+            int businessId, int serviceId, int currentUserId, SaveServiceRequestDto request) {
         findOwnedBusiness(businessId, currentUserId);
 
         ServiceItem service = findServiceForBusiness(businessId, serviceId);
@@ -154,5 +148,4 @@ public class ServiceItemService {
 
         log.info("Service deleted: serviceId={}, businessId={}", serviceId, businessId);
     }
-
 }
