@@ -320,7 +320,8 @@ public class AppointmentService {
     }
 
     private void validateEmployeeService(Employee employee, ServiceItem service) {
-        if (!employee.isActive() || employee.getUser().isDeleted()) throw new ConflictException("Employee is inactive");
+        if (!employee.isActive() || employee.getUser().isDeleted())
+            throw new ConflictException("Employee is not active");
 
         if (!service.isActive()) throw new ConflictException("Service is inactive");
 
