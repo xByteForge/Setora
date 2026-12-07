@@ -45,4 +45,6 @@ public interface AppointmentRepository
             @Param("businessId") Integer businessId,
             @Param("startDate") Instant startDate,
             @Param("endDate") Instant endDate);
+
+    boolean existsByServiceItem_Id(int serviceId);
 }

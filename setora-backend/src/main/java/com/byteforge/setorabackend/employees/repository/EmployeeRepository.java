@@ -6,4 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface EmployeeRepository extends JpaRepository<Employee, Integer> {
     List<Employee> findByBusinessId(int businessId);
+    boolean existsByServiceItems_Id(int serviceId);
 }

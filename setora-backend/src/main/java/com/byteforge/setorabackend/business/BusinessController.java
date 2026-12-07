@@ -7,12 +7,17 @@ import com.byteforge.setorabackend.common.PaginationParams;
 import com.byteforge.setorabackend.employees.model.EmployeeResponseDto;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
 import com.byteforge.setorabackend.serviceItem.ServiceItemService;
+import com.byteforge.setorabackend.serviceItem.dtos.SaveServiceRequestDto;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
 import jakarta.validation.Valid;
+
+import java.net.URI;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -52,4 +57,58 @@ public class BusinessController {
             @Valid @ModelAttribute PaginationParams pageParams) {
         return ResponseEntity.ok(businessService.getAllBusinesses(pageParams));
     }
+
+    @GetMapping("/{businessId}/services/{serviceId}")
+    public ResponseEntity<ServiceResponseDto> getServiceById(
+            @PathVariable int businessId,
+            @PathVariable int serviceId
+    ) {
+        return ResponseEntity.ok(
+                serviceItemService.getServiceByBusinessId(businessId, serviceId));
+    }
+
+    @PostMapping("/{businessId}/services")
+    public ResponseEntity<ServiceResponseDto> createService(
+            @PathVariable int businessId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody SaveServiceRequestDto request
+    ) {
+        int userId = Integer.parseInt(jwt.getSubject());
+
+        ServiceResponseDto response =
+                serviceItemService.createService(businessId, userId, request);
+
+        return ResponseEntity
+                .created(URI.create("/api/businesses/" + businessId
+                        + "/services/" + response.id()))
+                .body(response);
+    }
+
+    @PutMapping("/{businessId}/services/{serviceId}")
+    public ResponseEntity<ServiceResponseDto> updateService(
+            @PathVariable int businessId,
+            @PathVariable int serviceId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody SaveServiceRequestDto request
+    ) {
+        int userId = Integer.parseInt(jwt.getSubject());
+
+        return ResponseEntity.ok(
+                serviceItemService.updateService(
+                        businessId, serviceId, userId, request));
+    }
+
+    @DeleteMapping("/{businessId}/services/{serviceId}")
+    public ResponseEntity<Void> deleteService(
+            @PathVariable int businessId,
+            @PathVariable int serviceId,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        int userId = Integer.parseInt(jwt.getSubject());
+
+        serviceItemService.deleteService(businessId, serviceId, userId);
+
+        return ResponseEntity.noContent().build();
+    }
+
 }
