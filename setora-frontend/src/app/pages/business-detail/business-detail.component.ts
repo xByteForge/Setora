@@ -221,7 +221,6 @@ export class BusinessDetailComponent {
     });
   }
 
-  /** Atașează avatarurile autorilor la o pagină de recenzii. Folosit pentru orice pagină. */
   private withAvatars(page$: Observable<ReviewPage>): Observable<ReviewPage> {
     return page$.pipe(
       switchMap((page) =>

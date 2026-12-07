@@ -95,8 +95,6 @@ export class BookingModalComponent implements OnInit {
   private readonly scheduleChange$ = new Subject<void>();
 
   constructor() {
-    // Când se schimbă specialistul sau ziua, golim ora și reîncărcăm orele libere.
-    // switchMap anulează cererea veche, ca un răspuns întârziat să nu suprascrie pe cel nou.
     this.scheduleChange$
       .pipe(
         tap(() => {
@@ -118,7 +116,6 @@ export class BookingModalComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    // Un singur specialist: îl alegem automat, ca utilizatorul să nu aibă ce alege.
     const eligible = this.eligibleEmployees();
     if (eligible.length === 1) {
       this.form.controls.employeeId.setValue(eligible[0].id, { emitEvent: false });
@@ -165,7 +162,6 @@ export class BookingModalComponent implements OnInit {
       });
   }
 
-  /** Revine la formular. Ora veche poate fi deja ocupată, deci reîncărcăm orele libere. */
   retry(): void {
     this.state.set('form');
     this.scheduleChange$.next();

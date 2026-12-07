@@ -31,7 +31,7 @@ export class AppointmentApi {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
 
-  /** POST /api/appointments. Răspunde 201 cu programarea creată. */
+  /** POST /api/appointments */
   createAppointment(body: CreateAppointmentRequest): Observable<AppointmentResponse> {
     return this.http.post<AppointmentResponse>(`${this.base}/appointments`, body);
   }
