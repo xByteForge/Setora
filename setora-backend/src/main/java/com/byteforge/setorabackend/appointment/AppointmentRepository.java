@@ -46,5 +46,5 @@ public interface AppointmentRepository
             @Param("startDate") Instant startDate,
             @Param("endDate") Instant endDate);
 
-    boolean existsByServiceItem_Id(int serviceId);
+    boolean existsByServiceItem_Id(int serviceId);  // for cascade check
 }

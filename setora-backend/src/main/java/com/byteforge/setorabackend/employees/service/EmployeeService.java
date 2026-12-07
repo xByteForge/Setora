@@ -3,6 +3,8 @@ package com.byteforge.setorabackend.employees.service;
 import com.byteforge.setorabackend.appointment.Appointment;
 import com.byteforge.setorabackend.appointment.AppointmentRepository;
 import com.byteforge.setorabackend.appointment.AppointmentStatus;
+import com.byteforge.setorabackend.business.BusinessRepository;
+import com.byteforge.setorabackend.common.PaginationParams;
 import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.*;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos.*;
@@ -17,10 +19,13 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import jakarta.persistence.EntityNotFoundException;
+import com.byteforge.setorabackend.error.ConflictException;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +36,7 @@ public class EmployeeService {
     private final WorkScheduleRepository workScheduleRepository;
     private final UnavailableSlotRepository unavailableSlotRepository;
     private final AppointmentRepository appointmentRepository;
+    private final BusinessRepository businessRepository;
 
     @Transactional(readOnly = true)
     public WorkingHours getWorkingHours(int employeeId) {
@@ -102,8 +108,7 @@ public class EmployeeService {
 
         for (UnavailableSlot existing : unavailableSlotRepository.findByEmployeeId(employeeId)) {
             if (conflicts(slot, existing, today)) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT, "The interval overlaps an existing unavailable interval");
+                throw new ConflictException("The interval overlaps an existing unavailable interval");
             }
         }
 
@@ -133,9 +138,9 @@ public class EmployeeService {
     public void deleteUnavailableSlot(int employeeId, int slotId) {
         UnavailableSlot slot = unavailableSlotRepository
                 .findById(slotId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unavailable slot not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Unavailable slot not found"));
         if (!(slot.getEmployee().getId() == employeeId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unavailable slot not found for this employee");
+            throw new EntityNotFoundException("Unavailable slot not found for this employee");
         }
         unavailableSlotRepository.delete(slot);
     }
@@ -191,7 +196,7 @@ public class EmployeeService {
     private Employee findEmployee(int employeeId) {
         return employeeRepository
                 .findById(employeeId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Employee not found"));
     }
 
     private ZoneId zoneOf(Employee employee) {
@@ -227,14 +232,14 @@ public class EmployeeService {
         return text == null || text.isBlank() ? null : text.trim();
     }
 
-    private ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    private IllegalArgumentException badRequest(String message) {
+        return new IllegalArgumentException(message);
     }
 
     public Employee findById(int id) {
         return employeeRepository
                 .findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Employee not found"));
     }
 
     @Transactional(readOnly = true)
@@ -242,5 +247,19 @@ public class EmployeeService {
         return employeeRepository.findByBusinessId(businessId).stream()
                 .map(EmployeeResponseDto::from)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<EmployeeResponseDto> getEmployeesByBusinessIdPaginated(int businessId, PaginationParams pageParams) {
+        if (!businessRepository.existsById(businessId))
+            throw new EntityNotFoundException("Business not found");
+
+        PageRequest pageable = PageRequest.of(
+                pageParams.page(),
+                pageParams.size(),
+                Sort.by(Sort.Direction.ASC, "id")
+        );
+
+        return employeeRepository.findByBusinessId(businessId, pageable).map(EmployeeResponseDto::from);
     }
 }

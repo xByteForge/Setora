@@ -111,4 +111,18 @@ public class BusinessController {
         return ResponseEntity.noContent().build();
     }
 
+
+    @GetMapping("/{businessId}/employees/page")
+    public ResponseEntity<Page<EmployeeResponseDto>> getPaginatedEmployees(
+            @PathVariable int businessId,
+            @Valid @ModelAttribute PaginationParams pageParams
+    ) {
+        return ResponseEntity.ok(
+                employeeService.getEmployeesByBusinessIdPaginated(
+                        businessId,
+                        pageParams
+                )
+        );
+    }
+
 }
