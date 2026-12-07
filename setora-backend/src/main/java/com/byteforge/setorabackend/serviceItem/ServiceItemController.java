@@ -21,9 +21,4 @@ public class ServiceItemController {
     public ResponseEntity<List<ServiceResponseDto>> getServicesByBusinessId(@RequestParam int businessId) {
         return ResponseEntity.ok(serviceItemService.getServicesByBusinessId(businessId));
     }
-
-    @GetMapping("/{businessId}/services/page")
-    public ResponseEntity<Page<ServiceResponseDto>> getPaginatedServices(@PathVariable int businessId, @Valid @ModelAttribute PaginationParams pageParams) {
-        return ResponseEntity.ok(serviceItemService.getServiceByBusinessIdPaginated(businessId, pageParams));
-    }
 }

@@ -1,14 +1,61 @@
 @host = http://localhost:8080
 @businessId = 1
+@serviceId = 1
+@accessToken = long_string
 
 ### 1. Retrieve all services by Business ID (path variable)
 GET {{host}}/api/businesses/{{businessId}}/services
+Authorization: Bearer {{accessToken}}
 Accept: application/json
 
 ### 2. Retrieve all services by Business ID (query parameter)
 GET {{host}}/api/services?businessId={{businessId}}
+Authorization: Bearer {{accessToken}}
 Accept: application/json
 
-### 3. Retrieve services for non-existent business (Expects 400 or 404 Not Found)
+### 3. Retrieve services for non-existent business (may return an empty list)
 GET {{host}}/api/businesses/99999/services
+Authorization: Bearer {{accessToken}}
 Accept: application/json
+
+### 4. Retrieve paginated services by Business ID
+GET {{host}}/api/businesses/{{businessId}}/services/page?page=0&size=4
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### 5. Retrieve a service by ID
+GET {{host}}/api/businesses/{{businessId}}/services/{{serviceId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### 6. Create a new service
+POST {{host}}/api/businesses/{{businessId}}/services
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Haircut",
+  "description": "Professional haircut",
+  "price": 80.00,
+  "durationMinutes": 45,
+  "active": true,
+  "paymentMethod": "PHYSICAL"
+}
+
+### 7. Update a service
+PUT {{host}}/api/businesses/{{businessId}}/services/{{serviceId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Better haircut",
+  "description": "Professional haircut",
+  "price": 95.00,
+  "durationMinutes": 45,
+  "active": true,
+  "paymentMethod": "PHYSICAL"
+}
+
+### 8. Delete a service
+DELETE {{host}}/api/businesses/{{businessId}}/services/{{serviceId}}
+Authorization: Bearer {{accessToken}}

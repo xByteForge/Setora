@@ -42,6 +42,11 @@ public class BusinessController {
         return ResponseEntity.ok(serviceItemService.getServicesByBusinessId(businessId));
     }
 
+    @GetMapping("/{businessId}/services/page")
+    public ResponseEntity<Page<ServiceResponseDto>> getPaginatedServices(@PathVariable int businessId, @Valid @ModelAttribute PaginationParams pageParams) {
+        return ResponseEntity.ok(serviceItemService.getServiceByBusinessIdPaginated(businessId, pageParams));
+    }
+
     @GetMapping("/{businessId}/employees")
     public ResponseEntity<List<EmployeeResponseDto>> getEmployeesByBusinessId(@PathVariable int businessId) {
         return ResponseEntity.ok(employeeService.getEmployeesByBusinessId(businessId));
