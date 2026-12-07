@@ -712,6 +712,10 @@
     "NO_PHOTOS": "Nu exista poze pentru acest business",
     "LINK_COPIED_SHORT": "Link copiat",
     "LINK_COPY_FAILED_SHORT": "Copierea a eșuat",
-    "PICK_SPECIALIST": "Alege un specialist"
+    "PICK_SPECIALIST": "Alege un specialist",
+    "EXPAND_MAP": "Extinde harta",
+    "COLLAPSE_MAP": "Restrânge harta",
+    "LATITUDE": "Latitudine",
+    "LONGITUDE": "Longitudine"
   }
 }
