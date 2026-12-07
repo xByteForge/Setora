@@ -10,7 +10,14 @@ import {
 } from '@angular/core';
 import { GoogleMap, MapMarker } from '@angular/google-maps';
 import { TranslocoModule } from '@ngneat/transloco';
-import { LucideMail, LucideMapPin, LucideMaximize2, LucideMinimize2, LucidePhone, LucideX } from '@lucide/angular';
+import {
+  LucideMail,
+  LucideMapPin,
+  LucideMaximize2,
+  LucideMinimize2,
+  LucidePhone,
+  LucideX,
+} from '@lucide/angular';
 import { GoogleMapsLoaderService, LatLng } from '../../../core/services/maps-loader.service';
 import { BusinessDetail } from '../../../core/ui-models/business-detail.model';
 

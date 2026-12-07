@@ -175,21 +175,19 @@ export class BookingModalComponent implements OnInit {
     }
 
     this.slotsLoading.set(true);
-    return this.api
-      .getAvailableSlots(this.businessId(), date, this.service().id, employeeId)
-      .pipe(
-        map((rawSlots) => {
-          const currentToday = this.minDate;
-          if (date < currentToday) return [];
+    return this.api.getAvailableSlots(this.businessId(), date, this.service().id, employeeId).pipe(
+      map((rawSlots) => {
+        const currentToday = this.minDate;
+        if (date < currentToday) return [];
 
-          const normalized = rawSlots.map((s) => s.slice(0, 5));
-          if (date > currentToday) return normalized;
+        const normalized = rawSlots.map((s) => s.slice(0, 5));
+        if (date > currentToday) return normalized;
 
-          const nowHhmm = currentLocalHhmm();
-          return normalized.filter((slot) => slot >= nowHhmm);
-        }),
-        catchError(() => of([] as string[])),
-        finalize(() => this.slotsLoading.set(false)),
-      );
+        const nowHhmm = currentLocalHhmm();
+        return normalized.filter((slot) => slot >= nowHhmm);
+      }),
+      catchError(() => of([] as string[])),
+      finalize(() => this.slotsLoading.set(false)),
+    );
   }
 }
