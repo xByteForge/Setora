@@ -1,0 +1,106 @@
+<div class="status-page" *transloco="let t">
+  <main class="stage">
+    <section
+      class="card"
+      [class.is-success]="status() === 'success'"
+      [class.is-failed]="status() === 'failed'"
+      [attr.aria-busy]="status() === 'pending'"
+    >
+      <!-- Icon -->
+      <div class="icon-circle" aria-hidden="true">
+        @if (status() === 'pending') {
+          <svg viewBox="0 0 24 24" class="icon">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        } @else if (status() === 'success') {
+          <svg viewBox="0 0 24 24" class="icon">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M8.5 12.5l2.5 2.5 4.5-5" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" class="icon">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M15 9l-6 6M9 9l6 6" />
+          </svg>
+        }
+      </div>
+
+      <!-- Title + subtitle (live region so screen readers announce the change) -->
+      <div [attr.role]="status() === 'failed' ? 'alert' : 'status'" aria-live="polite">
+        @if (status() === 'pending') {
+          <h1>{{ t(keyPrefix() + 'PENDING_TITLE') }}</h1>
+          <p class="subtitle">{{ t(keyPrefix() + 'PENDING_SUBTITLE') }}</p>
+        } @else if (status() === 'success') {
+          <h1>{{ t(keyPrefix() + 'SUCCESS_TITLE') }}</h1>
+          <p class="subtitle">
+            {{ t(keyPrefix() + 'SUCCESS_SUBTITLE', { name: business()?.name ?? '' }) }}
+          </p>
+        } @else {
+          <h1>{{ t(keyPrefix() + 'FAILED_TITLE') }}</h1>
+          <p class="subtitle">{{ t(keyPrefix() + 'FAILED_SUBTITLE') }}</p>
+        }
+      </div>
+
+      <!-- Progress (pending) / cover (success) -->
+      @if (status() === 'pending') {
+        <div class="progress" aria-hidden="true"><span class="progress-bar"></span></div>
+      } @else if (status() === 'success' && business()?.coverUrl; as cover) {
+        <img class="cover" [src]="cover" alt="" />
+      }
+
+      <!-- Business details -->
+      @if (business(); as biz) {
+        <div class="details">
+          <p class="biz-name">{{ biz.name }}</p>
+          <p class="url-prefix">setora.com/business/</p>
+          <p class="slug">{{ biz.slug }}</p>
+          @if (biz.address) {
+            <p class="address">{{ biz.address }}</p>
+          }
+        </div>
+      }
+
+      @if (status() === 'pending') {
+        <p class="wait-note">{{ t(keyPrefix() + 'PENDING_NOTE') }}</p>
+        <button type="button" class="btn btn-disabled" disabled>
+          {{ t(keyPrefix() + 'PENDING_BUTTON') }}
+        </button>
+      } @else if (status() === 'success') {
+        <div class="actions">
+          @if (mode() === 'edit') {
+            <button type="button" class="btn btn-primary" (click)="backToForm.emit()">
+              {{ t('EDIT_BUSINESS.STATUS.BACK_TO_EDIT') }}
+            </button>
+            <a class="btn btn-outline" [routerLink]="backRoute()">
+              {{ t('EDIT_BUSINESS.STATUS.BACK_TO_BUSINESSES') }}
+            </a>
+          } @else {
+            <a class="btn btn-primary" [routerLink]="discoverRoute">
+              {{ t('BUSINESS_REGISTRATION.STATUS.VIEW_PROFILE') }}
+            </a>
+            <a class="btn btn-outline" [routerLink]="discoverRoute">
+              {{ t('BUSINESS_REGISTRATION.STATUS.BACK_TO_DISCOVER') }}
+            </a>
+          }
+        </div>
+      } @else {
+        <p class="wait-note error-note">{{ t(keyPrefix() + 'FAILED_NOTE') }}</p>
+        <div class="actions">
+          @if (retryRoute(); as retry) {
+            <a class="btn btn-primary" [routerLink]="retry">
+              {{ t(keyPrefix() + 'RETRY') }}
+            </a>
+          } @else {
+            <button type="button" class="btn btn-primary" (click)="backToForm.emit()">
+              {{ t(keyPrefix() + 'RETRY') }}
+            </button>
+          }
+          <a class="btn btn-outline" [routerLink]="backRoute()">
+            {{ t(keyPrefix() + 'BACK_TO_BUSINESSES') }}
+          </a>
+        </div>
+      }
+    </section>
+  </main>
+</div>

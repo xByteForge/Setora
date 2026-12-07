@@ -1,23 +1,32 @@
 package com.byteforge.setorabackend.appointment;
 
 import com.byteforge.setorabackend.appointment.dtos.*;
-import com.byteforge.setorabackend.auth.User;
-import com.byteforge.setorabackend.auth.UserService;
-import com.byteforge.setorabackend.business.Business;
-import com.byteforge.setorabackend.business.BusinessService;
+import com.byteforge.setorabackend.business.model.Business;
+import com.byteforge.setorabackend.business.service.BusinessService;
+import com.byteforge.setorabackend.common.BusinessConsistency;
 import com.byteforge.setorabackend.common.DateTimeInterval;
+import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.Employee;
+import com.byteforge.setorabackend.employees.model.WorkSchedule;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
 import com.byteforge.setorabackend.error.ConflictException;
+import com.byteforge.setorabackend.error.exceptions.DataConflictException;
+import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
+import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.ServiceItemService;
+import com.byteforge.setorabackend.user.User;
+import com.byteforge.setorabackend.user.UserService;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
+import java.time.*;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
@@ -64,7 +73,7 @@ public class AppointmentService {
     public AppointmentResponseDto getAppointmentById(int id) {
         Appointment appointment = appointmentRepository
                 .findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
 
         return AppointmentMapper.toResponseDto(appointment);
     }
@@ -73,10 +82,10 @@ public class AppointmentService {
     public AppointmentResponseDto cancelAppointment(int id) {
         Appointment appointment = appointmentRepository
                 .findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
 
         if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Appointment is already cancelled");
+            throw new InvalidStateException("Appointment is already cancelled");
         }
 
         appointment.setStatus(AppointmentStatus.CANCELLED);
@@ -89,11 +98,11 @@ public class AppointmentService {
     public AppointmentResponseDto updateAppointment(int id, UpdateAppointmentRequestDto request) {
         Appointment appointment = appointmentRepository
                 .findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
 
         if (appointment.getStatus() == AppointmentStatus.CANCELLED
                 || appointment.getStatus() == AppointmentStatus.UNAVAILABLE) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This appointment cannot be modified");
+            throw new InvalidStateException("This appointment cannot be modified");
         }
 
         if (request == null
@@ -102,7 +111,7 @@ public class AppointmentService {
                         && request.email() == null
                         && request.phoneNumber() == null
                         && request.clientNote() == null)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one field must be provided");
+            throw new InvalidInputException("At least one field must be provided");
         }
 
         User client = appointment.getClient();
@@ -129,34 +138,35 @@ public class AppointmentService {
     @Transactional
     public AppointmentResponseDto createAppointment(@Valid CreateAppointmentRequestDto request) {
         if (request == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Request body is required");
+            throw new InvalidInputException("Request body is required");
         }
 
         if (request.serviceId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "serviceId is required");
+            throw new InvalidInputException("serviceId is required");
         }
 
         if (request.employeeId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "employeeId is required");
+            throw new InvalidInputException("employeeId is required");
         }
 
         if (request.date() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "date is required");
+            throw new InvalidInputException("date is required");
         }
 
         if (request.startTime() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "startTime is required");
+            throw new InvalidInputException("startTime is required");
         }
 
         ServiceItem service = serviceItemService.findById(request.serviceId());
-        Employee employee = employeeService.findById(request.employeeId());
+        Employee employee = employeeService.findByIdForUpdate(request.employeeId());
 
         Business business = service.getBusiness();
+
+        BusinessConsistency.requireEmployeeWorksForService(employee, service);
         validateEmployeeService(employee, service);
 
-        if (request.businessId() != null && request.businessId() != business.getId()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Service does not belong to the specified business");
+        if (request.businessId() != null) {
+            BusinessConsistency.requireServiceInBusiness(service, request.businessId());
         }
 
         User client = null;
@@ -165,17 +175,15 @@ public class AppointmentService {
         String clientPhone = null;
 
         if (request.clientId() != null) {
-            client = userService.findById(request.clientId());
+            client = userService.findActiveUserById(request.clientId());
         } else {
             if (request.clientName() == null || request.clientName().isBlank()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "clientName is required when clientId is not provided");
+                throw new InvalidInputException("clientName is required when clientId is not provided");
             }
 
             if ((request.clientEmail() == null || request.clientEmail().isBlank())
                     && (request.clientPhone() == null || request.clientPhone().isBlank())) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
+                throw new InvalidInputException(
                         "At least one of clientEmail or clientPhone must be provided when clientId is not provided");
             }
 
@@ -221,19 +229,22 @@ public class AppointmentService {
         appointment.setStatus(status);
         appointment.setClientNote(request.clientNote());
 
+        if (existsOverlappingAppointments(appointment)) {
+            throw new InvalidStateException("The selected time slot is not available");
+        }
+
         try {
             Appointment saved = appointmentRepository.save(appointment);
             return AppointmentMapper.toResponseDto(saved);
         } catch (DataIntegrityViolationException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Appointment data violates database constraints: " + e.getMessage(), e);
+            throw new DataConflictException("Appointment data violates database constraints", e);
         }
     }
 
     @Transactional
     public AppointmentResponseDto createGuestAppointment(@Valid CreateAppointmentGhostClientRequestDto request) {
         ServiceItem service = serviceItemService.findById(request.serviceId());
-        Employee employee = employeeService.findById(request.employeeId());
+        Employee employee = employeeService.findByIdForUpdate(request.employeeId());
 
         Business business = service.getBusiness();
         if (request.businessId() != business.getId())
@@ -241,21 +252,20 @@ public class AppointmentService {
 
         validateEmployeeService(employee, service);
 
-        User client = userService.findByEmail("ghost@gmail.com");
+        BusinessConsistency.requireEmployeeWorksForService(employee, service);
+        BusinessConsistency.requireServiceInBusiness(service, request.businessId());
 
-        // Validate business, employee and service compatibility.
-        // TODO: Check time slots to prevent double bookings.
-        Appointment appointment =
-                AppointmentMapper.toEntity(request, employee, service, client, business.getTimezone());
+        Appointment appointment = AppointmentMapper.toEntity(request, employee, service, null, business.getTimezone());
 
-        String note = "";
-        note += "Appointment for: " + request.clientName() + "\n";
-        note += "Email: " + request.clientEmail() + "\n";
-        note += "Phone number: " + request.clientPhone() + "\n";
-        note += "\n --- Details ---\n";
-        note += request.clientName() + "\n";
+        appointment.setClientName(request.clientName());
+        appointment.setClientEmail(request.clientEmail());
+        appointment.setClientPhone(request.clientPhone());
 
-        appointment.setClientNote(note);
+        appointment.setClientNote(request.clientNote());
+
+        if (existsOverlappingAppointments(appointment)) {
+            throw new InvalidStateException("The selected time slot is not available");
+        }
 
         return AppointmentMapper.toResponseDto(appointmentRepository.save(appointment));
     }
@@ -269,11 +279,11 @@ public class AppointmentService {
             LocalDate startDate,
             LocalDate endDate) {
         if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid date range");
+            throw new InvalidInputException("Invalid date range");
         }
 
         if ((startDate == null) != (endDate == null)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Both startDate and endDate must be provided");
+            throw new InvalidInputException("Both startDate and endDate must be provided");
         }
 
         AppointmentStatus status = null;
@@ -282,7 +292,7 @@ public class AppointmentService {
             try {
                 status = AppointmentStatus.valueOf(statusValue.trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid appointment status");
+                throw new InvalidInputException("Invalid appointment status");
             }
         }
 
@@ -330,4 +340,74 @@ public class AppointmentService {
             throw new ConflictException("Employee is not assigned to this service");
     }
 
+
+    public List<Appointment> findByEmployeeIdInInterval(int employeeId, Instant start, Instant end) {
+        if (start == null || end == null || !start.isBefore(end)) {
+            throw new IllegalArgumentException("Invalid date interval");
+        }
+        return appointmentRepository.findByEmployee_IdOnDate(employeeId, start, end);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Appointment> findByEmployeeIdOnDate(int employeeId, LocalDate date) {
+        Employee employee = employeeService.findById(employeeId);
+        ZoneId zone = employee.getBusiness().getTimezone();
+
+        Instant start = date.atStartOfDay(zone).toInstant();
+        Instant end = date.plusDays(1).atStartOfDay(zone).toInstant();
+
+        return appointmentRepository.findByEmployee_IdOnDate(employeeId, start, end);
+    }
+
+    /**
+     * Returns true if the appointment cannot be placed: it is outside the employee's working hours
+     * for that day, it overlaps an unavailable slot, or it overlaps another non-cancelled appointment
+     * of the employee.
+     */
+    private boolean existsOverlappingAppointments(Appointment appointment) {
+        Employee employee = appointment.getEmployee();
+        ZoneId zone = employee.getBusiness().getTimezone() != null
+                ? employee.getBusiness().getTimezone()
+                : ZoneId.of("Europe/Bucharest");
+
+        // checks working hours
+        ZonedDateTime start = appointment.getInterval().getStart().atZone(zone);
+        ZonedDateTime end = appointment.getInterval().getEnd().atZone(zone);
+        LocalDate date = start.toLocalDate();
+
+        // a working day never passes midnight
+        if (!end.toLocalDate().equals(date)) {
+            return true;
+        }
+
+        Optional<WorkSchedule> workSchedule =
+                employeeService.findWorkScheduleByEmployeeId(employee.getId(), date.getDayOfWeek());
+        if (workSchedule.isEmpty()) {
+            return true;
+        }
+
+        TimeInterval workingHours = workSchedule.get().getInterval();
+        LocalTime startTime = start.toLocalTime();
+        LocalTime endTime = end.toLocalTime();
+
+        if (startTime.isBefore(workingHours.getStart()) || endTime.isAfter(workingHours.getEnd())) {
+            return true;
+        }
+        // checks unavailable slots
+        TimeInterval requested = new TimeInterval(startTime, endTime);
+        boolean overlapsUnavailable =
+                employeeService.getUnavailableSlots(employee.getId(), date, null, null).slots().stream()
+                        .anyMatch(slot -> new TimeInterval(slot.start(), slot.end()).overlaps(requested));
+        if (overlapsUnavailable) {
+            return true;
+        }
+
+        Instant dayStart = date.atStartOfDay(zone).toInstant();
+        Instant dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant();
+
+        // checks other existing appointments
+        return appointmentRepository.findByEmployee_IdOnDate(employee.getId(), dayStart, dayEnd).stream()
+                .filter(other -> other.getStatus() != AppointmentStatus.CANCELLED)
+                .anyMatch(other -> other.getInterval().overlaps(appointment.getInterval()));
+    }
 }

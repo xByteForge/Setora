@@ -1,0 +1,66 @@
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 24rem;
+  padding: 1.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.25));
+  background: var(--surface-card, #ffffff);
+  color: var(--text-primary, #0f172a);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.18);
+}
+
+.modal-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.modal-body {
+  margin: 0 0 1.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--text-secondary, #475569);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.btn-cancel,
+.btn-confirm {
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.btn-cancel {
+  background: transparent;
+  color: inherit;
+  border-color: var(--border-color, #cbd5e1);
+}
+
+.btn-confirm--danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.btn-confirm--primary {
+  background: var(--accent-color, #0f766e);
+  color: #ffffff;
+}

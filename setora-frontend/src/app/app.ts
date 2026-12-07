@@ -1,13 +1,17 @@
-import { Component, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
 import { SidebarComponent } from './core/layout/sidebar/sidebar.component';
 import { ThemeService } from './core/services/theme.service';
 import { TopbarComponent } from './core/layout/topbar/topbar.component';
 import { BusinessService } from './core/services/business.service';
 import { CatalogService } from './core/services/catalog.service';
+import { AuthService } from './core/services/auth.service';
+import { ToastComponent } from './core/layout/toast/toast.component';
 
 @Component({
-  imports: [RouterOutlet, SidebarComponent, TopbarComponent],
+  imports: [RouterOutlet, SidebarComponent, TopbarComponent, ToastComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -17,9 +21,37 @@ export class App {
   private readonly themeService = inject(ThemeService);
   private readonly businessService = inject(BusinessService);
   private readonly catalog = inject(CatalogService);
+  protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  private readonly routeData = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      startWith(null),
+      map(() => {
+        let snapshot = this.router.routerState.snapshot.root;
+        while (snapshot.firstChild) snapshot = snapshot.firstChild;
+        return snapshot.data;
+      }),
+    ),
+    { initialValue: {} as Record<string, unknown> },
+  );
+
+  protected readonly hideSidebar = computed(() => Boolean(this.routeData()['hideSidebar']));
+  protected readonly topbarBackUrl = computed(
+    () => (this.routeData()['topbarBackUrl'] as string | undefined) ?? null,
+  );
+  protected readonly topbarBackLabelKey = computed(
+    () => (this.routeData()['topbarBackLabelKey'] as string | undefined) ?? null,
+  );
+
+  protected readonly topbarBusinessName = computed(() =>
+    this.routeData()['topbarShowBusinessName']
+      ? (this.businessService.current()?.name ?? '')
+      : null,
+  );
 
   constructor() {
-    // Un singur loc pentru datele mock ale businessului: CatalogService.
     this.businessService.setCurrent(this.catalog.getBusiness());
   }
 }

@@ -47,6 +47,10 @@
 
   --accessible-green: #064e43;
   --focus-ring: #087f6d;
+
+  --status-pending: #8a5a00;
+  --status-cancelled: #b42318;
+  --danger-text: #b42318;
 }
 
 body {
@@ -120,6 +124,17 @@ body.dark-theme {
   --appt-selected-bg: #123e3c;
   --appt-selected-border: #43cdb6;
   --appt-selected-text: #93e3cb;
+
+  --control-border: #5a7d9a;
+  --accent-text: #7ef2dc;
+  --focus: #43cdb6;
+
+  --control-border: #5a7d9a;
+  --accent-text: #7ef2dc;
+  --focus: #43cdb6;
+
+  --status-pending: #ffd48a;
+  --status-cancelled: #ff8a93;
 }
 
 /* Business card entrance animation */

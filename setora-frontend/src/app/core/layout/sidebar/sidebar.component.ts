@@ -1,20 +1,35 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  HostListener,
+  inject,
+  signal,
+} from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
 import { TranslocoModule } from '@ngneat/transloco';
 import { ThemeService } from '../../services/theme.service';
 import { MobileMenuService } from '../../services/mobile-menu.service';
+import { UserService } from '../../services/user.service';
+import { AuthService } from '../../services/auth.service';
+import { UserRole } from '../../models/enums/user-role.model';
+import { ConfirmModalComponent } from '../confirm-modal/confirm-modal.component';
 
 interface NavItem {
   path: string;
   labelKey: string;
   iconClass: string;
   badge?: number;
+  roles?: UserRole[];
 }
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, TranslocoModule],
+  imports: [RouterLink, RouterLinkActive, TranslocoModule, ConfirmModalComponent],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,27 +37,136 @@ interface NavItem {
 export class SidebarComponent {
   readonly menu = inject(MobileMenuService);
   readonly theme = inject(ThemeService);
+  private readonly userService = inject(UserService);
+  readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  readonly confirmingLogout = signal(false);
+
+  private readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map(() => this.router.url),
+      startWith(this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  readonly isProfileTabActive = computed(() => {
+    const urlTree = this.router.parseUrl(this.currentUrl());
+    const path = urlTree.root.children['primary']?.segments.map((s) => s.path).join('/') ?? '';
+    return path === 'settings' && urlTree.queryParams['tab'] === 'profile';
+  });
+
+  readonly isSettingsTabActive = computed(() => {
+    const urlTree = this.router.parseUrl(this.currentUrl());
+    const path = urlTree.root.children['primary']?.segments.map((s) => s.path).join('/') ?? '';
+    return path === 'settings' && urlTree.queryParams['tab'] !== 'profile';
+  });
+
+  readonly avatarFailed = signal(false);
+  readonly showAvatarImage = computed(() => !!this.userAvatarUrl() && !this.avatarFailed());
 
   businessName = 'Studio Armonia';
   businessSubtitle = 'Spațiu business · București';
-  userName = 'Emma Pavel';
-  userRole = 'Administrator';
-  userInitials = 'EP';
+
+  readonly currentUser = this.userService.currentUser;
+  readonly userAvatarUrl = this.userService.avatarUrl;
+
+  constructor() {
+    effect(() => {
+      this.userAvatarUrl();
+      this.avatarFailed.set(false);
+    });
+  }
+
+  readonly userName = computed(() => {
+    const u = this.currentUser();
+    return u ? `${u.firstName} ${u.lastName}` : '';
+  });
+
+  readonly userInitials = computed(() => {
+    const u = this.currentUser();
+    if (!u) return '';
+    return `${u.firstName?.charAt(0) ?? ''}${u.lastName?.charAt(0) ?? ''}`.toUpperCase();
+  });
+
+  readonly isOwner = computed(() => this.userService.role() === 'ADMIN');
 
   navItems: NavItem[] = [
-    { path: '/discover', labelKey: 'NAV.DISCOVER', iconClass: 'fa-regular fa-compass' },
+    // Vizibile pentru orice utilizator logat
+    {
+      path: '/discover',
+      labelKey: 'NAV.DISCOVER',
+      iconClass: 'fa-regular fa-compass',
+      roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
+    },
     {
       path: '/appointments',
       labelKey: 'NAV.APPOINTMENTS',
       iconClass: 'fa-regular fa-calendar',
-      badge: 9,
+      roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
     },
-    { path: '/services', labelKey: 'NAV.SERVICES', iconClass: 'fa-solid fa-briefcase' },
-    { path: '/employees', labelKey: 'NAV.EMPLOYEES', iconClass: 'fa-solid fa-users' },
-    { path: '/clients', labelKey: 'NAV.CLIENTS', iconClass: 'fa-regular fa-id-card' },
-    { path: '/locations', labelKey: 'NAV.LOCATIONS', iconClass: 'fa-solid fa-location-dot' },
-    { path: '/working-hours', labelKey: 'NAV.WORKING_HOURS', iconClass: 'fa-regular fa-clock' },
+    {
+      path: '/my-businesses',
+      labelKey: 'NAV.MY_BUSINESSES',
+      iconClass: 'fa-solid fa-store',
+      roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
+    },
+
+    // Doar proprietarul (ADMIN)
+    {
+      path: '/services',
+      labelKey: 'NAV.SERVICES',
+      iconClass: 'fa-solid fa-briefcase',
+      roles: ['ADMIN'],
+    },
+    {
+      path: '/employees',
+      labelKey: 'NAV.EMPLOYEES',
+      iconClass: 'fa-solid fa-users',
+      roles: ['ADMIN'],
+    },
+    {
+      path: '/clients',
+      labelKey: 'NAV.CLIENTS',
+      iconClass: 'fa-regular fa-id-card',
+      roles: ['ADMIN'],
+    },
+    {
+      path: '/locations',
+      labelKey: 'NAV.LOCATIONS',
+      iconClass: 'fa-solid fa-location-dot',
+      roles: ['ADMIN'],
+    },
+    {
+      path: '/working-hours',
+      labelKey: 'NAV.WORKING_HOURS',
+      iconClass: 'fa-regular fa-clock',
+      roles: ['ADMIN'],
+    },
   ];
+
+  readonly visibleNavItems = computed(() => {
+    const role = this.userService.role();
+    return this.navItems.filter(
+      (item) => !item.roles || (role !== null && item.roles.includes(role)),
+    );
+  });
+
+  requestLogout(): void {
+    this.confirmingLogout.set(true);
+  }
+
+  cancelLogout(): void {
+    this.confirmingLogout.set(false);
+  }
+
+  confirmLogout(): void {
+    this.confirmingLogout.set(false);
+    this.menu.close();
+    this.auth.logout();
+  }
 
   @HostListener('document:keydown.escape')
   onEsc(): void {

@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
 import { BusinessDiscoveryService } from '../../core/services/business-discovery.service';
 import { BusinessListComponent } from './business-list/business-list.component';
-import { PaginationComponent } from './pagination/pagination.component';
+import { PaginationComponent } from '../../core/layout/pagination/pagination.component';
 import { ResultsHeaderComponent } from './results-header/results-header.component';
 import { ActiveFiltersChipsComponent } from './active-filters-chips/active-filters-chips.component';
 import { FiltersPanelComponent } from './filters-panel/filters-panel.component';
@@ -32,7 +32,7 @@ export class DiscoverComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly filtersOpen = signal(false);
-  readonly sortOptions = ['relevance', 'priceAsc', 'priceDesc', 'nameAsc'] as const;
+  readonly sortOptions = ['relevance', 'priceAsc', 'priceDesc', 'nameAsc', 'nameDesc'] as const;
 
   constructor() {
     // search-ul universal din topbar trimite textul prin ?q=
@@ -55,9 +55,8 @@ export class DiscoverComponent {
     });
   }
 
-  onView(id: number) {
-    // pagina de detalii a businessului nu exista inca
-    console.log('view business', id);
+  onView(id: number): void {
+    void this.router.navigate(['/business', id]);
   }
 
   setCity(value: string): void {

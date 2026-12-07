@@ -1,0 +1,109 @@
+.edit-business,
+.edit-business * {
+  box-sizing: border-box;
+}
+
+.edit-business {
+  font-family: Arimo, Arial, Helvetica, sans-serif;
+  color: var(--ink);
+}
+
+.edit-business__container {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.edit-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  margin-bottom: 28px;
+  background: var(--paper);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.edit-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.edit-tab:hover {
+  background: var(--mint-wash);
+  color: var(--ink);
+}
+
+.edit-tab.is-active {
+  background: var(--mint-wash);
+  border-color: var(--brand-mint);
+  color: var(--accent-text);
+}
+
+.edit-tab:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--canvas);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.edit-tab.is-active .tab-count {
+  background: var(--brand-mint);
+  color: #064e43;
+}
+
+.edit-panel {
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .edit-tabs {
+    margin-bottom: 20px;
+    padding: 5px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+
+  .edit-tab {
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit-tab {
+    transition: none;
+  }
+}

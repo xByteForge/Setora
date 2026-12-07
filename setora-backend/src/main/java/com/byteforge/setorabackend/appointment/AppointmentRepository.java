@@ -50,4 +50,13 @@ public interface AppointmentRepository
     boolean existsByServiceItem_Id(int serviceId);
     boolean existsByEmployeeId(int employeeId);
 
+    @Query("""
+    SELECT a
+    FROM Appointment a
+    WHERE a.employee.id = :employeeId
+      AND a.interval.start >= :start
+      AND a.interval.end <= :end
+""")
+    List<Appointment> findByEmployee_IdOnDate(
+            @Param("employeeId") int employeeId, @Param("start") Instant start, @Param("end") Instant end);
 }

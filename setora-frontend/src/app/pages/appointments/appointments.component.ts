@@ -65,7 +65,7 @@ export class AppointmentsComponent {
 
   readonly filters = signal<AppointmentFilters>(DEFAULT_FILTERS);
   /** Ziua afișată în calendar (sincronizată cu acesta). */
-  readonly selectedDate = signal(new Date(2026, 10, 23));
+  readonly selectedDate = signal(new Date());
   readonly view = signal<CalendarView>('day');
 
   // Se recalculează automat la orice schimbare de filtru.

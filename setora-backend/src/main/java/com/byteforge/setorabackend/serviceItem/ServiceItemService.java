@@ -8,6 +8,7 @@ import com.byteforge.setorabackend.employees.repository.EmployeeRepository;
 import com.byteforge.setorabackend.error.ConflictException;
 import com.byteforge.setorabackend.serviceItem.dtos.SaveServiceRequestDto;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
+import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,8 @@ public class ServiceItemService {
     private final AppointmentRepository appointmentRepository;
     private final EmployeeRepository employeeRepository;
 
+    private final ServiceItemMapper serviceItemMapper;
+
     public ServiceItem findById(int serviceId) {
         return serviceItemRepository
                 .findById(serviceId)
@@ -40,7 +43,7 @@ public class ServiceItemService {
     @Transactional(readOnly = true)
     public List<ServiceResponseDto> getServicesByBusinessId(int businessId) {
         return serviceItemRepository.findByBusinessId(businessId).stream()
-                .map(ServiceResponseDto::from)
+                .map(serviceItemMapper::toResponseDto)
                 .toList();
     }
 

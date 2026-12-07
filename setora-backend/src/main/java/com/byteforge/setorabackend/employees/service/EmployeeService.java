@@ -15,16 +15,22 @@ import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.*;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos.*;
 import com.byteforge.setorabackend.employees.repository.*;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
+import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
+import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
+import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
+import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
+import jakarta.persistence.EntityNotFoundException;
+import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.ServiceItemRepository;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -47,6 +53,7 @@ public class EmployeeService {
     private final WorkScheduleRepository workScheduleRepository;
     private final UnavailableSlotRepository unavailableSlotRepository;
     private final AppointmentRepository appointmentRepository;
+    private final ServiceItemMapper serviceItemMapper;
     private final BusinessRepository businessRepository;
     private final UserService userService;
     private final UserRepository userRepository;
@@ -105,7 +112,8 @@ public class EmployeeService {
         }
         TimeInterval interval = toInterval(request.start(), request.end());
 
-        Employee employee = findEmployee(employeeId);
+        // same lock as appointment creation, so a booking cannot slip in while the slot is added
+        Employee employee = findByIdForUpdate(employeeId);
         ZoneId zone = zoneOf(employee);
         LocalDate today = LocalDate.now(zone);
         if (oneOff && request.date().isBefore(today)) {
@@ -122,7 +130,7 @@ public class EmployeeService {
 
         for (UnavailableSlot existing : unavailableSlotRepository.findByEmployeeId(employeeId)) {
             if (conflicts(slot, existing, today)) {
-                throw new ConflictException("The interval overlaps an existing unavailable interval");
+                throw new InvalidStateException("The interval overlaps an existing unavailable interval");
             }
         }
 
@@ -246,20 +254,49 @@ public class EmployeeService {
         return text == null || text.isBlank() ? null : text.trim();
     }
 
-    private IllegalArgumentException badRequest(String message) {
-        return new IllegalArgumentException(message);
+    private InvalidInputException badRequest(String message) {
+        return new InvalidInputException(message);
     }
 
     public Employee findById(int id) {
+        return employeeRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Employee not found"));
+    }
+
+    /** Must be called inside a transaction; the row lock is held until it ends. */
+    public Employee findByIdForUpdate(int id) {
         return employeeRepository
                 .findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Employee not found"));
+                .findByIdForUpdate(id)
+                .orElseThrow(() -> new EntityNotFoundException("Employee not found"));
+    }
+
+    public List<Employee> findAllEmployeesByServiceId(int serviceId) {
+        return employeeRepository.findAllByActiveTrueAndServiceItems_Id(serviceId);
+    }
+
+    public Optional<WorkSchedule> findWorkScheduleByEmployeeId(int employeeId, DayOfWeek dayOfWeek) {
+        return workScheduleRepository.findByEmployee_IdAndDayOfWeek(employeeId, dayOfWeek);
+    }
+
+    public Optional<WorkSchedule> findWorkScheduleByEmployeeId(int employeeId) {
+        return workScheduleRepository.findById(employeeId);
     }
 
     @Transactional(readOnly = true)
     public List<EmployeeResponseDto> getEmployeesByBusinessId(int businessId) {
         return employeeRepository.findByBusinessId(businessId).stream()
                 .map(EmployeeResponseDto::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ServiceResponseDto> getServicesByEmployeeId(int employeeId) {
+        Employee employee = findEmployee(employeeId);
+        return employee.getServiceItems().stream()
+                .filter(ServiceItem::isActive)
+                .sorted(Comparator.comparing(ServiceItem::getName))
+                .map(serviceItemMapper::toResponseDto)
                 .toList();
     }
 

@@ -1,54 +1,165 @@
 import { Routes } from '@angular/router';
+import { authGuard, guestGuard, roleGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'discover', pathMatch: 'full' },
+
+  // Doar pentru utilizatorii nelogați
   {
-    path: 'discover',
-    data: { breadcrumb: 'NAV.DISCOVER' },
-    loadComponent: () =>
-      import('./pages/discover/discover.component').then((m) => m.DiscoverComponent),
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
-    path: 'appointments',
-    data: { breadcrumb: 'NAV.APPOINTMENTS' },
+    path: 'register',
+    canActivate: [guestGuard],
     loadComponent: () =>
-      import('./pages/appointments/appointments.component').then((m) => m.AppointmentsComponent),
+      import('./pages/auth/register/register.component').then((m) => m.RegisterComponent),
+  },
+
+  // Public: accesibil și fără cont
+  {
+    path: 'register-business',
+    data: {
+      breadcrumb: 'BUSINESS_REGISTRATION.TITLE',
+      hideSidebar: true,
+      topbarBackUrl: '/my-businesses',
+      topbarBackLabelKey: 'BUSINESS_REGISTRATION.BACK_TO_BUSINESSES',
+    },
+    loadComponent: () =>
+      import('./pages/business-registration/business-registration.component').then(
+        (m) => m.BusinessRegistrationComponent,
+      ),
   },
   {
-    path: 'services',
-    data: { breadcrumb: 'NAV.SERVICES' },
+    path: 'register-business/failed',
+    data: {
+      breadcrumb: 'BUSINESS_REGISTRATION.STATUS.FAILED_TITLE',
+      hideSidebar: true,
+      topbarBackUrl: '/my-businesses',
+      topbarBackLabelKey: 'BUSINESS_REGISTRATION.BACK_TO_BUSINESSES',
+      operationMode: 'register',
+    },
     loadComponent: () =>
-      import('./pages/services/services.component').then((m) => m.ServicesComponent),
+      import('./pages/business-registration/business-operation-failed.component').then(
+        (m) => m.BusinessOperationFailedComponent,
+      ),
   },
   {
-    path: 'employees',
-    data: { breadcrumb: 'NAV.EMPLOYEES' },
+    path: 'edit-business/failed',
+    data: {
+      breadcrumb: 'EDIT_BUSINESS.STATUS.FAILED_TITLE',
+      hideSidebar: true,
+      topbarBackUrl: '/my-businesses',
+      topbarBackLabelKey: 'MY_BUSINESSES.BACK',
+      operationMode: 'edit',
+    },
     loadComponent: () =>
-      import('./pages/employees/employees.component').then((m) => m.EmployeesComponent),
+      import('./pages/business-registration/business-operation-failed.component').then(
+        (m) => m.BusinessOperationFailedComponent,
+      ),
   },
+
+  // Necesită sesiune: orice rol (CLIENT, EMPLOYEE, ADMIN)
   {
-    path: 'settings',
-    data: { breadcrumb: 'NAV.SETTINGS' },
-    loadComponent: () =>
-      import('./pages/settings/settings.component').then((m) => m.SettingsComponent),
+    path: '',
+    canActivate: [authGuard],
+    children: [
+      {
+        path: 'discover',
+        data: { breadcrumb: 'NAV.DISCOVER' },
+        loadComponent: () =>
+          import('./pages/discover/discover.component').then((m) => m.DiscoverComponent),
+      },
+
+      // Pagina de detalii a businessului: /business/:id și /business/:id/:slug (link-ul din Distribuie)
+      ...['business/:id', 'business/:id/:slug'].map((path) => ({
+        path,
+        data: { breadcrumb: 'BUSINESS_DETAIL.BREADCRUMB' },
+        loadComponent: () =>
+          import('./pages/business-detail/business-detail.component').then(
+            (m) => m.BusinessDetailComponent,
+          ),
+      })),
+
+      {
+        path: 'appointments',
+        data: { breadcrumb: 'NAV.APPOINTMENTS' },
+        loadComponent: () =>
+          import('./pages/appointments/appointments.component').then(
+            (m) => m.AppointmentsComponent,
+          ),
+      },
+      {
+        path: 'my-businesses',
+        data: { breadcrumb: 'NAV.MY_BUSINESSES' },
+        loadComponent: () =>
+          import('./pages/my-businesses/my-businesses.component').then(
+            (m) => m.MyBusinessesComponent,
+          ),
+      },
+      {
+        path: 'edit-business-details/:id',
+        data: {
+          breadcrumb: 'MY_BUSINESSES.EDIT_TITLE',
+          topbarBackUrl: '/my-businesses',
+          topbarBackLabelKey: 'MY_BUSINESSES.BACK',
+          topbarShowBusinessName: true,
+        },
+        loadComponent: () =>
+          import('./pages/edit-business-details/edit-business-details.component').then(
+            (m) => m.EditBusinessDetailsComponent,
+          ),
+      },
+      {
+        path: 'settings',
+        data: { breadcrumb: 'NAV.SETTINGS' },
+        loadComponent: () =>
+          import('./pages/settings/settings.component').then((m) => m.SettingsComponent),
+      },
+
+      // Doar proprietarul (ADMIN)
+      {
+        path: '',
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+        children: [
+          {
+            path: 'services',
+            data: { breadcrumb: 'NAV.SERVICES' },
+            loadComponent: () =>
+              import('./pages/services/services.component').then((m) => m.ServicesComponent),
+          },
+          {
+            path: 'employees',
+            data: { breadcrumb: 'NAV.EMPLOYEES' },
+            loadComponent: () =>
+              import('./pages/employees/employees.component').then((m) => m.EmployeesComponent),
+          },
+          {
+            path: 'locations',
+            data: { breadcrumb: 'NAV.LOCATIONS' },
+            loadComponent: () =>
+              import('./pages/locations/locations.component').then((m) => m.LocationsComponent),
+          },
+          {
+            path: 'working-hours',
+            data: { breadcrumb: 'NAV.WORKING_HOURS' },
+            loadComponent: () =>
+              import('./pages/working-hours/working-hours.component').then(
+                (m) => m.WorkingHoursComponent,
+              ),
+          },
+          {
+            path: 'clients',
+            data: { breadcrumb: 'NAV.CLIENTS' },
+            loadComponent: () =>
+              import('./pages/clients/clients.component').then((m) => m.ClientsComponent),
+          },
+        ],
+      },
+    ],
   },
-  {
-    path: 'locations',
-    data: { breadcrumb: 'NAV.LOCATIONS' },
-    loadComponent: () =>
-      import('./pages/locations/locations.component').then((m) => m.LocationsComponent),
-  },
-  {
-    path: 'working-hours',
-    data: { breadcrumb: 'NAV.WORKING_HOURS' },
-    loadComponent: () =>
-      import('./pages/working-hours/working-hours.component').then((m) => m.WorkingHoursComponent),
-  },
-  {
-    path: 'clients',
-    data: { breadcrumb: 'NAV.CLIENTS' },
-    loadComponent: () =>
-      import('./pages/clients/clients.component').then((m) => m.ClientsComponent),
-  },
+
   { path: '**', redirectTo: 'discover' },
 ];

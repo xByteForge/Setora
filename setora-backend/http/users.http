@@ -12,8 +12,8 @@ Content-Type: application/json
   "firstName": "Test",
   "lastName": "Client",
   "email": "client@gmail.com",
-  "phoneNumber": "0712345678",
-  "password": "GottaBeAtLeast8"
+  "phoneNumber": "+40712345678",
+  "password": "GottaBeAtLeast8#"
 }
 
 
@@ -23,7 +23,7 @@ Content-Type: application/json
 
 {
   "email": "client@gmail.com",
-  "password": "GottaBeAtLeast8"
+  "password": "GottaBeAtLeast8#"
 }
 
 
