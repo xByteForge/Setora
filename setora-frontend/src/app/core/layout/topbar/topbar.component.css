@@ -335,3 +335,23 @@
     display: none;
   }
 }
+
+.breadcrumb {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.breadcrumb ol {
+  min-width: 0;
+}
+.breadcrumb li {
+  min-width: 0;
+}
+.breadcrumb li > a,
+.breadcrumb li > span {
+  min-width: 0;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

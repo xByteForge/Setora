@@ -1,12 +1,12 @@
 <div class="pagination">
   <span class="pagination__range">
-    {{ 'DISCOVER.RANGE' | transloco: { start: rangeStart(), end: rangeEnd(), total: total() } }}
+    {{ rangeKey() | transloco: { start: rangeStart(), end: rangeEnd(), total: total() } }}
   </span>
 
   <nav class="pagination__nav" [attr.aria-label]="'DISCOVER.PAGINATION' | transloco">
     <button
       type="button"
-      class="pagination__btn"
+      class="pagination__btn pagination__btn--arrow"
       [disabled]="page() === 1"
       (click)="go(page() - 1)"
       [attr.aria-label]="'DISCOVER.PREV' | transloco"
@@ -32,7 +32,7 @@
 
     <button
       type="button"
-      class="pagination__btn"
+      class="pagination__btn pagination__btn--arrow"
       [disabled]="page() === totalPages()"
       (click)="go(page() + 1)"
       [attr.aria-label]="'DISCOVER.NEXT' | transloco"

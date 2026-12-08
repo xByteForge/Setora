@@ -28,6 +28,8 @@ import { MobileMenuService } from '../../services/mobile-menu.service';
 import { UniversalSearchComponent } from '../universal-search/universal-search.component';
 import { AuthService } from '../../services/auth.service';
 import { ConfirmModalComponent } from '../confirm-modal/confirm-modal.component';
+import { BreadcrumbService } from '../../services/breadcrumb.service';
+import { UserService } from '../../services/user.service';
 
 export interface Breadcrumb {
   label?: string; // text brut (ex: numele business-ului)
@@ -84,10 +86,14 @@ export class TopbarComponent {
     { initialValue: [] as Breadcrumb[] },
   );
 
-  // numele business-ului + paginile curente
+  private readonly users = inject(UserService);
+  private readonly crumbs = inject(BreadcrumbService);
+
   protected readonly items = computed<Breadcrumb[]>(() => {
-    const business = this.businessService.current();
-    return [...(business ? [{ label: business.name, url: '/' }] : []), ...this.routeCrumbs()];
+    const override = this.crumbs.override();
+    if (override) return override;
+
+    return [{ label: 'Setora' }, ...this.routeCrumbs()];
   });
 
   readonly languages = ['ro', 'en'];

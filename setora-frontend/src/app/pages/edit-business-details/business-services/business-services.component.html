@@ -1,0 +1,221 @@
+<section class="manage-section" *transloco="let t">
+  <div class="sub-breadcrumb">
+    <span>{{ businessName() }}</span>
+    <svg lucideChevronRight [size]="14" aria-hidden="true"></svg>
+    <span>{{ t('EDIT_BUSINESS.SERVICES.TITLE') }}</span>
+  </div>
+
+  <div class="section-header">
+    <h2>{{ t('EDIT_BUSINESS.SERVICES.TITLE') }}</h2>
+    <button type="button" class="btn-add" (click)="openAddModal()">
+      <svg lucidePlus [size]="16" aria-hidden="true"></svg>
+      <span>{{ t('EDIT_BUSINESS.SERVICES.ADD_BUTTON') }}</span>
+    </button>
+  </div>
+
+  @if (pagedServices().length) {
+    <div class="list-card">
+      <div class="list-header" aria-hidden="true">
+        <span>{{ t('EDIT_BUSINESS.SERVICES.COL_NAME') }}</span>
+        <span>{{ t('EDIT_BUSINESS.SERVICES.COL_DESCRIPTION') }}</span>
+        <span>{{ t('EDIT_BUSINESS.SERVICES.COL_PRICE') }}</span>
+        <span>{{ t('EDIT_BUSINESS.SERVICES.COL_DURATION') }}</span>
+        <span></span>
+      </div>
+
+      <div class="list-body">
+        @for (service of pagedServices(); track service.id) {
+          <div class="list-row" [class.menu-open]="openMenuId() === service.id">
+            <div class="row-main">
+              <div class="cell-name">{{ service.name }}</div>
+              <div class="cell-desc">{{ service.description }}</div>
+              <div class="cell-mobile-meta">
+                <span>{{ service.price }} {{ t('EDIT_BUSINESS.SERVICES.CURRENCY') }}</span>
+                <span>{{
+                  t('EDIT_BUSINESS.SERVICES.DURATION_SHORT', { minutes: service.durationMinutes })
+                }}</span>
+              </div>
+            </div>
+
+            <div class="cell-price">
+              {{ service.price }} {{ t('EDIT_BUSINESS.SERVICES.CURRENCY') }}
+            </div>
+
+            <div class="cell-duration">
+              {{ t('EDIT_BUSINESS.SERVICES.DURATION_LONG', { minutes: service.durationMinutes }) }}
+            </div>
+
+            <div class="action-cell">
+              <button
+                type="button"
+                class="dots-btn"
+                [class.active]="openMenuId() === service.id"
+                aria-haspopup="menu"
+                [attr.aria-expanded]="openMenuId() === service.id"
+                [attr.aria-label]="t('EDIT_BUSINESS.SERVICES.ACTIONS_ARIA', { name: service.name })"
+                (click)="toggleMenu(service.id, $event)"
+              >
+                <svg lucideEllipsisVertical [size]="18" aria-hidden="true"></svg>
+              </button>
+
+              @if (openMenuId() === service.id) {
+                <div class="action-menu" role="menu" (click)="$event.stopPropagation()">
+                  <button
+                    type="button"
+                    class="action-menu__item"
+                    role="menuitem"
+                    (click)="openEditModal(service)"
+                  >
+                    <svg lucidePencil [size]="16" aria-hidden="true"></svg>
+                    <span>{{ t('EDIT_BUSINESS.SERVICES.ACTION_EDIT') }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="action-menu__item action-menu__item--danger"
+                    role="menuitem"
+                    (click)="openDeleteModal(service)"
+                  >
+                    <svg lucideTrash [size]="16" aria-hidden="true"></svg>
+                    <span>{{ t('EDIT_BUSINESS.SERVICES.ACTION_DELETE') }}</span>
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <app-pagination
+      [page]="safePage()"
+      [pageSize]="pageSize()"
+      [total]="total()"
+      [pageSizes]="[4, 8, 12]"
+      rangeKey="EDIT_BUSINESS.SERVICES.RANGE"
+      (pageChange)="setPage($event)"
+      (pageSizeChange)="setPageSize($event)"
+    />
+  } @else {
+    <div class="empty-state">
+      <p>{{ t('EDIT_BUSINESS.SERVICES.EMPTY') }}</p>
+    </div>
+  }
+
+  <!-- ==================== Edit / Add Service Modal ==================== -->
+  @if (formModalOpen()) {
+    <div class="modal-backdrop" (click)="closeFormModal()">
+      <div
+        class="modal-card modal-card--form"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="service-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <h3 id="service-modal-title" class="modal-title">
+          {{
+            editingService()
+              ? t('EDIT_BUSINESS.SERVICES.MODAL_EDIT_TITLE')
+              : t('EDIT_BUSINESS.SERVICES.MODAL_ADD_TITLE')
+          }}
+        </h3>
+
+        <form [formGroup]="form" (ngSubmit)="saveService()" novalidate>
+          <div class="form-field">
+            <label for="service-name">{{ t('EDIT_BUSINESS.SERVICES.FIELD_NAME') }}</label>
+            <input
+              id="service-name"
+              type="text"
+              formControlName="name"
+              [placeholder]="t('EDIT_BUSINESS.SERVICES.FIELD_NAME_PLACEHOLDER')"
+              [attr.aria-invalid]="showError('name')"
+            />
+            @if (showError('name')) {
+              <p class="field-error" role="alert">{{ t('EDIT_BUSINESS.SERVICES.ERROR_NAME') }}</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="service-desc">{{ t('EDIT_BUSINESS.SERVICES.FIELD_DESCRIPTION') }}</label>
+            <input
+              id="service-desc"
+              type="text"
+              formControlName="description"
+              [placeholder]="t('EDIT_BUSINESS.SERVICES.FIELD_DESCRIPTION_PLACEHOLDER')"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="service-price">{{ t('EDIT_BUSINESS.SERVICES.FIELD_PRICE') }}</label>
+            <input
+              id="service-price"
+              type="number"
+              min="0"
+              step="1"
+              formControlName="price"
+              [attr.aria-invalid]="showError('price')"
+            />
+            @if (showError('price')) {
+              <p class="field-error" role="alert">{{ t('EDIT_BUSINESS.SERVICES.ERROR_PRICE') }}</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="service-duration">{{ t('EDIT_BUSINESS.SERVICES.FIELD_DURATION') }}</label>
+            <input
+              id="service-duration"
+              type="number"
+              min="5"
+              step="5"
+              formControlName="durationMinutes"
+              [attr.aria-invalid]="showError('durationMinutes')"
+            />
+            @if (showError('durationMinutes')) {
+              <p class="field-error" role="alert">
+                {{ t('EDIT_BUSINESS.SERVICES.ERROR_DURATION') }}
+              </p>
+            }
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-outline" (click)="closeFormModal()">
+              {{ t('EDIT_BUSINESS.SERVICES.CANCEL') }}
+            </button>
+            <button type="submit" class="btn-mint">
+              {{ t('EDIT_BUSINESS.SERVICES.SAVE') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- ==================== Delete Service Confirmation Modal ==================== -->
+  @if (deleteTarget(); as target) {
+    <div class="modal-backdrop" (click)="closeDeleteModal()">
+      <div
+        class="modal-card modal-card--confirm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-service-title"
+        aria-describedby="delete-service-message"
+        (click)="$event.stopPropagation()"
+      >
+        <h3 id="delete-service-title" class="modal-title">
+          {{ t('EDIT_BUSINESS.SERVICES.DELETE_TITLE') }}
+        </h3>
+        <p id="delete-service-message" class="modal-message">
+          {{ t('EDIT_BUSINESS.SERVICES.DELETE_MESSAGE', { name: target.name }) }}
+        </p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-outline" (click)="closeDeleteModal()">
+            {{ t('EDIT_BUSINESS.SERVICES.CANCEL') }}
+          </button>
+          <button type="button" class="btn-danger" (click)="confirmDelete()">
+            {{ t('EDIT_BUSINESS.SERVICES.DELETE_CONFIRM') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</section>
