@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
 import { catchError, EMPTY, forkJoin, map, Observable, of, Subject, switchMap, tap } from 'rxjs';
 import { BusinessApi } from '../../core/api/business.api';
@@ -90,6 +90,10 @@ export class BusinessDetailComponent {
 
   readonly selectedService = signal<ServiceOffer | null>(null);
   readonly currentUserId = computed(() => this.users.currentUser()?.id ?? null);
+  private readonly fromSaved = toSignal(
+    this.route.queryParamMap.pipe(map((p) => p.get('from') === 'saved')),
+    { initialValue: false },
+  );
 
   readonly photos = computed(() => this.business()?.photoUrls ?? []);
   readonly hasMoreReviews = computed(() => {
@@ -102,9 +106,19 @@ export class BusinessDetailComponent {
 
     effect(() => {
       const business = this.business();
+      const fromSaved = this.fromSaved();
+      const userId = this.currentUserId();
+
+      const parentCrumb = fromSaved
+        ? {
+            labelKey: 'NAV.SAVED_BUSINESSES',
+            ...(userId !== null ? { url: `/users/${userId}/saved-businesses` } : {}),
+          }
+        : { labelKey: 'NAV.DISCOVER', url: '/discover' };
+
       this.crumbs.set([
         { label: 'Setora' },
-        { labelKey: 'NAV.DISCOVER', url: '/discover' },
+        parentCrumb,
         ...(business ? [{ label: business.name }] : []),
       ]);
     });

@@ -13,7 +13,7 @@
       [items]="result().content"
       [showSaved]="true"
       (view)="onView($event)"
-      (toggleSaved)="onToggle($event)"
+      (toggleSaved)="requestRemove($event)"
     />
 
     <app-pagination
@@ -25,3 +25,13 @@
     />
   }
 </section>
+
+<app-confirm-modal
+  [open]="pendingRemoveId() !== null"
+  titleKey="SAVED.REMOVE_CONFIRM_TITLE"
+  messageKey="SAVED.REMOVE_CONFIRM_MESSAGE"
+  confirmKey="SAVED.REMOVE_CONFIRM_ACTION"
+  variant="danger"
+  (confirm)="confirmRemove()"
+  (dismiss)="cancelRemove()"
+/>

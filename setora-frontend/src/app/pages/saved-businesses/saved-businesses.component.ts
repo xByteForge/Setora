@@ -5,6 +5,7 @@ import { TranslocoModule } from '@ngneat/transloco';
 import { finalize, map } from 'rxjs';
 import { BusinessListComponent } from '../discover/business-list/business-list.component';
 import { PaginationComponent } from '../../core/layout/pagination/pagination.component';
+import { ConfirmModalComponent } from '../../core/layout/confirm-modal/confirm-modal.component';
 import { FavoriteService } from '../../core/services/favourite.service';
 import { SavedBusinessesService } from '../../core/services/saved-businesses.service';
 import { PageResult } from '../../core/ui-models/page-result.model';
@@ -13,7 +14,7 @@ import { BusinessListItem } from '../../core/ui-models/business-list-item.model'
 @Component({
   selector: 'app-saved-businesses',
   standalone: true,
-  imports: [TranslocoModule, BusinessListComponent, PaginationComponent],
+  imports: [TranslocoModule, BusinessListComponent, PaginationComponent, ConfirmModalComponent],
   templateUrl: './saved-businesses.component.html',
   styleUrl: './saved-businesses.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +28,7 @@ export class SavedBusinessesComponent {
   readonly page = signal(1);
   readonly pageSize = signal(6);
   readonly loading = signal(true);
+  readonly pendingRemoveId = signal<number | null>(null);
   private readonly favoritesReady = signal(false);
   readonly result = signal<PageResult<BusinessListItem>>({
     content: [],
@@ -72,11 +74,23 @@ export class SavedBusinessesComponent {
   }
 
   onView(id: number): void {
-    void this.router.navigate(['/business', id]);
+    void this.router.navigate(['/business', id], { queryParams: { from: 'saved' } });
   }
 
-  onToggle(id: number): void {
-    this.favorites.toggle(id);
+  requestRemove(id: number): void {
+    this.pendingRemoveId.set(id);
+  }
+
+  cancelRemove(): void {
+    this.pendingRemoveId.set(null);
+  }
+
+  confirmRemove(): void {
+    const id = this.pendingRemoveId();
+    if (id !== null) {
+      this.favorites.toggle(id);
+      this.pendingRemoveId.set(null);
+    }
   }
 
   onPageSize(size: number): void {

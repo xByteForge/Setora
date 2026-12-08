@@ -9,7 +9,8 @@
     "SETTINGS": "Setări",
     "DISCOVER": "Descoperă",
     "BOOKINGS": "Rezervările mele",
-    "MY_BUSINESSES": "Afacerile mele"
+    "MY_BUSINESSES": "Afacerile mele",
+    "SAVED_BUSINESSES": "Afaceri salvate"
   },
   "HEADER": {
     "SEARCH": "Caută businessuri, servicii...",
@@ -717,5 +718,15 @@
     "COLLAPSE_MAP": "Restrânge harta",
     "LATITUDE": "Latitudine",
     "LONGITUDE": "Longitudine"
+  },
+  "SAVED": {
+    "TITLE": "Afaceri salvate",
+    "SUBTITLE": "Afacerile pe care le-ai salvat din Discover.",
+    "LOADING": "Se încarcă...",
+    "EMPTY": "Nu ai salvat nicio afacere încă.",
+    "REMOVE": "Elimină din salvate",
+    "REMOVE_CONFIRM_TITLE": "Elimini din salvate?",
+    "REMOVE_CONFIRM_MESSAGE": "Această afacere va fi eliminată din lista ta de afaceri salvate.",
+    "REMOVE_CONFIRM_ACTION": "Elimină"
   }
 }
