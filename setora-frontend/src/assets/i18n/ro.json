@@ -9,8 +9,7 @@
     "SETTINGS": "Setări",
     "DISCOVER": "Descoperă",
     "BOOKINGS": "Rezervările mele",
-    "MY_BUSINESSES": "Afacerile mele",
-    "SAVED_BUSINESSES": "Afaceri salvate"
+    "MY_BUSINESSES": "Afacerile mele"
   },
   "HEADER": {
     "SEARCH": "Caută businessuri, servicii...",
@@ -712,13 +711,11 @@
     "PHONE_BUSINESS": "Telefon business",
     "NO_PHOTOS": "Nu exista poze pentru acest business",
     "LINK_COPIED_SHORT": "Link copiat",
-    "LINK_COPY_FAILED_SHORT": "Copierea a eșuat"
-  },
-  "SAVED": {
-    "TITLE": "Afaceri salvate",
-    "SUBTITLE": "Afacerile pe care le-ai salvat din Descoperă.",
-    "LOADING": "Se încarcă...",
-    "EMPTY": "Nu ai salvat nicio afacere încă.",
-    "REMOVE": "Elimină din salvate"
+    "LINK_COPY_FAILED_SHORT": "Copierea a eșuat",
+    "PICK_SPECIALIST": "Alege un specialist",
+    "EXPAND_MAP": "Extinde harta",
+    "COLLAPSE_MAP": "Restrânge harta",
+    "LATITUDE": "Latitudine",
+    "LONGITUDE": "Longitudine"
   }
 }
