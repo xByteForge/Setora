@@ -22,6 +22,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -43,7 +44,9 @@ class AppointmentControllerTest {
         objectMapper.registerModule(new JavaTimeModule());
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
-        mockMvc = MockMvcBuilders.standaloneSetup(appointmentController).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(appointmentController)
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+                .build();
     }
 
     @Test
@@ -82,7 +85,7 @@ class AppointmentControllerTest {
                 PaymentMethod.PHYSICAL,
                 "Note");
 
-        when(appointmentService.createAppointment(any(CreateAppointmentRequestDto.class)))
+        when(appointmentService.createAppointment(any(CreateAppointmentRequestDto.class), any()))
                 .thenReturn(responseDto);
 
         mockMvc.perform(post("/api/appointments")
@@ -105,7 +108,7 @@ class AppointmentControllerTest {
                 .andExpect(jsonPath("$.paymentMethod").value("PHYSICAL"))
                 .andExpect(jsonPath("$.clientNote").value("Note"));
 
-        verify(appointmentService).createAppointment(any(CreateAppointmentRequestDto.class));
+        verify(appointmentService).createAppointment(any(CreateAppointmentRequestDto.class), any());
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.byteforge.setorabackend.appointment;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -11,10 +12,13 @@ import com.byteforge.setorabackend.appointment.dtos.AppointmentsTodaySummaryDto;
 import com.byteforge.setorabackend.appointment.dtos.AppointmentsTodaySummaryProjection;
 import com.byteforge.setorabackend.appointment.dtos.CreateAppointmentGhostClientRequestDto;
 import com.byteforge.setorabackend.appointment.dtos.CreateAppointmentRequestDto;
+import com.byteforge.setorabackend.appointment.dtos.UpdateAppointmentRequestDto;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.service.BusinessService;
 import com.byteforge.setorabackend.common.DateTimeInterval;
 import com.byteforge.setorabackend.common.TimeInterval;
+import com.byteforge.setorabackend.common.event.ActionType;
+import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos.UnavailableOccurrence;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos.UnavailableSlots;
 import com.byteforge.setorabackend.employees.model.Employee;
@@ -43,6 +47,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 
 @ExtendWith(MockitoExtension.class)
@@ -52,6 +57,7 @@ class AppointmentServiceTest {
     private static final LocalDate GUEST_DATE = LocalDate.of(2026, 12, 1);
     private static final LocalTime WORK_START = LocalTime.of(9, 0);
     private static final LocalTime WORK_END = LocalTime.of(18, 0);
+    private static final Integer ACTOR_ID = 100;
 
     @Mock
     private AppointmentRepository appointmentRepository;
@@ -67,6 +73,9 @@ class AppointmentServiceTest {
 
     @Mock
     private UserService userService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private AppointmentService appointmentService;
@@ -99,7 +108,7 @@ class AppointmentServiceTest {
         stubFreeSlot(LocalDate.of(2026, 12, 1));
         stubSaveWithId(999);
 
-        AppointmentResponseDto response = appointmentService.createAppointment(request);
+        AppointmentResponseDto response = appointmentService.createAppointment(request, ACTOR_ID);
 
         assertNotNull(response);
         assertEquals(999, response.id());
@@ -124,6 +133,19 @@ class AppointmentServiceTest {
     }
 
     @Test
+    void createAppointment_validRequest_publishesAppointmentCreatedEvent() {
+        when(serviceItemService.findById(10)).thenReturn(service);
+        when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
+        when(userService.findActiveUserById(100)).thenReturn(registeredClient);
+        stubFreeSlot(LocalDate.of(2026, 12, 1));
+        stubSaveWithId(999);
+
+        appointmentService.createAppointment(validRequest(100, null, null, null), ACTOR_ID);
+
+        verifyPublished(ActionType.APPOINTMENT_CREATED);
+    }
+
+    @Test
     void createAppointment_guestClientAndFreeSlot_returnsSavedAppointmentWithoutUser() {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
                 1,
@@ -144,7 +166,7 @@ class AppointmentServiceTest {
         stubFreeSlot(LocalDate.of(2026, 12, 2));
         stubSaveWithId(1000);
 
-        AppointmentResponseDto response = appointmentService.createAppointment(request);
+        AppointmentResponseDto response = appointmentService.createAppointment(request, ACTOR_ID);
 
         assertNotNull(response);
         assertEquals(1000, response.id());
@@ -162,7 +184,7 @@ class AppointmentServiceTest {
     @Test
     void createAppointment_nullRequest_throwsInvalidInputException() {
         InvalidInputException ex =
-                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(null));
+                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(null, ACTOR_ID));
         assertTrue(ex.getMessage().contains("Request body is required"));
     }
 
@@ -171,8 +193,8 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
                 1, null, 20, 100, null, null, null, LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), null, null, null);
 
-        InvalidInputException ex =
-                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class, () -> appointmentService.createAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("serviceId is required"));
     }
 
@@ -181,8 +203,8 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
                 1, 10, null, 100, null, null, null, LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), null, null, null);
 
-        InvalidInputException ex =
-                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class, () -> appointmentService.createAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("employeeId is required"));
     }
 
@@ -191,8 +213,8 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
                 1, 10, 20, 100, null, null, null, null, LocalTime.of(10, 0), null, null, null);
 
-        InvalidInputException ex =
-                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class, () -> appointmentService.createAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("date is required"));
     }
 
@@ -201,8 +223,8 @@ class AppointmentServiceTest {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
                 1, 10, 20, 100, null, null, null, LocalDate.of(2026, 12, 1), null, null, null, null);
 
-        InvalidInputException ex =
-                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class, () -> appointmentService.createAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("startTime is required"));
     }
 
@@ -216,8 +238,8 @@ class AppointmentServiceTest {
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
 
-        InvalidInputException ex =
-                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class, () -> appointmentService.createAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("Employee does not belong to the business offering this service"));
     }
 
@@ -230,8 +252,8 @@ class AppointmentServiceTest {
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
 
-        InvalidInputException ex =
-                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class, () -> appointmentService.createAppointment(request, ACTOR_ID));
         assertEquals("Employee does not perform this service", ex.getMessage());
         verify(appointmentRepository, never()).save(any());
     }
@@ -245,8 +267,8 @@ class AppointmentServiceTest {
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
 
-        InvalidInputException ex =
-                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class, () -> appointmentService.createAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("Employee is not active"));
         verify(appointmentRepository, never()).save(any());
     }
@@ -259,8 +281,8 @@ class AppointmentServiceTest {
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
 
-        InvalidInputException ex =
-                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class, () -> appointmentService.createAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("Service does not belong to the specified business"));
     }
 
@@ -283,8 +305,8 @@ class AppointmentServiceTest {
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
 
-        InvalidInputException ex =
-                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class, () -> appointmentService.createAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("clientName is required when clientId is not provided"));
     }
 
@@ -307,8 +329,8 @@ class AppointmentServiceTest {
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
 
-        InvalidInputException ex =
-                assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class, () -> appointmentService.createAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("At least one of clientEmail or clientPhone must be provided"));
     }
 
@@ -324,8 +346,8 @@ class AppointmentServiceTest {
         stubAppointmentsOfDay(List.of(existingAppointment(
                 LocalDate.of(2026, 12, 1), LocalTime.of(13, 30), LocalTime.of(14, 30), AppointmentStatus.CONFIRMED)));
 
-        InvalidStateException ex =
-                assertThrows(InvalidStateException.class, () -> appointmentService.createAppointment(request));
+        InvalidStateException ex = assertThrows(
+                InvalidStateException.class, () -> appointmentService.createAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("The selected time slot is not available"));
         verify(appointmentRepository, never()).save(any());
     }
@@ -341,8 +363,8 @@ class AppointmentServiceTest {
         when(appointmentRepository.save(any(Appointment.class)))
                 .thenThrow(new DataIntegrityViolationException("chk_appointment_client"));
 
-        DataConflictException ex =
-                assertThrows(DataConflictException.class, () -> appointmentService.createAppointment(request));
+        DataConflictException ex = assertThrows(
+                DataConflictException.class, () -> appointmentService.createAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("Appointment data violates database constraints"));
         assertInstanceOf(DataIntegrityViolationException.class, ex.getCause());
     }
@@ -356,7 +378,8 @@ class AppointmentServiceTest {
         stubFreeSlot(GUEST_DATE);
         stubSaveWithId(500);
 
-        AppointmentResponseDto response = appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0)));
+        AppointmentResponseDto response =
+                appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0)), ACTOR_ID);
 
         assertNotNull(response);
         assertEquals(500, response.id());
@@ -375,6 +398,17 @@ class AppointmentServiceTest {
         assertEquals("Called by phone", response.clientNote());
 
         verify(appointmentRepository).save(any(Appointment.class));
+    }
+
+    @Test
+    void createGuestAppointment_slotFree_publishesAppointmentCreatedEvent() {
+        stubServiceAndEmployee();
+        stubFreeSlot(GUEST_DATE);
+        stubSaveWithId(500);
+
+        appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0)), ACTOR_ID);
+
+        verifyPublished(ActionType.APPOINTMENT_CREATED);
     }
 
     @Test
@@ -409,7 +443,7 @@ class AppointmentServiceTest {
         stubSaveWithId(501);
 
         AppointmentResponseDto response =
-                appointmentService.createGuestAppointment(guestRequest(LocalTime.of(17, 15))); // ends 18:00
+                appointmentService.createGuestAppointment(guestRequest(LocalTime.of(17, 15)), ACTOR_ID); // ends 18:00
 
         assertEquals(LocalTime.of(18, 0), response.endTime());
         verify(appointmentRepository).save(any(Appointment.class));
@@ -433,7 +467,7 @@ class AppointmentServiceTest {
         stubSaveWithId(502);
 
         AppointmentResponseDto response =
-                appointmentService.createGuestAppointment(guestRequest(LocalTime.of(11, 15))); // ends 12:00
+                appointmentService.createGuestAppointment(guestRequest(LocalTime.of(11, 15)), ACTOR_ID); // ends 12:00
 
         assertEquals(LocalTime.of(12, 0), response.endTime());
         verify(appointmentRepository).save(any(Appointment.class));
@@ -459,7 +493,8 @@ class AppointmentServiceTest {
                 GUEST_DATE, LocalTime.of(10, 0), LocalTime.of(11, 0), AppointmentStatus.CANCELLED)));
         stubSaveWithId(503);
 
-        AppointmentResponseDto response = appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 30)));
+        AppointmentResponseDto response =
+                appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 30)), ACTOR_ID);
 
         assertEquals(503, response.id());
         verify(appointmentRepository).save(any(Appointment.class));
@@ -474,7 +509,8 @@ class AppointmentServiceTest {
                 existingAppointment(GUEST_DATE, LocalTime.of(9, 0), LocalTime.of(10, 0), AppointmentStatus.CONFIRMED)));
         stubSaveWithId(504);
 
-        AppointmentResponseDto response = appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0)));
+        AppointmentResponseDto response =
+                appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0)), ACTOR_ID);
 
         assertEquals(LocalTime.of(10, 0), response.startTime());
         verify(appointmentRepository).save(any(Appointment.class));
@@ -486,7 +522,7 @@ class AppointmentServiceTest {
 
         assertThrows(
                 EntityNotFoundException.class,
-                () -> appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0))));
+                () -> appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0)), ACTOR_ID));
         verify(appointmentRepository, never()).save(any());
     }
 
@@ -497,7 +533,7 @@ class AppointmentServiceTest {
 
         EntityNotFoundException ex = assertThrows(
                 EntityNotFoundException.class,
-                () -> appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0))));
+                () -> appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0)), ACTOR_ID));
         assertTrue(ex.getMessage().contains("Employee not found"));
         verify(appointmentRepository, never()).save(any());
     }
@@ -509,7 +545,7 @@ class AppointmentServiceTest {
 
         InvalidInputException ex = assertThrows(
                 InvalidInputException.class,
-                () -> appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0))));
+                () -> appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0)), ACTOR_ID));
         assertTrue(ex.getMessage().contains("Employee does not belong to the business offering this service"));
         verify(appointmentRepository, never()).save(any());
     }
@@ -521,7 +557,7 @@ class AppointmentServiceTest {
 
         InvalidInputException ex = assertThrows(
                 InvalidInputException.class,
-                () -> appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0))));
+                () -> appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0)), ACTOR_ID));
         assertTrue(ex.getMessage().contains("Employee is not active"));
         verify(appointmentRepository, never()).save(any());
     }
@@ -541,8 +577,8 @@ class AppointmentServiceTest {
                 PaymentMethod.PHYSICAL,
                 null);
 
-        InvalidInputException ex =
-                assertThrows(InvalidInputException.class, () -> appointmentService.createGuestAppointment(request));
+        InvalidInputException ex = assertThrows(
+                InvalidInputException.class, () -> appointmentService.createGuestAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("Service does not belong to the specified business"));
         verify(appointmentRepository, never()).save(any());
     }
@@ -651,11 +687,95 @@ class AppointmentServiceTest {
     }
     // endregion
 
+    // region cancelAppointment
+
+    @Test
+    void cancelAppointment_activeAppointment_returnsCancelledAppointment() {
+        stubExistingAppointment(AppointmentStatus.CONFIRMED);
+
+        AppointmentResponseDto response = appointmentService.cancelAppointment(77, ACTOR_ID);
+
+        assertEquals(AppointmentStatus.CANCELLED, response.status());
+    }
+
+    @Test
+    void cancelAppointment_activeAppointment_publishesAppointmentCancelledEvent() {
+        stubExistingAppointment(AppointmentStatus.CONFIRMED);
+
+        appointmentService.cancelAppointment(77, ACTOR_ID);
+
+        verifyPublished(ActionType.APPOINTMENT_CANCELLED);
+    }
+
+    @Test
+    void cancelAppointment_alreadyCancelled_throwsInvalidStateException() {
+        stubCancelledAppointment();
+
+        InvalidStateException ex =
+                assertThrows(InvalidStateException.class, () -> appointmentService.cancelAppointment(77, ACTOR_ID));
+
+        assertEquals("Appointment is already cancelled", ex.getMessage());
+        verify(appointmentRepository, never()).save(any());
+    }
+
+    @Test
+    void cancelAppointment_alreadyCancelled_publishesNoEvent() {
+        stubCancelledAppointment();
+
+        assertThrows(InvalidStateException.class, () -> appointmentService.cancelAppointment(77, ACTOR_ID));
+
+        verifyNoInteractions(eventPublisher);
+    }
+
+    // endregion
+
+    // region updateAppointment
+
+    @Test
+    void updateAppointment_clientNoteOnly_returnsAppointmentWithNewNote() {
+        stubExistingAppointment(AppointmentStatus.CONFIRMED);
+
+        AppointmentResponseDto response = appointmentService.updateAppointment(
+                77, new UpdateAppointmentRequestDto(null, null, null, null, "New note"), ACTOR_ID);
+
+        assertEquals("New note", response.clientNote());
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void updateAppointment_validRequest_publishesAppointmentUpdatedEvent() {
+        stubExistingAppointment(AppointmentStatus.CONFIRMED);
+
+        appointmentService.updateAppointment(
+                77, new UpdateAppointmentRequestDto(null, null, null, null, "New note"), ACTOR_ID);
+
+        verifyPublished(ActionType.APPOINTMENT_UPDATED);
+    }
+
+    // endregion
+
     // region helpers
 
+    private void stubExistingAppointment(AppointmentStatus status) {
+        Appointment appointment = existingAppointment(GUEST_DATE, LocalTime.of(10, 0), LocalTime.of(10, 45), status);
+        when(appointmentRepository.findById(77)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.save(appointment)).thenReturn(appointment);
+    }
+
+    private void stubCancelledAppointment() {
+        Appointment appointment =
+                existingAppointment(GUEST_DATE, LocalTime.of(10, 0), LocalTime.of(10, 45), AppointmentStatus.CANCELLED);
+        when(appointmentRepository.findById(77)).thenReturn(Optional.of(appointment));
+    }
+
+    private void verifyPublished(ActionType type) {
+        verify(eventPublisher)
+                .publishEvent(argThat((DomainEvent e) -> e.type() == type && ACTOR_ID.equals(e.actorId())));
+    }
+
     private void assertSlotNotAvailable(CreateAppointmentGhostClientRequestDto request) {
-        InvalidStateException ex =
-                assertThrows(InvalidStateException.class, () -> appointmentService.createGuestAppointment(request));
+        InvalidStateException ex = assertThrows(
+                InvalidStateException.class, () -> appointmentService.createGuestAppointment(request, ACTOR_ID));
         assertTrue(ex.getMessage().contains("The selected time slot is not available"));
         verify(appointmentRepository, never()).save(any());
     }
