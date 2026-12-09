@@ -101,7 +101,6 @@ export class TopbarComponent {
     return [{ label: 'Setora' }, ...this.routeCrumbs()];
   });
 
-
   readonly logoutConfirmOpen = signal(false);
 
   confirmLogout(): void {
