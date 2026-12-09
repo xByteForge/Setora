@@ -94,6 +94,9 @@ public class UserService {
 
     @Transactional
     public UserResponseDto updateUser(int id, UpdateUserRequestDto request) {
+        if (id <= 0) {
+            throw new InvalidInputException("Id must be positive");
+        }
         User user = findActiveUserById(id);
 
         user.setFirstName(request.firstName().trim());
@@ -126,6 +129,9 @@ public class UserService {
 
     @Transactional
     public void deleteUser(int id) {
+        if (id <= 0) {
+            throw new InvalidInputException("Id must be positive");
+        }
         User user = findActiveUserById(id);
 
         user.setDeleted(true);
@@ -169,12 +175,17 @@ public class UserService {
     }
 
     public String getAvatarPathByUser(int userId) {
-        User user = userRepository.findById(userId).orElseThrow();
+        User user = userRepository.findById(userId).orElseThrow(
+                () -> new EntityNotFoundException("User not found")
+        );
         return user.getAvatarPath();
     }
 
     @Transactional(readOnly = true)
     public User findById(Integer userId) {
+        if (userId <= 0) {
+            throw new InvalidInputException("Id must be positive");
+        }
         return userRepository.findById(userId).orElseThrow(() -> new EntityNotFoundException("User not found."));
     }
 }

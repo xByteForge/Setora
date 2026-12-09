@@ -36,6 +36,9 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public WorkingHours getWorkingHours(int employeeId) {
+        if (employeeId <= 0) {
+            throw new InvalidInputException("Employee id must be positive");
+        }
         Employee employee = findEmployee(employeeId);
         List<WorkingDay> days = workScheduleRepository.findByEmployeeId(employeeId).stream()
                 .sorted(Comparator.comparing(WorkSchedule::getDayOfWeek))
@@ -49,6 +52,9 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public UnavailableSlots getUnavailableSlots(int employeeId, LocalDate date, LocalDate from, LocalDate to) {
+        if (employeeId <= 0) {
+            throw new InvalidInputException("Employee id must be positive");
+        }
         Employee employee = findEmployee(employeeId);
 
         if (date != null && (from != null || to != null)) {
@@ -133,6 +139,9 @@ public class EmployeeService {
 
     @Transactional
     public void deleteUnavailableSlot(int employeeId, int slotId) {
+        if (employeeId <= 0) {
+            throw new InvalidInputException("Employee id must be positive");
+        }
         UnavailableSlot slot = unavailableSlotRepository
                 .findById(slotId)
                 .orElseThrow(() -> new EntityNotFoundException("Unavailable slot not found"));
@@ -258,6 +267,9 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public List<EmployeeResponseDto> getEmployeesByBusinessId(int businessId) {
+        if (businessId <= 0) {
+            throw new InvalidInputException("Business id must be positive");
+        }
         return employeeRepository.findByBusinessId(businessId).stream()
                 .map(EmployeeResponseDto::from)
                 .toList();

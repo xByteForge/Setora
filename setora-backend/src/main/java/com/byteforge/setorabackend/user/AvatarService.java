@@ -3,10 +3,8 @@ package com.byteforge.setorabackend.user;
 import com.byteforge.setorabackend.common.storage.FileStorageService;
 import com.byteforge.setorabackend.common.storage.ImageProcessor;
 import com.byteforge.setorabackend.common.storage.ImageProfile;
-import com.byteforge.setorabackend.error.exceptions.AvatarStorageException;
-import com.byteforge.setorabackend.error.exceptions.FileStorageException;
-import com.byteforge.setorabackend.error.exceptions.InvalidAvatarException;
-import com.byteforge.setorabackend.error.exceptions.InvalidFileException;
+import com.byteforge.setorabackend.error.exceptions.*;
+
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,6 +34,9 @@ public class AvatarService {
     }
 
     public void storeAvatar(MultipartFile file, int userId) {
+        if (file == null || file.isEmpty()) {
+            throw new InvalidAvatarException("No file received");
+        }
         byte[] png;
         try {
             png = imageProcessor.process(file, ImageProfile.AVATAR);
@@ -71,6 +72,8 @@ public class AvatarService {
     }
 
     public String getAvatarPathByUser(int userId) {
+        if (userId <= 0)
+            throw new InvalidInputException("User id must be positive");
         return userService.getAvatarPathByUser(userId);
     }
 

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Slf4j
@@ -51,6 +52,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidAvatarException.class)
     public ResponseEntity<@NonNull ApiErrorResponse> handleInvalidAvatarException(InvalidAvatarException ex) {
         return error(HttpStatus.BAD_REQUEST, "INVALID_AVATAR", ex.getMessage(), "");
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<@NonNull ApiErrorResponse> handleMissingServletRequestPart(MissingServletRequestPartException ex) {
+        return error(HttpStatus.BAD_REQUEST, "MISSING_PART", ex.getMessage(), "");
     }
 
     @ExceptionHandler(AvatarStorageException.class)

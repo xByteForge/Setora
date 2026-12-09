@@ -50,7 +50,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 class AppointmentServiceTest {
 
     private static final ZoneId ZONE = ZoneId.of("Europe/Bucharest");
-    private static final LocalDate GUEST_DATE = LocalDate.of(2026, 12, 1);
+    private static final LocalDate FUTURE_DATE = LocalDate.now(ZONE).plusDays(7);
+    private static final LocalDate SECOND_FUTURE_DATE = LocalDate.now(ZONE).plusDays(8);
     private static final LocalTime WORK_START = LocalTime.of(9, 0);
     private static final LocalTime WORK_END = LocalTime.of(18, 0);
 
@@ -97,7 +98,7 @@ class AppointmentServiceTest {
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
         when(userService.findActiveUserById(100)).thenReturn(registeredClient);
-        stubFreeSlot(LocalDate.of(2026, 12, 1));
+        stubFreeSlot(FUTURE_DATE);
         stubSaveWithId(999);
 
         AppointmentResponseDto response = appointmentService.createAppointment(request);
@@ -113,7 +114,7 @@ class AppointmentServiceTest {
         assertEquals("+40722334455", response.clientPhone());
         assertEquals(20, response.employeeId());
         assertEquals("George Ionescu", response.employeeName());
-        assertEquals(LocalDate.of(2026, 12, 1), response.date());
+        assertEquals(FUTURE_DATE, response.date());
         assertEquals(LocalTime.of(14, 0), response.startTime());
         assertEquals(LocalTime.of(14, 45), response.endTime());
         assertEquals(AppointmentStatus.CONFIRMED, response.status());
@@ -134,7 +135,7 @@ class AppointmentServiceTest {
                 "Ana Guest",
                 "ana.guest@example.com",
                 "+40799887766",
-                LocalDate.of(2026, 12, 2),
+                SECOND_FUTURE_DATE,
                 LocalTime.of(10, 30),
                 null,
                 null,
@@ -142,7 +143,7 @@ class AppointmentServiceTest {
 
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
-        stubFreeSlot(LocalDate.of(2026, 12, 2));
+        stubFreeSlot(SECOND_FUTURE_DATE);
         stubSaveWithId(1000);
 
         AppointmentResponseDto response = appointmentService.createAppointment(request);
@@ -170,7 +171,7 @@ class AppointmentServiceTest {
     @Test
     void createAppointment_missingServiceId_throwsInvalidInputException() {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
-                1, null, 20, 100, null, null, null, LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), null, null, null);
+                1, null, 20, 100, null, null, null, FUTURE_DATE, LocalTime.of(10, 0), null, null, null);
 
         InvalidInputException ex =
                 assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
@@ -180,7 +181,7 @@ class AppointmentServiceTest {
     @Test
     void createAppointment_missingEmployeeId_throwsInvalidInputException() {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
-                1, 10, null, 100, null, null, null, LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), null, null, null);
+                1, 10, null, 100, null, null, null, FUTURE_DATE, LocalTime.of(10, 0), null, null, null);
 
         InvalidInputException ex =
                 assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
@@ -200,7 +201,7 @@ class AppointmentServiceTest {
     @Test
     void createAppointment_missingStartTime_throwsInvalidInputException() {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
-                1, 10, 20, 100, null, null, null, LocalDate.of(2026, 12, 1), null, null, null, null);
+                1, 10, 20, 100, null, null, null, FUTURE_DATE, null, null, null, null);
 
         InvalidInputException ex =
                 assertThrows(InvalidInputException.class, () -> appointmentService.createAppointment(request));
@@ -255,7 +256,7 @@ class AppointmentServiceTest {
     @Test
     void createAppointment_businessIdDoesNotMatchService_throwsInvalidInputException() {
         CreateAppointmentRequestDto request = new CreateAppointmentRequestDto(
-                999, 10, 20, 100, null, null, null, LocalDate.of(2026, 12, 1), LocalTime.of(10, 0), null, null, null);
+                999, 10, 20, 100, null, null, null, FUTURE_DATE, LocalTime.of(10, 0), null, null, null);
 
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
@@ -275,7 +276,7 @@ class AppointmentServiceTest {
                 "   ",
                 "guest@example.com",
                 "+40711111111",
-                LocalDate.of(2026, 12, 1),
+                FUTURE_DATE,
                 LocalTime.of(10, 0),
                 null,
                 null,
@@ -299,7 +300,7 @@ class AppointmentServiceTest {
                 "Guest Name",
                 null,
                 "   ",
-                LocalDate.of(2026, 12, 1),
+                FUTURE_DATE,
                 LocalTime.of(10, 0),
                 null,
                 null,
@@ -321,9 +322,9 @@ class AppointmentServiceTest {
         when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
         when(userService.findActiveUserById(100)).thenReturn(registeredClient);
         stubWorkSchedule(WORK_START, WORK_END);
-        stubUnavailableSlots(LocalDate.of(2026, 12, 1), List.of());
+        stubUnavailableSlots(FUTURE_DATE, List.of());
         stubAppointmentsOfDay(List.of(existingAppointment(
-                LocalDate.of(2026, 12, 1), LocalTime.of(13, 30), LocalTime.of(14, 30), AppointmentStatus.CONFIRMED)));
+                FUTURE_DATE, LocalTime.of(13, 30), LocalTime.of(14, 30), AppointmentStatus.CONFIRMED)));
 
         InvalidStateException ex =
                 assertThrows(InvalidStateException.class, () -> appointmentService.createAppointment(request));
@@ -338,7 +339,7 @@ class AppointmentServiceTest {
         when(serviceItemService.findById(10)).thenReturn(service);
         when(employeeService.findByIdForUpdate(20)).thenReturn(employee);
         when(userService.findActiveUserById(100)).thenReturn(registeredClient);
-        stubFreeSlot(LocalDate.of(2026, 12, 1));
+        stubFreeSlot(FUTURE_DATE);
         when(appointmentRepository.save(any(Appointment.class)))
                 .thenThrow(new DataIntegrityViolationException("chk_appointment_client"));
 
@@ -354,7 +355,7 @@ class AppointmentServiceTest {
     @Test
     void createGuestAppointment_slotFree_returnsSavedAppointment() {
         stubServiceAndEmployee();
-        stubFreeSlot(GUEST_DATE);
+        stubFreeSlot(FUTURE_DATE);
         stubSaveWithId(500);
 
         AppointmentResponseDto response = appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0)));
@@ -368,7 +369,7 @@ class AppointmentServiceTest {
         assertEquals("ion@example.com", response.clientEmail());
         assertEquals("+40700000000", response.clientPhone());
         assertEquals(20, response.employeeId());
-        assertEquals(GUEST_DATE, response.date());
+        assertEquals(FUTURE_DATE, response.date());
         assertEquals(LocalTime.of(10, 0), response.startTime());
         assertEquals(LocalTime.of(10, 45), response.endTime());
         assertEquals(AppointmentStatus.UNAVAILABLE, response.status());
@@ -406,7 +407,7 @@ class AppointmentServiceTest {
     @Test
     void createGuestAppointment_fitsExactlyAtEndOfWorkingHours_returnsSavedAppointment() {
         stubServiceAndEmployee();
-        stubFreeSlot(GUEST_DATE);
+        stubFreeSlot(FUTURE_DATE);
         stubSaveWithId(501);
 
         AppointmentResponseDto response =
@@ -420,7 +421,7 @@ class AppointmentServiceTest {
     void createGuestAppointment_overlapsUnavailableSlot_throwsInvalidStateException() {
         stubServiceAndEmployee();
         stubWorkSchedule(WORK_START, WORK_END);
-        stubUnavailableSlots(GUEST_DATE, List.of(breakOn(GUEST_DATE, LocalTime.of(12, 0), LocalTime.of(13, 0))));
+        stubUnavailableSlots(FUTURE_DATE, List.of(breakOn(FUTURE_DATE, LocalTime.of(12, 0), LocalTime.of(13, 0))));
 
         assertSlotNotAvailable(guestRequest(LocalTime.of(12, 30)));
     }
@@ -429,7 +430,7 @@ class AppointmentServiceTest {
     void createGuestAppointment_endsWhenUnavailableSlotStarts_returnsSavedAppointment() {
         stubServiceAndEmployee();
         stubWorkSchedule(WORK_START, WORK_END);
-        stubUnavailableSlots(GUEST_DATE, List.of(breakOn(GUEST_DATE, LocalTime.of(12, 0), LocalTime.of(13, 0))));
+        stubUnavailableSlots(FUTURE_DATE, List.of(breakOn(FUTURE_DATE, LocalTime.of(12, 0), LocalTime.of(13, 0))));
         stubAppointmentsOfDay(List.of());
         stubSaveWithId(502);
 
@@ -444,9 +445,9 @@ class AppointmentServiceTest {
     void createGuestAppointment_overlapsExistingAppointment_throwsInvalidStateException() {
         stubServiceAndEmployee();
         stubWorkSchedule(WORK_START, WORK_END);
-        stubUnavailableSlots(GUEST_DATE, List.of());
+        stubUnavailableSlots(FUTURE_DATE, List.of());
         stubAppointmentsOfDay(List.of(existingAppointment(
-                GUEST_DATE, LocalTime.of(10, 0), LocalTime.of(11, 0), AppointmentStatus.CONFIRMED)));
+                FUTURE_DATE, LocalTime.of(10, 0), LocalTime.of(11, 0), AppointmentStatus.CONFIRMED)));
 
         assertSlotNotAvailable(guestRequest(LocalTime.of(10, 30)));
     }
@@ -455,9 +456,9 @@ class AppointmentServiceTest {
     void createGuestAppointment_overlapsCancelledAppointment_returnsSavedAppointment() {
         stubServiceAndEmployee();
         stubWorkSchedule(WORK_START, WORK_END);
-        stubUnavailableSlots(GUEST_DATE, List.of());
+        stubUnavailableSlots(FUTURE_DATE, List.of());
         stubAppointmentsOfDay(List.of(existingAppointment(
-                GUEST_DATE, LocalTime.of(10, 0), LocalTime.of(11, 0), AppointmentStatus.CANCELLED)));
+                FUTURE_DATE, LocalTime.of(10, 0), LocalTime.of(11, 0), AppointmentStatus.CANCELLED)));
         stubSaveWithId(503);
 
         AppointmentResponseDto response = appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 30)));
@@ -470,9 +471,9 @@ class AppointmentServiceTest {
     void createGuestAppointment_startsWhenExistingAppointmentEnds_returnsSavedAppointment() {
         stubServiceAndEmployee();
         stubWorkSchedule(WORK_START, WORK_END);
-        stubUnavailableSlots(GUEST_DATE, List.of());
+        stubUnavailableSlots(FUTURE_DATE, List.of());
         stubAppointmentsOfDay(List.of(
-                existingAppointment(GUEST_DATE, LocalTime.of(9, 0), LocalTime.of(10, 0), AppointmentStatus.CONFIRMED)));
+                existingAppointment(FUTURE_DATE, LocalTime.of(9, 0), LocalTime.of(10, 0), AppointmentStatus.CONFIRMED)));
         stubSaveWithId(504);
 
         AppointmentResponseDto response = appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0)));
@@ -537,7 +538,7 @@ class AppointmentServiceTest {
                 "Ion Telefon",
                 "+40700000000",
                 "ion@example.com",
-                GUEST_DATE,
+                FUTURE_DATE,
                 LocalTime.of(10, 0),
                 PaymentMethod.PHYSICAL,
                 null);
@@ -572,12 +573,12 @@ class AppointmentServiceTest {
         when(projection.getCancelled()).thenReturn(1L);
 
         when(appointmentRepository.getDailySummary(
-                        businessId,
-                        expectedStart,
-                        expectedEnd,
-                        AppointmentStatus.CONFIRMED,
-                        AppointmentStatus.UNAVAILABLE,
-                        AppointmentStatus.CANCELLED))
+                businessId,
+                expectedStart,
+                expectedEnd,
+                AppointmentStatus.CONFIRMED,
+                AppointmentStatus.UNAVAILABLE,
+                AppointmentStatus.CANCELLED))
                 .thenReturn(projection);
 
         // Act
@@ -722,7 +723,7 @@ class AppointmentServiceTest {
                 "Ion Telefon",
                 "+40700000000",
                 "ion@example.com",
-                GUEST_DATE,
+                FUTURE_DATE,
                 start,
                 PaymentMethod.PHYSICAL,
                 "Called by phone");
@@ -774,7 +775,7 @@ class AppointmentServiceTest {
                 name,
                 email,
                 phone,
-                LocalDate.of(2026, 12, 1),
+                FUTURE_DATE,
                 LocalTime.of(14, 0),
                 PaymentMethod.PHYSICAL,
                 AppointmentStatus.CONFIRMED,
