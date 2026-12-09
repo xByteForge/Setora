@@ -21,6 +21,9 @@ export class BusinessListComponent {
 
   private animationCounter = 0;
 
+  readonly showSaved = input(false);
+  readonly toggleSaved = output<number>();
+
   constructor() {
     effect(() => {
       this.items();

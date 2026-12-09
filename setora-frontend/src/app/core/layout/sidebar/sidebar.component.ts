@@ -24,6 +24,7 @@ interface NavItem {
   iconClass: string;
   badge?: number;
   roles?: UserRole[];
+  userScoped?: boolean;
 }
 
 @Component({
@@ -113,6 +114,13 @@ export class SidebarComponent {
       iconClass: 'fa-solid fa-store',
       roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
     },
+    {
+      path: '/users/:id/saved-businesses',
+      labelKey: 'NAV.SAVED_BUSINESSES',
+      iconClass: 'fa-regular fa-heart',
+      roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
+      userScoped: true,
+    },
 
     // Doar proprietarul (ADMIN)
     {
@@ -149,9 +157,11 @@ export class SidebarComponent {
 
   readonly visibleNavItems = computed(() => {
     const role = this.userService.role();
-    return this.navItems.filter(
-      (item) => !item.roles || (role !== null && item.roles.includes(role)),
-    );
+    const uid = this.currentUser()?.id;
+    return this.navItems
+      .filter((i) => !i.roles || (role !== null && i.roles.includes(role)))
+      .filter((i) => !i.userScoped || uid != null)
+      .map((i) => (i.userScoped ? { ...i, path: i.path.replace(':id', String(uid)) } : i));
   });
 
   requestLogout(): void {
