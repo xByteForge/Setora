@@ -4,6 +4,7 @@ import com.byteforge.setorabackend.appointment.dtos.*;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -72,8 +73,7 @@ public class AppointmentController {
         return ResponseEntity.ok(appointmentService.updateAppointment(id, request, actorId(jwt)));
     }
 
-    // null when the request has no token
-    private Integer actorId(Jwt jwt) {
-        return jwt == null ? null : Integer.valueOf(jwt.getSubject());
+    private int actorId(Jwt jwt) {
+        return Integer.parseInt(Objects.requireNonNull(jwt.getSubject()));
     }
 }

@@ -1,6 +1,7 @@
 package com.byteforge.setorabackend.appointment;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,6 +16,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +24,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -47,6 +52,15 @@ class AppointmentControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(appointmentController)
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
+
+        Jwt jwt =
+                Jwt.withTokenValue("token").header("alg", "none").subject("100").build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -85,7 +99,7 @@ class AppointmentControllerTest {
                 PaymentMethod.PHYSICAL,
                 "Note");
 
-        when(appointmentService.createAppointment(any(CreateAppointmentRequestDto.class), any()))
+        when(appointmentService.createAppointment(any(CreateAppointmentRequestDto.class), eq(100)))
                 .thenReturn(responseDto);
 
         mockMvc.perform(post("/api/appointments")
@@ -108,7 +122,7 @@ class AppointmentControllerTest {
                 .andExpect(jsonPath("$.paymentMethod").value("PHYSICAL"))
                 .andExpect(jsonPath("$.clientNote").value("Note"));
 
-        verify(appointmentService).createAppointment(any(CreateAppointmentRequestDto.class), any());
+        verify(appointmentService).createAppointment(any(CreateAppointmentRequestDto.class), eq(100));
     }
 
     @Test
