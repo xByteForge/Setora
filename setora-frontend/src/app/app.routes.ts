@@ -112,6 +112,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'users/:userId/saved-businesses',
+        data: { breadcrumb: 'NAV.SAVED_BUSINESSES' },
+        loadComponent: () =>
+          import('./pages/saved-businesses/saved-businesses.component').then(
+            (m) => m.SavedBusinessesComponent,
+          ),
+      },
+      {
         path: 'settings',
         data: { breadcrumb: 'NAV.SETTINGS' },
         loadComponent: () =>

@@ -1,7 +1,12 @@
 @if (items().length) {
   <div class="list" [class.list--single]="single()">
     @for (b of items(); track b.id + '-' + animationRun()) {
-      <app-business-card [business]="b" (view)="view.emit($event)" />
+      <app-business-card
+        [business]="b"
+        [showSaved]="showSaved()"
+        (view)="view.emit($event)"
+        (toggleSaved)="toggleSaved.emit($event)"
+      />
     }
   </div>
 } @else {

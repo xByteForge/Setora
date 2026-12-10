@@ -6,6 +6,7 @@ import { FavoriteApi } from '../api/favourite.api';
 export class FavoriteService {
   private readonly api = inject(FavoriteApi);
   private readonly ids = signal<ReadonlySet<number>>(new Set());
+  readonly savedIds = this.ids.asReadonly();
 
   isFavorite(businessId: number): boolean {
     return this.ids().has(businessId);

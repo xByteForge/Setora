@@ -15,7 +15,7 @@
       class="btn"
       [class.is-on]="isSaved()"
       [attr.aria-pressed]="isSaved()"
-      (click)="favorites.toggle(business().id)"
+      (click)="onSaveClick()"
     >
       <svg lucideHeart [size]="18" aria-hidden="true"></svg>
       <span>{{ (isSaved() ? 'BUSINESS_DETAIL.SAVED' : 'BUSINESS_DETAIL.SAVE') | transloco }}</span>
@@ -51,3 +51,13 @@
     <span>{{ business().location.address }}</span>
   </div>
 </header>
+
+<app-confirm-modal
+  [open]="confirmRemoveOpen()"
+  titleKey="SAVED.REMOVE_CONFIRM_TITLE"
+  messageKey="SAVED.REMOVE_CONFIRM_MESSAGE"
+  confirmKey="SAVED.REMOVE_CONFIRM_ACTION"
+  variant="danger"
+  (confirm)="confirmRemove()"
+  (dismiss)="cancelRemove()"
+/>
