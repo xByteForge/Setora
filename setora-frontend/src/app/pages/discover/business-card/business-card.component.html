@@ -15,12 +15,30 @@
   </div>
 
   <div class="card__body">
-    <span class="card__category">{{ business().category }}</span>
+    <div class="card__header">
+      <span class="card__category">{{ business().category }}</span>
+      @if (showSaved()) {
+        <button
+          type="button"
+          class="card__heart"
+          aria-pressed="true"
+          [attr.aria-label]="'SAVED.REMOVE' | transloco"
+          (click)="toggleSaved.emit(business().id)"
+        >
+          <i class="fa-solid fa-heart" aria-hidden="true"></i>
+        </button>
+      }
+    </div>
     <h3 class="card__title">{{ business().name }}</h3>
 
     <p class="card__location">
       <svg lucideMapPin [size]="16" aria-hidden="true"></svg>
-      <span>{{ business().location.locationName }} · {{ business().city }}</span>
+      <span>
+        @if (business().location.locationName) {
+          {{ business().location.locationName }} ·
+        }
+        {{ business().city }}
+      </span>
     </p>
 
     <p class="card__description">{{ business().description }}</p>

@@ -4,7 +4,6 @@ import com.byteforge.setorabackend.common.storage.FileStorageService;
 import com.byteforge.setorabackend.common.storage.ImageProcessor;
 import com.byteforge.setorabackend.common.storage.ImageProfile;
 import com.byteforge.setorabackend.error.exceptions.*;
-
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.UUID;
@@ -72,8 +71,7 @@ public class AvatarService {
     }
 
     public String getAvatarPathByUser(int userId) {
-        if (userId <= 0)
-            throw new InvalidInputException("User id must be positive");
+        if (userId <= 0) throw new InvalidInputException("User id must be positive");
         return userService.getAvatarPathByUser(userId);
     }
 

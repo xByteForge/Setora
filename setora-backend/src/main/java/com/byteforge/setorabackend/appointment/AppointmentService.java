@@ -5,6 +5,7 @@ import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.service.BusinessService;
 import com.byteforge.setorabackend.common.BusinessConsistency;
 import com.byteforge.setorabackend.common.DateTimeInterval;
+import com.byteforge.setorabackend.common.DateTimeUtils;
 import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.model.WorkSchedule;
@@ -72,8 +73,9 @@ public class AppointmentService {
     @Transactional(readOnly = true)
     public AppointmentResponseDto getAppointmentById(int id) {
         if (id <= 0) {
-            throw new InvalidInputException("Appointment id must be positive");
+            throw new InvalidInputException("Id must be positive");
         }
+
         Appointment appointment = appointmentRepository
                 .findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
@@ -83,8 +85,7 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponseDto cancelAppointment(int id) {
-        if (id <= 0)
-            throw new InvalidInputException("Appointment id must be positive");
+        if (id <= 0) throw new InvalidInputException("Appointment id must be positive");
         Appointment appointment = appointmentRepository
                 .findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
@@ -101,8 +102,9 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponseDto updateAppointment(int id, UpdateAppointmentRequestDto request) {
-        if (id <= 0)
-            throw new InvalidInputException("Appointment id must be positive");
+        if (id <= 0) {
+            throw new InvalidInputException("Id must be positive");
+        }
         Appointment appointment = appointmentRepository
                 .findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
@@ -210,10 +212,9 @@ public class AppointmentService {
 
         ZonedDateTime start = request.date().atTime(request.startTime()).atZone(timezone);
 
-        if (!start.isAfter(ZonedDateTime.now(timezone))) {
-            throw new InvalidInputException("Appointment start time must be in the future");
-        }
         ZonedDateTime end = start.plusMinutes(service.getDurationMinutes());
+        DateTimeUtils.requireAppointmentDateAfterLocalBusinessTime(
+                timezone, request.date().atTime(request.startTime()));
 
         Appointment appointment = new Appointment();
         appointment.setClient(client);
@@ -261,13 +262,10 @@ public class AppointmentService {
         BusinessConsistency.requireServiceInBusiness(service, request.businessId());
 
         ZoneId timezone = business.getTimezone() != null ? business.getTimezone() : ZoneId.of("Europe/Bucharest");
-        ZonedDateTime start = request.date().atTime(request.startTime()).atZone(timezone);
+        DateTimeUtils.requireAppointmentDateAfterLocalBusinessTime(
+                timezone, request.date().atTime(request.startTime()));
 
-        if (!start.isAfter(ZonedDateTime.now(timezone))) {
-            throw new InvalidInputException("Appointment start time must be in the future");
-        }
-
-        Appointment appointment = AppointmentMapper.toEntity(request, employee, service, null, business.getTimezone());
+        Appointment appointment = AppointmentMapper.toEntity(request, employee, service, null, timezone);
 
         appointment.setClientName(request.clientName());
         appointment.setClientEmail(request.clientEmail());

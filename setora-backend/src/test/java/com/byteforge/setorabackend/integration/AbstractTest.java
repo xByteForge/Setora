@@ -96,6 +96,12 @@ public abstract class AbstractTest {
 
     @BeforeAll
     void setUp() throws Exception {
+        try (java.sql.Connection conn = java.sql.DriverManager.getConnection(
+                        postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+                java.sql.Statement stmt = conn.createStatement()) {
+            stmt.execute("CREATE EXTENSION IF NOT EXISTS unaccent");
+        }
+
         String uniqueId = UUID.randomUUID().toString();
 
         clientEmail = "client-" + uniqueId + "@example.com";

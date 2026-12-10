@@ -122,7 +122,7 @@ class UserModificationTest extends AbstractTest {
         mockMvc.perform(authed(put(URL + "/-1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request))))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isBadRequest());
     }
 
     @Test

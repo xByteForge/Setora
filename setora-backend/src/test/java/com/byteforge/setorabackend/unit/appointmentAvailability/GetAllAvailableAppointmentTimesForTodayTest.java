@@ -9,6 +9,7 @@ import com.byteforge.setorabackend.appointment.AppointmentService;
 import com.byteforge.setorabackend.appointment.AppointmentStatus;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.common.DateTimeInterval;
+import com.byteforge.setorabackend.common.DateTimeUtils;
 import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos;
 import com.byteforge.setorabackend.employees.model.Employee;
@@ -20,12 +21,11 @@ import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.ServiceItemService;
 import java.time.*;
 import java.util.*;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.Spy;
+import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -58,6 +58,7 @@ class GetAllAvailableAppointmentTimesForTodayTest {
     private ServiceItem serviceItem;
     private Employee employee;
     private WorkSchedule workSchedule;
+    private MockedStatic<DateTimeUtils> dateTimeUtilsMock;
 
     @BeforeEach
     void setUp() {
@@ -79,7 +80,13 @@ class GetAllAvailableAppointmentTimesForTodayTest {
         when(employee.isActive()).thenReturn(true);
         when(employee.getServiceItems()).thenReturn(Set.of(serviceItem));
 
+        dateTimeUtilsMock = Mockito.mockStatic(DateTimeUtils.class);
         doReturn(serviceItem).when(serviceItemService).findById(SERVICE_ID);
+    }
+
+    @AfterEach
+    void tearDown() {
+        dateTimeUtilsMock.close();
     }
 
     private void prepareEmployeeWithSchedule(LocalTime start, LocalTime end) {
@@ -258,7 +265,6 @@ class GetAllAvailableAppointmentTimesForTodayTest {
     ///  TEST FOR NO EMPLOYEE CHOSEN
     /// //////////////////////////////////////////////
     // region No employee selected
-
     @Test
     void getAllAvailableServiceItemsForToday_noEmployeeSelected_returnsCombinedDeduplicatedAvailableTimes() {
         Employee employee1 = mock(Employee.class);
@@ -326,4 +332,24 @@ class GetAllAvailableAppointmentTimesForTodayTest {
 
     // endregion
 
+    @Test
+    void getAllAvailableServiceItemsForToday_noConflicts_doesNotContainSlotsInThePast() {
+        prepareEmployeeWithSchedule(LocalTime.of(9, 0), LocalTime.of(12, 0));
+        // assume current time is 11:00 same day and throw for any timeslot before (9:00,9.30,..)
+        dateTimeUtilsMock
+                .when(() -> DateTimeUtils.requireAppointmentDateAfterLocalBusinessTime(any(), any()))
+                .thenAnswer(invocation -> {
+                    LocalDateTime appointmentDateTime = invocation.getArgument(1);
+
+                    if (appointmentDateTime.toLocalTime().isBefore(LocalTime.of(10, 30))) {
+                        throw new InvalidInputException("Invalid appointment date. It is after local business time.");
+                    }
+
+                    return null;
+                });
+        List<LocalTime> result = appointmentAvailabilityService.getAllAvailableAppointmentTimesForToday(
+                BUSINESS_ID, DATE, SERVICE_ID, EMPLOYEE_ID);
+
+        assertEquals(List.of(LocalTime.of(10, 30), LocalTime.of(11, 0)), result);
+    }
 }

@@ -55,7 +55,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)
-    public ResponseEntity<@NonNull ApiErrorResponse> handleMissingServletRequestPart(MissingServletRequestPartException ex) {
+    public ResponseEntity<@NonNull ApiErrorResponse> handleMissingServletRequestPart(
+            MissingServletRequestPartException ex) {
         return error(HttpStatus.BAD_REQUEST, "MISSING_PART", ex.getMessage(), "");
     }
 

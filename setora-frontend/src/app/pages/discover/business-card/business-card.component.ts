@@ -16,6 +16,9 @@ export class BusinessCardComponent {
   readonly view = output<number>();
   readonly imageFailed = signal(false);
 
+  readonly showSaved = input(false);
+  readonly toggleSaved = output<number>();
+
   // initialele afisate cand nu exista imagine (primele doua cuvinte din nume)
   readonly initials = computed(() =>
     this.business()

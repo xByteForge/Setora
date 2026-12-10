@@ -2,6 +2,7 @@ package com.byteforge.setorabackend.appointment;
 
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.common.BusinessConsistency;
+import com.byteforge.setorabackend.common.DateTimeUtils;
 import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos;
 import com.byteforge.setorabackend.employees.model.Employee;
@@ -99,6 +100,14 @@ public class AppointmentAvailabilityService {
                         .anyMatch(interval -> interval.overlaps(currentInterval));
 
                 if (overlapsUnavailable) continue;
+
+                // check start time has not passed
+                try {
+                    DateTimeUtils.requireAppointmentDateAfterLocalBusinessTime(
+                            business.getTimezone(), candidateStart.atDate(date));
+                } catch (InvalidInputException e) {
+                    continue; // to next candidate
+                }
 
                 // Check existing appointments
                 boolean overlapsAppointment = existingAppointmentsForEmployee.stream()
