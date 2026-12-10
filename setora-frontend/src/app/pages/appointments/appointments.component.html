@@ -1,4 +1,8 @@
-<app-appointments-header [summary]="summary()" (addClicked)="openAddAppointment()" />
+<app-appointments-header
+  [summary]="summary()"
+  [showAddButton]="showAddButton()"
+  (addClicked)="openAddAppointment()"
+/>
 
 @if (isMobile()) {
   <app-universal-search class="page-search" />

@@ -18,10 +18,12 @@ import { AppointmentSummaryComponent } from '../appointment-summary/appointment-
           <p class="subtitle">{{ t('APPOINTMENTS.SUBTITLE') }}</p>
         </div>
 
-        <button type="button" class="btn-primary" (click)="addClicked.emit()">
-          <svg lucidePlus [size]="16" aria-hidden="true"></svg>
-          {{ t('APPOINTMENTS.ADD') }}
-        </button>
+        @if (showAddButton()) {
+          <button type="button" class="btn-primary" (click)="addClicked.emit()">
+            <svg lucidePlus [size]="16" aria-hidden="true"></svg>
+            {{ t('APPOINTMENTS.ADD') }}
+          </button>
+        }
       </div>
 
       <app-appointment-summary [summary]="summary()" />
@@ -30,5 +32,6 @@ import { AppointmentSummaryComponent } from '../appointment-summary/appointment-
 })
 export class AppointmentsHeaderComponent {
   readonly summary = input.required<AppointmentSummary>();
+  readonly showAddButton = input(true);
   readonly addClicked = output<void>();
 }
