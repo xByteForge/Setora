@@ -5,32 +5,44 @@
   </header>
 
   <div class="card filters">
-  <div class="filters-head">
-    <h2>{{ 'ACTION_HISTORY.FILTER_TITLE' | transloco }}</h2>
-    <button type="button" class="btn" disabled>
-      {{ 'ACTION_HISTORY.RESET' | transloco }}
-    </button>
-  </div>
-
-  <div class="chips">
-    <button type="button" class="chip is-on" aria-pressed="true">
-      {{ 'ACTION_HISTORY.ALL' | transloco }}
-    </button>
-
-    @for (type of filterTypes; track type) {
-      <button type="button" class="chip" aria-pressed="false">
-        <app-action-icon [icon]="typeStyle[type].icon" />
-        <span>{{ typeStyle[type].labelKey | transloco }}</span>
+    <div class="filters-head">
+      <h2>{{ 'ACTION_HISTORY.FILTER_TITLE' | transloco }}</h2>
+      <button type="button" class="btn" [disabled]="!hasFilter()" (click)="resetFilters()">
+        {{ 'ACTION_HISTORY.RESET' | transloco }}
       </button>
-    }
-  </div>
+    </div>
 
-  <p class="hint">{{ 'ACTION_HISTORY.FILTER_HINT' | transloco }}</p>
-</div>
+    <div class="chips">
+      <button
+        type="button"
+        class="chip"
+        [class.is-on]="!hasFilter()"
+        [attr.aria-pressed]="!hasFilter()"
+        (click)="resetFilters()"
+      >
+        {{ 'ACTION_HISTORY.ALL' | transloco }}
+      </button>
+
+      @for (type of filterTypes; track type) {
+        <button
+          type="button"
+          class="chip"
+          [class.is-on]="isSelected(type)"
+          [attr.aria-pressed]="isSelected(type)"
+          (click)="toggleFilter(type)"
+        >
+          <app-action-icon [icon]="typeStyle[type].icon" />
+          <span>{{ typeStyle[type].labelKey | transloco }}</span>
+        </button>
+      }
+    </div>
+
+    <p class="hint">{{ 'ACTION_HISTORY.FILTER_HINT' | transloco }}</p>
+  </div>
 
   @if (loading()) {
     <p class="state">{{ 'ACTION_HISTORY.LOADING' | transloco }}</p>
-  } @else if (failed() && items().length === 0) {
+  } @else if (failed()) {
     <p class="state state--error" role="alert">{{ 'ACTION_HISTORY.ERROR' | transloco }}</p>
   } @else if (showEmpty()) {
     <p class="state">{{ 'ACTION_HISTORY.EMPTY' | transloco }}</p>

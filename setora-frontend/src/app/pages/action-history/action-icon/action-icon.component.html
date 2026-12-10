@@ -1,11 +1,32 @@
 @switch (icon()) {
-  @case ('calendar-plus') { <svg lucideCalendarPlus [size]="18" aria-hidden="true"></svg> }
-  @case ('calendar-x') { <svg lucideCalendarX [size]="18" aria-hidden="true"></svg> }
-  @case ('star') { <svg lucideStar [size]="18" aria-hidden="true"></svg> }
-  @case ('undo') { <svg lucideUndo2 [size]="18" aria-hidden="true"></svg> }
-  @case ('user-plus') { <svg lucideUserPlus [size]="18" aria-hidden="true"></svg> }
-  @case ('user-x') { <svg lucideUserX [size]="18" aria-hidden="true"></svg> }
-  @case ('store-plus') { <svg lucideSquarePlus [size]="18" aria-hidden="true"></svg> }
-  @case ('store-x') { <svg lucideSquareX [size]="18" aria-hidden="true"></svg> }
-  @default { <svg lucideHistory [size]="18" aria-hidden="true"></svg> }
+  @case ('calendar-plus') {
+    <svg lucideCalendarPlus [size]="18" aria-hidden="true"></svg>
+  }
+  @case ('calendar-edit') {
+    <svg lucideCalendarCog [size]="18" aria-hidden="true"></svg>
+  }
+  @case ('calendar-x') {
+    <svg lucideCalendarX [size]="18" aria-hidden="true"></svg>
+  }
+  @case ('star') {
+    <svg lucideStar [size]="18" aria-hidden="true"></svg>
+  }
+  @case ('undo') {
+    <svg lucideUndo2 [size]="18" aria-hidden="true"></svg>
+  }
+  @case ('user-plus') {
+    <svg lucideUserPlus [size]="18" aria-hidden="true"></svg>
+  }
+  @case ('user-x') {
+    <svg lucideUserX [size]="18" aria-hidden="true"></svg>
+  }
+  @case ('store-plus') {
+    <svg lucideSquarePlus [size]="18" aria-hidden="true"></svg>
+  }
+  @case ('store-x') {
+    <svg lucideSquareX [size]="18" aria-hidden="true"></svg>
+  }
+  @default {
+    <svg lucideHistory [size]="18" aria-hidden="true"></svg>
+  }
 }

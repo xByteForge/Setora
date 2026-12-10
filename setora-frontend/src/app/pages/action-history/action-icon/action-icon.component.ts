@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import {
+  LucideCalendarCog,
   LucideCalendarPlus,
   LucideCalendarX,
   LucideHistory,
@@ -25,6 +26,7 @@ import { ActionIconName } from '../../../core/ui-models/action-history.model';
     LucideUndo2,
     LucideUserPlus,
     LucideUserX,
+    LucideCalendarCog,
   ],
   templateUrl: './action-icon.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
