@@ -7,8 +7,14 @@
   <div class="card filters">
     <div class="filters-head">
       <h2>{{ 'ACTION_HISTORY.FILTER_TITLE' | transloco }}</h2>
-      <button type="button" class="btn" [disabled]="!hasFilter()" (click)="resetFilters()">
-        {{ 'ACTION_HISTORY.RESET' | transloco }}
+      <button
+        type="button"
+        class="btn btn--reset"
+        [disabled]="!hasFilter()"
+        (click)="resetFilters()"
+      >
+        <svg lucideRotateCcw [size]="16" aria-hidden="true"></svg>
+        <span>{{ 'ACTION_HISTORY.RESET' | transloco }}</span>
       </button>
     </div>
 

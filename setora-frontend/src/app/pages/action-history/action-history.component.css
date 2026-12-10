@@ -132,6 +132,12 @@
   gap: 24px;
 }
 
+.btn--reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Linia verticală care leagă cercurile */
 .timeline::before {
   content: '';
@@ -260,6 +266,24 @@
   }
   .day-label {
     margin-left: 44px;
+  }
+
+  .chips {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .chip {
+    width: 100%;
+    justify-content: flex-start;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 10px;
+  }
+
+  .chip span {
+    min-width: 0;
   }
 }
 

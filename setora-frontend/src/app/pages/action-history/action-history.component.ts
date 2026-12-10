@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
-import { LucideStar } from '@lucide/angular';
+import { LucideRotateCcw, LucideStar } from '@lucide/angular';
 import { catchError, EMPTY, map, Subject, switchMap, tap } from 'rxjs';
 import { ActionHistoryApi } from '../../core/api/action-history.api';
 import {
@@ -137,7 +137,7 @@ function groupByDay(items: ActionHistoryItem[]): DayGroup[] {
 @Component({
   selector: 'app-action-history',
   standalone: true,
-  imports: [TranslocoModule, DatePipe, ActionIconComponent, LucideStar],
+  imports: [TranslocoModule, DatePipe, ActionIconComponent, LucideStar, LucideRotateCcw],
   templateUrl: './action-history.component.html',
   styleUrl: './action-history.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
