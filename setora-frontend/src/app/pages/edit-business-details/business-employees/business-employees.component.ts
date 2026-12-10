@@ -19,7 +19,11 @@ import {
   LucideUserMinus,
 } from '@lucide/angular';
 import { PaginationComponent } from '../../../core/layout/pagination/pagination.component';
-import type { EmployeeSaveEvent, ManagedEmployee, ManagedService } from '../business-management.model';
+import type {
+  EmployeeSaveEvent,
+  ManagedEmployee,
+  ManagedService,
+} from '../business-management.model';
 
 @Component({
   selector: 'app-business-employees',
@@ -67,7 +71,9 @@ export class BusinessEmployeesComponent {
   readonly safePage = computed(() => Math.min(this.page(), this.totalPages()));
   readonly pagedEmployees = computed(() => this.employees());
 
-  readonly servicesById = computed(() => new Map(this.services().map((service) => [service.id, service])));
+  readonly servicesById = computed(
+    () => new Map(this.services().map((service) => [service.id, service])),
+  );
   readonly openMenuId = signal<number | null>(null);
 
   readonly formModalOpen = signal(false);
@@ -90,7 +96,15 @@ export class BusinessEmployeesComponent {
         Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{8,}$/),
       ],
     ],
-    role: ['', [Validators.required, Validators.pattern(/\S/), Validators.minLength(2), Validators.maxLength(80)]],
+    role: [
+      '',
+      [
+        Validators.required,
+        Validators.pattern(/\S/),
+        Validators.minLength(2),
+        Validators.maxLength(80),
+      ],
+    ],
   });
 
   readonly removeTarget = signal<ManagedEmployee | null>(null);
@@ -246,7 +260,9 @@ export class BusinessEmployeesComponent {
     if (target) this.employeeRemoved.emit(target.id);
   }
 
-  showError(field: 'firstName' | 'lastName' | 'username' | 'email' | 'phone' | 'password' | 'role'): boolean {
+  showError(
+    field: 'firstName' | 'lastName' | 'username' | 'email' | 'phone' | 'password' | 'role',
+  ): boolean {
     const control = this.form.controls[field];
     return control.invalid && (control.touched || this.submitted());
   }

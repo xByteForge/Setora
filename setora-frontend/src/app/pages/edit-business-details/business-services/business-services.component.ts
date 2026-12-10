@@ -190,12 +190,8 @@ export class BusinessServicesComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.deleteTarget())
-      this.closeDeleteModal();
-    else if (this.formModalOpen())
-      this.closeFormModal();
-    else if (this.openMenuId() !== null)
-      this.closeMenu();
+    if (this.deleteTarget()) this.closeDeleteModal();
+    else if (this.formModalOpen()) this.closeFormModal();
+    else if (this.openMenuId() !== null) this.closeMenu();
   }
 }
-

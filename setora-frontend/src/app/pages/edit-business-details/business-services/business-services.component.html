@@ -16,7 +16,9 @@
   @if (loading()) {
     <div class="empty-state" role="status"><p>Loading services...</p></div>
   } @else if (loadError()) {
-    <div class="empty-state" role="alert"><p>{{ loadError() }}</p></div>
+    <div class="empty-state" role="alert">
+      <p>{{ loadError() }}</p>
+    </div>
   } @else if (pagedServices().length) {
     <div class="list-card">
       <div class="list-header" aria-hidden="true">
@@ -34,7 +36,9 @@
               <div class="cell-name">
                 {{ service.name }}
                 @if (service.active === false) {
-                  <span class="service-inactive">{{ t('EDIT_BUSINESS.EMPLOYEES.STATUS_INACTIVE') }}</span>
+                  <span class="service-inactive">{{
+                    t('EDIT_BUSINESS.EMPLOYEES.STATUS_INACTIVE')
+                  }}</span>
                 }
               </div>
               <div class="cell-desc">{{ service.description }}</div>
@@ -206,7 +210,12 @@
           }
 
           <div class="modal-actions">
-            <button type="button" class="btn-outline" [disabled]="mutationPending()" (click)="closeFormModal()">
+            <button
+              type="button"
+              class="btn-outline"
+              [disabled]="mutationPending()"
+              (click)="closeFormModal()"
+            >
               {{ t('EDIT_BUSINESS.SERVICES.CANCEL') }}
             </button>
             <button type="submit" class="btn-mint" [disabled]="mutationPending()">
@@ -241,10 +250,20 @@
         }
 
         <div class="modal-actions">
-          <button type="button" class="btn-outline" [disabled]="mutationPending()" (click)="closeDeleteModal()">
+          <button
+            type="button"
+            class="btn-outline"
+            [disabled]="mutationPending()"
+            (click)="closeDeleteModal()"
+          >
             {{ t('EDIT_BUSINESS.SERVICES.CANCEL') }}
           </button>
-          <button type="button" class="btn-danger" [disabled]="mutationPending()" (click)="confirmDelete()">
+          <button
+            type="button"
+            class="btn-danger"
+            [disabled]="mutationPending()"
+            (click)="confirmDelete()"
+          >
             {{ t('EDIT_BUSINESS.SERVICES.DELETE_CONFIRM') }}
           </button>
         </div>
@@ -252,4 +271,3 @@
     </div>
   }
 </section>
-

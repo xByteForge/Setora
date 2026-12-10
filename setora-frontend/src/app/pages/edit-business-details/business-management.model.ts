@@ -104,4 +104,3 @@ export const INITIAL_MANAGED_SERVICES: ManagedService[] = [
     durationMinutes: 30,
   },
 ];
-
