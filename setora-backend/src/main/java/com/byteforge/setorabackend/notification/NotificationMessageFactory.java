@@ -21,20 +21,21 @@ public class NotificationMessageFactory {
                 contact.clientPhone(),
                 kind,
                 kind.getTitle(),
-                intro(kind) + " " + describe(appointment),
+                intro(kind) + "\n" + describe(appointment),
                 deliveries);
     }
 
     private String intro(NotificationKind kind) {
         return switch (kind) {
-            case BOOKING_CONFIRMED -> "Your booking is confirmed:";
-            case BOOKING_CANCELLED -> "Your booking was cancelled:";
-            case REMINDER -> "Reminder, your appointment starts soon:";
+            case BOOKING_CONFIRMED -> "Your booking is confirmed.";
+            case BOOKING_CANCELLED -> "Your booking was cancelled.";
+            case REMINDER -> "Reminder, your appointment starts soon.";
         };
     }
 
+    // one "Label: value" per line, so every channel can lay the details out
     private String describe(AppointmentSnapshot appointment) {
-        return "%s at %s with %s, on %s, %s - %s."
+        return "Service: %s\nBusiness: %s\nEmployee: %s\nDate: %s\nTime: %s - %s"
                 .formatted(
                         appointment.serviceName(),
                         appointment.businessName(),
