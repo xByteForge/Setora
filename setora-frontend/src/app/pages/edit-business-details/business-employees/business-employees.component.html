@@ -7,13 +7,22 @@
 
   <div class="section-header">
     <h2>{{ t('EDIT_BUSINESS.EMPLOYEES.TITLE') }}</h2>
-    <button type="button" class="btn-add" (click)="openAddModal()">
+    <button type="button" class="btn-add" (click)="openAddModal()" [disabled]="mutationPending()">
       <svg lucidePlus [size]="16" aria-hidden="true"></svg>
       <span>{{ t('EDIT_BUSINESS.EMPLOYEES.ADD_BUTTON') }}</span>
     </button>
   </div>
 
-  @if (pagedEmployees().length) {
+  @if (loading()) {
+    <div class="empty-state" role="status">Loading employees...</div>
+  } @else if (loadError(); as message) {
+    <div class="empty-state" role="alert">
+      <p>{{ message }}</p>
+      <button type="button" class="btn-outline retry-button" (click)="retryLoad.emit()">
+        Retry
+      </button>
+    </div>
+  } @else if (pagedEmployees().length) {
     <div class="list-card">
       <div class="list-header" aria-hidden="true">
         <span>{{ t('EDIT_BUSINESS.EMPLOYEES.COL_EMPLOYEE') }}</span>
@@ -127,21 +136,120 @@
         </h3>
 
         <form [formGroup]="form" (ngSubmit)="saveEmployee()" novalidate>
-          <div class="form-field">
-            <label for="employee-name">{{ t('EDIT_BUSINESS.EMPLOYEES.FIELD_NAME') }}</label>
-            <input
-              id="employee-name"
-              type="text"
-              formControlName="name"
-              [placeholder]="t('EDIT_BUSINESS.EMPLOYEES.FIELD_NAME_PLACEHOLDER')"
-              [attr.aria-invalid]="showError('name')"
-            />
-            @if (showError('name')) {
-              <p class="field-error" role="alert">
-                {{ t('EDIT_BUSINESS.EMPLOYEES.ERROR_NAME') }}
+          @if (!editingEmployee()) {
+            <p class="field-hint">
+              An employee is also a user account. Provide the login details below.
+            </p>
+
+            <div class="account-name-grid">
+              <div class="form-field">
+                <label for="employee-first-name">First name</label>
+                <input
+                  id="employee-first-name"
+                  type="text"
+                  autocomplete="given-name"
+                  formControlName="firstName"
+                  [attr.aria-invalid]="showError('firstName')"
+                />
+                @if (showError('firstName')) {
+                  <p class="field-error" role="alert">Enter a first name (max. 100 characters).</p>
+                }
+              </div>
+              <div class="form-field">
+                <label for="employee-last-name">Last name</label>
+                <input
+                  id="employee-last-name"
+                  type="text"
+                  autocomplete="family-name"
+                  formControlName="lastName"
+                  [attr.aria-invalid]="showError('lastName')"
+                />
+                @if (showError('lastName')) {
+                  <p class="field-error" role="alert">Enter a last name (max. 100 characters).</p>
+                }
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="employee-username">Username (optional)</label>
+              <input
+                id="employee-username"
+                type="text"
+                autocomplete="off"
+                formControlName="username"
+                placeholder="Defaults to first name if blank"
+                [attr.aria-invalid]="showError('username')"
+              />
+              @if (showError('username')) {
+                <p class="field-error" role="alert">Username must be at most 100 characters.</p>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="employee-email">Email</label>
+              <input
+                id="employee-email"
+                type="email"
+                autocomplete="off"
+                formControlName="email"
+                [attr.aria-invalid]="showError('email')"
+              />
+              @if (showError('email')) {
+                <p class="field-error" role="alert">Enter a valid email address.</p>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="employee-phone">{{ t('EDIT_BUSINESS.EMPLOYEES.FIELD_PHONE') }}</label>
+              <input
+                id="employee-phone"
+                type="tel"
+                autocomplete="off"
+                formControlName="phone"
+                [placeholder]="t('EDIT_BUSINESS.EMPLOYEES.FIELD_PHONE_PLACEHOLDER')"
+                [attr.aria-invalid]="showError('phone')"
+              />
+              @if (showError('phone')) {
+                <p class="field-error" role="alert">
+                  {{ t('EDIT_BUSINESS.EMPLOYEES.ERROR_PHONE') }}
+                </p>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="employee-password">Account password</label>
+              <input
+                id="employee-password"
+                type="password"
+                autocomplete="new-password"
+                formControlName="password"
+                [attr.aria-invalid]="showError('password')"
+              />
+              <p class="field-hint">
+                At least 8 characters, including lowercase, uppercase and a special character.
               </p>
-            }
-          </div>
+              @if (showError('password')) {
+                <p class="field-error" role="alert">
+                  Please enter a password that meets these requirements.
+                </p>
+              }
+            </div>
+          } @else if (editingEmployee(); as employee) {
+            <div class="readonly-details">
+              <p>
+                <strong>{{ t('EDIT_BUSINESS.EMPLOYEES.FIELD_NAME') }}:</strong> {{ employee.name }}
+              </p>
+              <p><strong>Email:</strong> {{ employee.email ?? '—' }}</p>
+              <p>
+                <strong>{{ t('EDIT_BUSINESS.EMPLOYEES.FIELD_PHONE') }}:</strong>
+                {{ employee.phone || '—' }}
+              </p>
+              <p class="field-hint">
+                Personal account details are read-only on this screen. You can update the employee
+                role, active status, and services below.
+              </p>
+            </div>
+          }
 
           <div class="form-field">
             <label for="employee-role">{{ t('EDIT_BUSINESS.EMPLOYEES.FIELD_ROLE') }}</label>
@@ -153,67 +261,53 @@
               [attr.aria-invalid]="showError('role')"
             />
             @if (showError('role')) {
-              <p class="field-error" role="alert">
-                {{ t('EDIT_BUSINESS.EMPLOYEES.ERROR_ROLE') }}
-              </p>
-            }
-          </div>
-
-          <div class="form-field">
-            <label for="employee-phone">{{ t('EDIT_BUSINESS.EMPLOYEES.FIELD_PHONE') }}</label>
-            <input
-              id="employee-phone"
-              type="tel"
-              formControlName="phone"
-              [placeholder]="t('EDIT_BUSINESS.EMPLOYEES.FIELD_PHONE_PLACEHOLDER')"
-              [attr.aria-invalid]="showError('phone')"
-            />
-            @if (showError('phone')) {
-              <p class="field-error" role="alert">
-                {{ t('EDIT_BUSINESS.EMPLOYEES.ERROR_PHONE') }}
-              </p>
+              <p class="field-error" role="alert">{{ t('EDIT_BUSINESS.EMPLOYEES.ERROR_ROLE') }}</p>
             }
           </div>
 
           <div class="form-field">
             <span class="field-label">{{ t('EDIT_BUSINESS.EMPLOYEES.FIELD_SERVICES') }}</span>
-            <div class="services-grid">
-              @for (s of services(); track s.id) {
-                <div
-                  class="service-option"
-                  [class.is-selected]="isServiceSelected(s.id)"
-                  (click)="toggleService(s.id)"
-                >
-                  <label class="service-option__check" (click)="$event.stopPropagation()">
-                    <input
-                      type="checkbox"
-                      class="visually-hidden"
-                      [checked]="isServiceSelected(s.id)"
-                      (change)="toggleService(s.id)"
-                    />
-                    <span class="checkbox-box" [class.checked]="isServiceSelected(s.id)">
-                      @if (isServiceSelected(s.id)) {
-                        <svg lucideCheck [size]="13" aria-hidden="true"></svg>
-                      }
+            @if (servicesLoading()) {
+              <p class="field-hint" role="status">Loading available services...</p>
+            } @else if (servicesLoadError(); as message) {
+              <p class="field-error" role="alert">Cannot load service choices: {{ message }}</p>
+            } @else if (!services().length) {
+              <p class="field-hint">No services have been created for this business yet.</p>
+            } @else {
+              <div class="services-grid">
+                @for (s of services(); track s.id) {
+                  <label
+                    class="service-option"
+                    [class.is-selected]="isServiceSelected(s.id)"
+                    [class.is-disabled]="mutationPending()"
+                  >
+                    <span class="service-option__check">
+                      <input
+                        type="checkbox"
+                        class="visually-hidden"
+                        [checked]="isServiceSelected(s.id)"
+                        [disabled]="mutationPending()"
+                        (change)="toggleService(s.id)"
+                      />
+                      <span class="checkbox-box" [class.checked]="isServiceSelected(s.id)">
+                        @if (isServiceSelected(s.id)) {
+                          <svg lucideCheck [size]="13" aria-hidden="true"></svg>
+                        }
+                      </span>
+                      <span class="service-option__name"
+                        >{{ s.name }}{{ s.active === false ? ' (inactive)' : '' }}</span
+                      >
                     </span>
-                    <span class="service-option__name">{{ s.name }}</span>
+                    <span class="service-option__price">
+                      {{ s.price }} {{ t('EDIT_BUSINESS.SERVICES.CURRENCY') }}
+                    </span>
                   </label>
-
-                  <div class="service-option__price" (click)="$event.stopPropagation()">
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      class="price-input"
-                      [value]="servicePrice(s.id, s.price)"
-                      [attr.aria-label]="s.name + ' ' + t('EDIT_BUSINESS.SERVICES.FIELD_PRICE')"
-                      (input)="onPriceChange(s.id, $event)"
-                    />
-                    <span class="price-unit">{{ t('EDIT_BUSINESS.SERVICES.CURRENCY') }}</span>
-                  </div>
-                </div>
-              }
-            </div>
+                }
+              </div>
+              <p class="field-hint">
+                Prices are managed in the services tab and cannot be overridden per employee.
+              </p>
+            }
           </div>
 
           <div class="form-field">
@@ -222,6 +316,7 @@
                 type="checkbox"
                 class="visually-hidden"
                 [checked]="isActiveDraft()"
+                [disabled]="mutationPending()"
                 (change)="toggleActive()"
               />
               <span class="checkbox-box" [class.checked]="isActiveDraft()">
@@ -233,12 +328,25 @@
             </label>
           </div>
 
+          @if (mutationError(); as message) {
+            <p class="mutation-error" role="alert">{{ message }}</p>
+          }
+
           <div class="modal-actions">
-            <button type="button" class="btn-outline" (click)="closeFormModal()">
+            <button
+              type="button"
+              class="btn-outline"
+              [disabled]="mutationPending()"
+              (click)="closeFormModal()"
+            >
               {{ t('EDIT_BUSINESS.EMPLOYEES.CANCEL') }}
             </button>
-            <button type="submit" class="btn-mint">
-              {{ t('EDIT_BUSINESS.EMPLOYEES.SAVE') }}
+            <button
+              type="submit"
+              class="btn-mint"
+              [disabled]="mutationPending() || servicesLoading() || !!servicesLoadError()"
+            >
+              {{ mutationPending() ? 'Saving...' : t('EDIT_BUSINESS.EMPLOYEES.SAVE') }}
             </button>
           </div>
         </form>
@@ -264,11 +372,24 @@
           {{ t('EDIT_BUSINESS.EMPLOYEES.REMOVE_MESSAGE', { name: target.name }) }}
         </p>
 
+        @if (mutationError(); as message) {
+          <p class="mutation-error" role="alert">{{ message }}</p>
+        }
         <div class="modal-actions">
-          <button type="button" class="btn-outline" (click)="closeRemoveModal()">
+          <button
+            type="button"
+            class="btn-outline"
+            [disabled]="mutationPending()"
+            (click)="closeRemoveModal()"
+          >
             {{ t('EDIT_BUSINESS.EMPLOYEES.CANCEL') }}
           </button>
-          <button type="button" class="btn-danger" (click)="confirmRemove()">
+          <button
+            type="button"
+            class="btn-danger"
+            [disabled]="mutationPending()"
+            (click)="confirmRemove()"
+          >
             {{ t('EDIT_BUSINESS.EMPLOYEES.REMOVE_CONFIRM') }}
           </button>
         </div>

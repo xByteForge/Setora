@@ -57,7 +57,7 @@
         >
           <svg lucideUsers [size]="17" aria-hidden="true"></svg>
           <span>{{ t('EDIT_BUSINESS.TABS.EMPLOYEES') }}</span>
-          <span class="tab-count">{{ employees().length }}</span>
+          <span class="tab-count">{{ employeeTotal() }}</span>
         </button>
       </nav>
     }
@@ -82,23 +82,50 @@
         }
         @case ('services') {
           <div id="panel-services" role="tabpanel" aria-labelledby="tab-services">
-            <app-business-services
-              [businessName]="businessName()"
-              [services]="services()"
-              (serviceSaved)="onServiceSaved($event)"
-              (serviceDeleted)="onServiceDeleted($event)"
-            />
+            @if (serviceBusinessReady()) {
+              <app-business-services
+                [businessName]="businessName()"
+                [services]="servicePageItems()"
+                [page]="servicePage()"
+                [pageSize]="servicePageSize()"
+                [total]="serviceTotal()"
+                [loading]="servicesLoading()"
+                [loadError]="servicesLoadError()"
+                [mutationPending]="serviceMutationPending()"
+                [mutationError]="serviceMutationError()"
+                (pageChanged)="onServicePageChanged($event)"
+                (pageSizeChanged)="onServicePageSizeChanged($event)"
+                (modalOpened)="clearServiceMutationError()"
+                (serviceSaved)="onServiceSaved($event)"
+                (serviceDeleted)="onServiceDeleted($event)"
+              />
+            }
           </div>
         }
         @case ('employees') {
           <div id="panel-employees" role="tabpanel" aria-labelledby="tab-employees">
-            <app-business-employees
-              [businessName]="businessName()"
-              [employees]="employees()"
-              [services]="services()"
-              (employeeSaved)="onEmployeeSaved($event)"
-              (employeeRemoved)="onEmployeeRemoved($event)"
-            />
+            @if (serviceBusinessReady()) {
+              <app-business-employees
+                [businessName]="businessName()"
+                [employees]="employees()"
+                [services]="services()"
+                [servicesLoading]="servicesLoading()"
+                [servicesLoadError]="servicesLoadError()"
+                [page]="employeePage()"
+                [pageSize]="employeePageSize()"
+                [total]="employeeTotal()"
+                [loading]="employeesLoading()"
+                [loadError]="employeesLoadError()"
+                [mutationPending]="employeeMutationPending()"
+                [mutationError]="employeeMutationError()"
+                (pageChanged)="onEmployeePageChanged($event)"
+                (pageSizeChanged)="onEmployeePageSizeChanged($event)"
+                (retryLoad)="reloadEmployees()"
+                (modalOpened)="clearEmployeeMutationError()"
+                (employeeSaved)="onEmployeeSaved($event)"
+                (employeeRemoved)="onEmployeeRemoved($event)"
+              />
+            }
           </div>
         }
       }
