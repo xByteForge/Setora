@@ -126,6 +126,15 @@ export const routes: Routes = [
           import('./pages/settings/settings.component').then((m) => m.SettingsComponent),
       },
 
+      {
+        path: 'action-history',
+        data: { breadcrumb: 'NAV.ACTION_HISTORY' },
+        loadComponent: () =>
+          import('./pages/action-history/action-history.component').then(
+            (m) => m.ActionHistoryComponent,
+          ),
+      },
+
       // Doar proprietarul (ADMIN)
       {
         path: '',

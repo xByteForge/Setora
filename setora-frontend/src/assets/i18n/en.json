@@ -10,7 +10,8 @@
     "DISCOVER": "Discover",
     "BOOKINGS": "My bookings",
     "MY_BUSINESSES": "My Businesses",
-    "SAVED_BUSINESSES": "Saved Businesses"
+    "SAVED_BUSINESSES": "Saved Businesses",
+    "ACTION_HISTORY": "Activity history"
   },
   "HINT": {
     "PHONE_BOOKINGS": "Phone bookings can be added directly to the calendar.",
@@ -728,5 +729,43 @@
     "REMOVE_CONFIRM_TITLE": "Remove from saved?",
     "REMOVE_CONFIRM_MESSAGE": "This business will be removed from your saved list.",
     "REMOVE_CONFIRM_ACTION": "Remove"
+  },
+  "ACTION_HISTORY": {
+    "TITLE": "Activity history",
+    "SUBTITLE": "Everything you've done on Setora, in chronological order.",
+    "FILTER_TITLE": "Filter by type",
+    "FILTER_HINT": "Choose one or more types. \"All\" shows the full history.",
+    "ALL": "All",
+    "RESET": "Reset filters",
+    "TODAY": "Today",
+    "YESTERDAY": "Yesterday",
+    "LOADING": "Loading...",
+    "LOAD_MORE": "Load more",
+    "ERROR": "We couldn't load your history.",
+    "EMPTY": "No activity matches the selected filters.",
+    "RATING_OUT_OF": "{{rating}} out of 5",
+    "TYPES": {
+      "APPOINTMENT_CREATED": "Appointment created",
+      "APPOINTMENT_UPDATED": "Appointment updated",
+      "APPOINTMENT_CANCELLED": "Appointment cancelled",
+      "REVIEW_CREATED": "Review submitted",
+      "REFUND_RECEIVED": "Refund received",
+      "BUSINESS_CREATED": "Business registered",
+      "BUSINESS_DELETED": "Business deleted",
+      "EMPLOYEE_ADDED": "Employee added",
+      "EMPLOYEE_REMOVED": "Employee removed"
+    },
+    "DETAILS": {
+      "DATE": "Date",
+      "EMPLOYEE": "Employee",
+      "DURATION": "Duration",
+      "PRICE": "Price",
+      "AMOUNT": "Amount",
+      "RATING": "Rating",
+      "CONTENT": "Comment",
+      "CLIENT": "Client",
+      "BUSINESS": "Business",
+      "SLUG": "Slug"
+    }
   }
 }
