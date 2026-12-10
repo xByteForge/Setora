@@ -51,4 +51,8 @@ public record BusinessFilterCriteria(
     public boolean hasScheduleFilter() {
         return date != null || timeFrom != null || timeTo != null;
     }
+
+    public static BusinessFilterCriteria forOwner(Integer ownerId) {
+        return new BusinessFilterCriteria(ownerId, null, null, null, null, null, null, null, null, null, null);
+    }
 }

@@ -44,6 +44,9 @@ public class AppointmentService {
     private final UserService userService;
 
     public AppointmentsTodaySummaryDto getDailySummary(int businessId, LocalDate date) {
+        if (businessId <= 0) {
+            throw new InvalidInputException("Business id must be positive");
+        }
         Business business = businessService.findById(businessId);
 
         ZoneId zone = business.getTimezone();
@@ -68,6 +71,9 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public AppointmentResponseDto getAppointmentById(int id) {
+        if (id <= 0) {
+            throw new InvalidInputException("Appointment id must be positive");
+        }
         Appointment appointment = appointmentRepository
                 .findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
@@ -77,6 +83,8 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponseDto cancelAppointment(int id) {
+        if (id <= 0)
+            throw new InvalidInputException("Appointment id must be positive");
         Appointment appointment = appointmentRepository
                 .findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
@@ -93,6 +101,8 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponseDto updateAppointment(int id, UpdateAppointmentRequestDto request) {
+        if (id <= 0)
+            throw new InvalidInputException("Appointment id must be positive");
         Appointment appointment = appointmentRepository
                 .findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
@@ -200,6 +210,9 @@ public class AppointmentService {
 
         ZonedDateTime start = request.date().atTime(request.startTime()).atZone(timezone);
 
+        if (!start.isAfter(ZonedDateTime.now(timezone))) {
+            throw new InvalidInputException("Appointment start time must be in the future");
+        }
         ZonedDateTime end = start.plusMinutes(service.getDurationMinutes());
 
         Appointment appointment = new Appointment();
@@ -246,6 +259,13 @@ public class AppointmentService {
 
         BusinessConsistency.requireEmployeeWorksForService(employee, service);
         BusinessConsistency.requireServiceInBusiness(service, request.businessId());
+
+        ZoneId timezone = business.getTimezone() != null ? business.getTimezone() : ZoneId.of("Europe/Bucharest");
+        ZonedDateTime start = request.date().atTime(request.startTime()).atZone(timezone);
+
+        if (!start.isAfter(ZonedDateTime.now(timezone))) {
+            throw new InvalidInputException("Appointment start time must be in the future");
+        }
 
         Appointment appointment = AppointmentMapper.toEntity(request, employee, service, null, business.getTimezone());
 

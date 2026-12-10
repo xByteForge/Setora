@@ -45,6 +45,9 @@ import com.byteforge.setorabackend.serviceItem.ServiceType;
 import com.byteforge.setorabackend.serviceItem.ServiceTypeRepository;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserRepository;
+import com.byteforge.setorabackend.user.UserService;
+import com.byteforge.setorabackend.user.dtos.CreateUserRequestDto;
+import com.byteforge.setorabackend.user.dtos.UserResponseDto;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -233,6 +236,7 @@ public class DataSeeder implements CommandLineRunner {
             "Smooth booking process and top-notch execution from start to finish.");
 
     private final UserRepository userRepository;
+    private final UserService userService;
     private final CategoryRepository categoryRepository;
     private final BusinessRepository businessRepository;
     private final ServiceTypeRepository serviceTypeRepository;
@@ -285,147 +289,157 @@ public class DataSeeder implements CommandLineRunner {
 
             Business business = seedBusiness(owner, categoriesByName.get(categoryName), i);
 
-            // Create four services.
-            List<ServiceItem> services = seedServices(business, serviceTypesByCategory.get(categoryName), i);
+            // speed up seeding. We do not need detailed info for all - kept only the first 15 businesses that show in
+            // FE with full details.
+            if (i > TOTAL_BUSINESSES - 15) {
+                // Create four services.
+                List<ServiceItem> services = seedServices(business, serviceTypesByCategory.get(categoryName), i);
 
-            // Create four employees with different service assignments.
-            List<Employee> employees = List.of(
-                    seedEmployee(
-                            business,
-                            seedEmployeeUser(i * 4),
-                            Set.of(services.get(0), services.get(1)),
-                            LocalTime.of(9, 0),
-                            LocalTime.of(17, 0),
-                            0),
-                    seedEmployee(
-                            business,
-                            seedEmployeeUser(i * 4 + 1),
-                            Set.of(services.get(1), services.get(2)),
-                            LocalTime.of(10, 0),
-                            LocalTime.of(18, 0),
-                            1),
-                    seedEmployee(
-                            business,
-                            seedEmployeeUser(i * 4 + 2),
-                            Set.of(services.get(0), services.get(2), services.get(3)),
-                            LocalTime.of(8, 0),
-                            LocalTime.of(16, 0),
-                            2),
-                    seedEmployee(
-                            business,
-                            seedEmployeeUser(i * 4 + 3),
-                            Set.of(services.get(1), services.get(3)),
-                            LocalTime.of(12, 0),
-                            LocalTime.of(20, 0),
-                            3));
+                // Create four employees with different service assignments.
+                List<Employee> employees = List.of(
+                        seedEmployee(
+                                business,
+                                seedEmployeeUser(i * 4),
+                                Set.of(services.get(0), services.get(1)),
+                                LocalTime.of(9, 0),
+                                LocalTime.of(17, 0),
+                                0),
+                        seedEmployee(
+                                business,
+                                seedEmployeeUser(i * 4 + 1),
+                                Set.of(services.get(1), services.get(2)),
+                                LocalTime.of(10, 0),
+                                LocalTime.of(18, 0),
+                                1),
+                        seedEmployee(
+                                business,
+                                seedEmployeeUser(i * 4 + 2),
+                                Set.of(services.get(0), services.get(2), services.get(3)),
+                                LocalTime.of(8, 0),
+                                LocalTime.of(16, 0),
+                                2),
+                        seedEmployee(
+                                business,
+                                seedEmployeeUser(i * 4 + 3),
+                                Set.of(services.get(1), services.get(3)),
+                                LocalTime.of(12, 0),
+                                LocalTime.of(20, 0),
+                                3));
 
-            allEmployees.addAll(employees);
+                allEmployees.addAll(employees);
 
-            // ==========================================
-            // MONDAY - 6 APPOINTMENTS
-            // ==========================================
+                // =========================================
+                // Past appointments -each client to each business twice
+                // =========================================
 
-            seedAppointment(
-                    clients.get(i % clients.size()),
-                    employees.get(0),
-                    services.get(0),
-                    nextMonday,
-                    appointmentTime(LocalTime.of(9, 0), i),
-                    AppointmentStatus.CONFIRMED);
+                seedPastAppointments(clients, employees, services, pastAnchorMonday, i, 2);
 
-            seedAppointment(
-                    clients.get((i + 1) % clients.size()),
-                    employees.get(1),
-                    services.get(1),
-                    nextMonday,
-                    appointmentTime(LocalTime.of(12, 0), i),
-                    AppointmentStatus.CONFIRMED);
+                // ==========================================
+                // MONDAY - 6 APPOINTMENTS
+                // ==========================================
 
-            seedAppointment(
-                    clients.get((i + 2) % clients.size()),
-                    employees.get(2),
-                    services.get(2),
-                    nextMonday,
-                    appointmentTime(LocalTime.of(10, 0), i),
-                    AppointmentStatus.CANCELLED);
+                seedAppointment(
+                        clients.get(i % clients.size()),
+                        employees.get(0),
+                        services.get(0),
+                        nextMonday,
+                        appointmentTime(LocalTime.of(9, 0), i),
+                        AppointmentStatus.CONFIRMED);
 
-            seedAppointment(
-                    clients.get((i + 3) % clients.size()),
-                    employees.get(3),
-                    services.get(3),
-                    nextMonday,
-                    appointmentTime(LocalTime.of(15, 0), i),
-                    AppointmentStatus.CONFIRMED);
+                seedAppointment(
+                        clients.get((i + 1) % clients.size()),
+                        employees.get(1),
+                        services.get(1),
+                        nextMonday,
+                        appointmentTime(LocalTime.of(12, 0), i),
+                        AppointmentStatus.CONFIRMED);
 
-            seedAppointment(
-                    clients.get((i + 4) % clients.size()),
-                    employees.get(0),
-                    services.get(1),
-                    nextMonday,
-                    appointmentTime(LocalTime.of(14, 0), i),
-                    AppointmentStatus.CONFIRMED);
+                seedAppointment(
+                        clients.get((i + 2) % clients.size()),
+                        employees.get(2),
+                        services.get(2),
+                        nextMonday,
+                        appointmentTime(LocalTime.of(10, 0), i),
+                        AppointmentStatus.CANCELLED);
 
-            seedAppointment(
-                    clients.get((i + 5) % clients.size()),
-                    employees.get(2),
-                    services.get(0),
-                    nextMonday,
-                    appointmentTime(LocalTime.of(15, 0), i),
-                    AppointmentStatus.CANCELLED);
+                seedAppointment(
+                        clients.get((i + 3) % clients.size()),
+                        employees.get(3),
+                        services.get(3),
+                        nextMonday,
+                        appointmentTime(LocalTime.of(15, 0), i),
+                        AppointmentStatus.CONFIRMED);
 
-            // ==========================================
-            // TUESDAY - 5 APPOINTMENTS
-            // ==========================================
+                seedAppointment(
+                        clients.get((i + 4) % clients.size()),
+                        employees.get(0),
+                        services.get(1),
+                        nextMonday,
+                        appointmentTime(LocalTime.of(14, 0), i),
+                        AppointmentStatus.CONFIRMED);
 
-            seedAppointment(
-                    clients.get((i + 6) % clients.size()),
-                    employees.get(0),
-                    services.get(0),
-                    nextTuesday,
-                    appointmentTime(LocalTime.of(9, 0), i),
-                    AppointmentStatus.CONFIRMED);
+                seedAppointment(
+                        clients.get((i + 5) % clients.size()),
+                        employees.get(2),
+                        services.get(0),
+                        nextMonday,
+                        appointmentTime(LocalTime.of(15, 0), i),
+                        AppointmentStatus.CANCELLED);
 
-            seedAppointment(
-                    clients.get((i + 7) % clients.size()),
-                    employees.get(1),
-                    services.get(1),
-                    nextTuesday,
-                    appointmentTime(LocalTime.of(10, 0), i),
-                    AppointmentStatus.CONFIRMED);
+                // ==========================================
+                // TUESDAY - 5 APPOINTMENTS
+                // ==========================================
 
-            seedAppointment(
-                    clients.get((i + 8) % clients.size()),
-                    employees.get(2),
-                    services.get(2),
-                    nextTuesday,
-                    appointmentTime(LocalTime.of(10, 0), i),
-                    AppointmentStatus.CONFIRMED);
+                seedAppointment(
+                        clients.get((i + 6) % clients.size()),
+                        employees.get(0),
+                        services.get(0),
+                        nextTuesday,
+                        appointmentTime(LocalTime.of(9, 0), i),
+                        AppointmentStatus.CONFIRMED);
 
-            seedAppointment(
-                    clients.get((i + 9) % clients.size()),
-                    employees.get(3),
-                    services.get(3),
-                    nextTuesday,
-                    appointmentTime(LocalTime.of(14, 0), i),
-                    AppointmentStatus.CANCELLED);
+                seedAppointment(
+                        clients.get((i + 7) % clients.size()),
+                        employees.get(1),
+                        services.get(1),
+                        nextTuesday,
+                        appointmentTime(LocalTime.of(10, 0), i),
+                        AppointmentStatus.CONFIRMED);
 
-            seedAppointment(
-                    clients.get((i + 5) % clients.size()),
-                    employees.get(0),
-                    services.get(1),
-                    nextTuesday,
-                    appointmentTime(LocalTime.of(15, 0), i),
-                    AppointmentStatus.CONFIRMED);
+                seedAppointment(
+                        clients.get((i + 8) % clients.size()),
+                        employees.get(2),
+                        services.get(2),
+                        nextTuesday,
+                        appointmentTime(LocalTime.of(10, 0), i),
+                        AppointmentStatus.CONFIRMED);
 
-            // ==========================================
-            // PAST APPOINTMENTS & REVIEWS
-            // ==========================================
+                seedAppointment(
+                        clients.get((i + 9) % clients.size()),
+                        employees.get(3),
+                        services.get(3),
+                        nextTuesday,
+                        appointmentTime(LocalTime.of(14, 0), i),
+                        AppointmentStatus.CANCELLED);
 
-            int reviewCount = (business.getId() == 100 || i == PAGINATED_TEST_BUSINESS_INDEX)
-                    ? PAGINATED_TEST_REVIEW_COUNT
-                    : 3 + (i % 4);
+                seedAppointment(
+                        clients.get((i + 5) % clients.size()),
+                        employees.get(0),
+                        services.get(1),
+                        nextTuesday,
+                        appointmentTime(LocalTime.of(15, 0), i),
+                        AppointmentStatus.CONFIRMED);
 
-            seedBusinessReviews(clients, employees, services, pastAnchorMonday, i, reviewCount);
+                // ==========================================
+                // PAST APPOINTMENTS & REVIEWS
+                // ==========================================
+
+                int reviewCount = (business.getId() == 100 || i == PAGINATED_TEST_BUSINESS_INDEX)
+                        ? PAGINATED_TEST_REVIEW_COUNT
+                        : 3 + (i % 4);
+
+                seedBusinessReviews(clients, employees, services, pastAnchorMonday, i, reviewCount);
+            }
         }
 
         // Create recurring breaks and specific unavailable slots.
@@ -484,9 +498,12 @@ public class DataSeeder implements CommandLineRunner {
 
         userCounter++;
 
-        User user = new User(surname, firstname, email, String.format("070000%04d", userCounter), "not-a-real-hash");
-
-        return userRepository.save(user);
+        CreateUserRequestDto request = new CreateUserRequestDto(
+                firstname, surname, firstname, email, String.format("070000%04d", userCounter), "#nr1Password");
+        UserResponseDto response = userService.createUser(request);
+        return userRepository
+                .findById(response.id())
+                .orElseThrow(() -> new IllegalStateException("Seeded user could not be found: " + email));
     }
 
     private User seedEmployeeUser(int index) {
@@ -617,6 +634,7 @@ public class DataSeeder implements CommandLineRunner {
         employee.getServiceItems().addAll(serviceItems);
 
         employee = employeeRepository.save(employee);
+        List<WorkSchedule> schedules = new ArrayList<>();
 
         for (DayOfWeek day : WORK_DAYS) {
 
@@ -627,9 +645,9 @@ public class DataSeeder implements CommandLineRunner {
             schedule.setEmployee(employee);
             schedule.setDayOfWeek(day);
             schedule.setInterval(new TimeInterval(from.plusMinutes(offsetMinutes), to.plusMinutes(offsetMinutes)));
-
-            workScheduleRepository.save(schedule);
+            schedules.add(schedule);
         }
+        workScheduleRepository.saveAll(schedules);
 
         return employee;
     }
@@ -682,7 +700,7 @@ public class DataSeeder implements CommandLineRunner {
             }
 
             User client = clients.get((businessIndex + r) % clients.size());
-            LocalDate pastDate = pastAnchorMonday.minusWeeks(r).plusDays(r % 5);
+            LocalDate pastDate = pastAnchorMonday.minusWeeks(r + 2).plusDays(r % 5);
             LocalTime slotTime = appointmentTime(baseSlots[employeeIdx], businessIndex);
 
             Appointment pastAppointment =
@@ -764,5 +782,42 @@ public class DataSeeder implements CommandLineRunner {
         slot.setInterval(new TimeInterval(from, to));
 
         unavailableSlotRepository.save(slot);
+    }
+
+    private void seedPastAppointments(
+            List<User> clients,
+            List<Employee> employees,
+            List<ServiceItem> services,
+            LocalDate pastAnchorMonday,
+            int businessIndex,
+            int appointmentsPerClient) {
+
+        LocalTime[] baseSlots = {LocalTime.of(9, 0), LocalTime.of(10, 0), LocalTime.of(11, 0), LocalTime.of(14, 0)};
+
+        for (int clientIndex = 0; clientIndex < Math.min(10, clients.size()); clientIndex++) {
+
+            User client = clients.get(clientIndex);
+
+            for (int appointmentIndex = 0; appointmentIndex < appointmentsPerClient; appointmentIndex++) {
+
+                int employeeIndex = (clientIndex + appointmentIndex) % employees.size();
+
+                Employee employee = employees.get(employeeIndex);
+
+                List<ServiceItem> availableServices =
+                        employee.getServiceItems().stream().toList();
+
+                ServiceItem service = availableServices.get(appointmentIndex % availableServices.size());
+
+                // Each appointment is on a different past week.
+                LocalDate appointmentDate =
+                        pastAnchorMonday.minusWeeks(appointmentIndex).plusDays((clientIndex + appointmentIndex) % 5);
+
+                LocalTime appointmentTime = baseSlots[(clientIndex + appointmentIndex) % baseSlots.length];
+
+                seedAppointment(
+                        client, employee, service, appointmentDate, appointmentTime, AppointmentStatus.CONFIRMED);
+            }
+        }
     }
 }
