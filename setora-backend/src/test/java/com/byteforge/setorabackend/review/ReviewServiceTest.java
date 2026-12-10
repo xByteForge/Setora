@@ -355,6 +355,27 @@ class ReviewServiceTest {
     }
 
     @Test
+    void deleteReview_ownReview_publishesReviewDeletedEvent() {
+        Review review = createReview(REVIEW_ID, client, pastAppointment);
+        when(reviewRepository.findById(REVIEW_ID)).thenReturn(Optional.of(review));
+
+        reviewService.deleteReview(CLIENT_ID, REVIEW_ID);
+
+        verify(eventPublisher)
+                .publishEvent(
+                        argThat((DomainEvent e) -> e.type() == ActionType.REVIEW_DELETED && e.actorId() == CLIENT_ID));
+    }
+
+    @Test
+    void deleteReview_reviewOfAnotherUser_doesNotPublishEvent() {
+        Review review = createReview(REVIEW_ID, otherClient, pastAppointment);
+        when(reviewRepository.findById(REVIEW_ID)).thenReturn(Optional.of(review));
+
+        assertThrows(AccessDeniedException.class, () -> reviewService.deleteReview(CLIENT_ID, REVIEW_ID));
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
     void deleteReview_reviewOfAnotherUser_throwsAccessDeniedExceptionAndDoesNotDelete() {
         Review review = createReview(REVIEW_ID, otherClient, pastAppointment);
         when(reviewRepository.findById(REVIEW_ID)).thenReturn(Optional.of(review));

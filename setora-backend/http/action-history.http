@@ -26,3 +26,7 @@ Authorization: Bearer {{accessToken}}
 ### my action history, newest first
 GET {{host}}/api/action-history?page=0&size=20
 Authorization: Bearer {{accessToken}}
+
+### my action history, filtered, newest first
+GET {{host}}/api/action-history?page=0&size=20&types=APPOINTMENT_CREATED,APPOINTMENT_CANCELLED
+Authorization: Bearer {{accessToken}}

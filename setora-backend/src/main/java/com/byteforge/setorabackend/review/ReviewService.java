@@ -109,7 +109,10 @@ public class ReviewService {
             throw new AccessDeniedException("You can only delete your own reviews");
         }
 
+        // snapshot taken before the delete, while the review and its relations are still loaded
+        ReviewSnapshot snapshot = ReviewSnapshot.from(review);
         reviewRepository.delete(review);
+        eventPublisher.publishEvent(DomainEvent.of(ActionType.REVIEW_DELETED, userId, snapshot));
     }
 
     @Transactional(readOnly = true)
