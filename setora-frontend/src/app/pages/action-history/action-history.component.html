@@ -5,40 +5,28 @@
   </header>
 
   <div class="card filters">
-    <div class="filters-head">
-      <h2>{{ 'ACTION_HISTORY.FILTER_TITLE' | transloco }}</h2>
-      <button type="button" class="btn" [disabled]="!hasFilter()" (click)="resetFilters()">
-        {{ 'ACTION_HISTORY.RESET' | transloco }}
-      </button>
-    </div>
-
-    <div class="chips">
-      <button
-        type="button"
-        class="chip"
-        [class.is-on]="!hasFilter()"
-        [attr.aria-pressed]="!hasFilter()"
-        (click)="resetFilters()"
-      >
-        {{ 'ACTION_HISTORY.ALL' | transloco }}
-      </button>
-
-      @for (type of filterTypes; track type) {
-        <button
-          type="button"
-          class="chip"
-          [class.is-on]="isSelected(type)"
-          [attr.aria-pressed]="isSelected(type)"
-          (click)="toggleFilter(type)"
-        >
-          <app-action-icon [icon]="typeStyle[type].icon" />
-          <span>{{ typeStyle[type].labelKey | transloco }}</span>
-        </button>
-      }
-    </div>
-
-    <p class="hint">{{ 'ACTION_HISTORY.FILTER_HINT' | transloco }}</p>
+  <div class="filters-head">
+    <h2>{{ 'ACTION_HISTORY.FILTER_TITLE' | transloco }}</h2>
+    <button type="button" class="btn" disabled>
+      {{ 'ACTION_HISTORY.RESET' | transloco }}
+    </button>
   </div>
+
+  <div class="chips">
+    <button type="button" class="chip is-on" aria-pressed="true">
+      {{ 'ACTION_HISTORY.ALL' | transloco }}
+    </button>
+
+    @for (type of filterTypes; track type) {
+      <button type="button" class="chip" aria-pressed="false">
+        <app-action-icon [icon]="typeStyle[type].icon" />
+        <span>{{ typeStyle[type].labelKey | transloco }}</span>
+      </button>
+    }
+  </div>
+
+  <p class="hint">{{ 'ACTION_HISTORY.FILTER_HINT' | transloco }}</p>
+</div>
 
   @if (loading()) {
     <p class="state">{{ 'ACTION_HISTORY.LOADING' | transloco }}</p>
@@ -48,65 +36,84 @@
     <p class="state">{{ 'ACTION_HISTORY.EMPTY' | transloco }}</p>
   }
 
-  @for (group of groups(); track group.key) {
-    <div class="day">
-      <h3 class="day-label">
-        @switch (group.day) {
-          @case ('today') {
-            {{ 'ACTION_HISTORY.TODAY' | transloco }} · {{ group.date | date: 'longDate' }}
-          }
-          @case ('yesterday') {
-            {{ 'ACTION_HISTORY.YESTERDAY' | transloco }} · {{ group.date | date: 'longDate' }}
-          }
-          @default {
-            {{ group.date | date: 'longDate' }}
-          }
-        }
-      </h3>
-
-      @for (item of group.items; track item.id) {
-        <article [class]="'item tone-' + styleFor(item.type).tone">
-          <div class="badge">
-            <app-action-icon [icon]="styleFor(item.type).icon" />
-          </div>
-
-          <div class="body">
-            <header class="item-head">
-              <span class="eyebrow">
-                @if (styleFor(item.type).labelKey; as key) {
-                  {{ key | transloco }}
-                } @else {
-                  {{ item.type }}
-                }
-              </span>
-              <time class="time" [attr.datetime]="item.occurredAt">
-                {{ item.occurredAt | date: 'HH:mm' }}
-              </time>
-            </header>
-
-            <h4 class="title">{{ item.title }}</h4>
-
-            @if (details(item).length > 0) {
-              <dl class="details">
-                @for (row of details(item); track row.labelKey) {
-                  <div>
-                    <dt>{{ row.labelKey | transloco }}</dt>
-                    <dd>
-                      @if (row.kind === 'date') {
-                        {{ row.value | date: 'EEEE, d MMMM y, HH:mm' }}
-                      } @else {
-                        {{ row.value }}
-                      }
-                    </dd>
-                  </div>
-                }
-              </dl>
+  <div class="timeline">
+    @for (group of groups(); track group.key) {
+      <div class="day">
+        <h3 class="day-label">
+          @switch (group.day) {
+            @case ('today') {
+              {{ 'ACTION_HISTORY.TODAY' | transloco }} · {{ group.date | date: 'longDate' }}
             }
-          </div>
-        </article>
-      }
-    </div>
-  }
+            @case ('yesterday') {
+              {{ 'ACTION_HISTORY.YESTERDAY' | transloco }} · {{ group.date | date: 'longDate' }}
+            }
+            @default {
+              {{ group.date | date: 'longDate' }}
+            }
+          }
+        </h3>
+
+        @for (item of group.items; track item.id) {
+          <article [class]="'item tone-' + styleFor(item.type).tone">
+            <div class="badge">
+              <app-action-icon [icon]="styleFor(item.type).icon" />
+            </div>
+
+            <div class="body">
+              <header class="item-head">
+                <span class="eyebrow">
+                  @if (styleFor(item.type).labelKey; as key) {
+                    {{ key | transloco }}
+                  } @else {
+                    {{ item.type }}
+                  }
+                </span>
+                <time class="time" [attr.datetime]="item.occurredAt">
+                  {{ item.occurredAt | date: 'HH:mm' }}
+                </time>
+              </header>
+
+              <h4 class="title">{{ titleOf(item) }}</h4>
+
+              @if (isReview(item)) {
+                <div class="rating">
+                  <div class="stars" role="img" [attr.aria-label]="ratingOf(item) + ' / 5'">
+                    @for (n of starSlots; track n) {
+                      <span class="star" [class.is-on]="n <= ratingOf(item)">
+                        <svg lucideStar [size]="16" aria-hidden="true"></svg>
+                      </span>
+                    }
+                  </div>
+                  <span class="rating-text">
+                    {{ 'ACTION_HISTORY.RATING_OUT_OF' | transloco: { rating: ratingOf(item) } }}
+                  </span>
+                </div>
+
+                @if (commentOf(item); as comment) {
+                  <p class="comment">{{ comment }}</p>
+                }
+              } @else if (details(item).length > 0) {
+                <dl class="details">
+                  @for (row of details(item); track row.labelKey) {
+                    <div>
+                      <dt>{{ row.labelKey | transloco }}</dt>
+                      <dd>
+                        @if (row.kind === 'date') {
+                          {{ row.value | date: 'EEEE, d MMMM y, HH:mm' }}
+                        } @else {
+                          {{ row.value }}
+                        }
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
 
   @if (hasMore()) {
     <div class="more">

@@ -743,6 +743,7 @@
     "LOAD_MORE": "Încarcă mai multe",
     "ERROR": "Nu am putut încărca istoricul.",
     "EMPTY": "Nu există activitate pentru filtrele alese.",
+    "RATING_OUT_OF": "{{rating}} din 5",
     "TYPES": {
       "APPOINTMENT_CREATED": "Programare creată",
       "APPOINTMENT_UPDATED": "Programare modificată",
@@ -761,7 +762,10 @@
       "PRICE": "Preț",
       "AMOUNT": "Sumă",
       "RATING": "Notă",
-      "CONTENT": "Comentariu"
+      "CONTENT": "Comentariu",
+      "CLIENT": "Client",
+      "BUSINESS": "Business",
+      "SLUG": "Slug"
     }
   }
 }

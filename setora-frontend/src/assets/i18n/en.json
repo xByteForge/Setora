@@ -743,6 +743,7 @@
     "LOAD_MORE": "Load more",
     "ERROR": "We couldn't load your history.",
     "EMPTY": "No activity matches the selected filters.",
+    "RATING_OUT_OF": "{{rating}} out of 5",
     "TYPES": {
       "APPOINTMENT_CREATED": "Appointment created",
       "APPOINTMENT_UPDATED": "Appointment updated",
@@ -761,7 +762,10 @@
       "PRICE": "Price",
       "AMOUNT": "Amount",
       "RATING": "Rating",
-      "CONTENT": "Comment"
+      "CONTENT": "Comment",
+      "CLIENT": "Client",
+      "BUSINESS": "Business",
+      "SLUG": "Slug"
     }
   }
 }

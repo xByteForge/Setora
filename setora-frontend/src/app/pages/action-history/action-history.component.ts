@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
+import { LucideStar } from '@lucide/angular';
 import { ActionHistoryApi } from '../../core/api/action-history.api';
 import {
   ActionHistoryItem,
@@ -29,30 +30,60 @@ interface DayGroup {
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-/** Construiește rândurile de detalii din payload. Câmpurile lipsă sunt pur și simplu omise. */
+/** "09:30" sau "09:30:00" → minute de la miezul nopții. */
+function minutesOf(hhmm: string | null): number | null {
+  if (!hhmm) return null;
+  const [h, m] = hhmm.split(':').map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+}
+
+/** Rândurile de detalii, citite din payload-ul real trimis de backend. Lipsurile sunt omise. */
 function buildDetails(p: Record<string, unknown>): DetailRow[] {
   const rows: DetailRow[] = [];
 
-  const start = text(p['startsAt']) ?? text(p['start']);
-  if (start) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.DATE', value: start, kind: 'date' });
+  // Programare: date + startTime formează data și ora de început (ora locală a businessului).
+  const date = text(p['date']);
+  const startTime = text(p['startTime']);
+  const startsAt =
+    date && startTime ? `${date}T${startTime.slice(0, 5)}` : (text(p['startsAt']) ?? null);
+  if (startsAt) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.DATE', value: startsAt, kind: 'date' });
+
+  // Durata: diferența dintre endTime și startTime.
+  const startMin = minutesOf(startTime);
+  const endMin = minutesOf(text(p['endTime']));
+  if (startMin !== null && endMin !== null && endMin > startMin) {
+    rows.push({
+      labelKey: 'ACTION_HISTORY.DETAILS.DURATION',
+      value: `${endMin - startMin} min`,
+      kind: 'text',
+    });
+  }
 
   const employee = text(p['employeeName']);
   if (employee) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.EMPLOYEE', value: employee, kind: 'text' });
 
-  const duration = num(p['durationMinutes']);
-  if (duration !== null) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.DURATION', value: `${duration} min`, kind: 'text' });
+  const client = text(p['clientName']);
+  if (client) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.CLIENT', value: client, kind: 'text' });
+
+  const business = text(p['businessName']);
+  if (business) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.BUSINESS', value: business, kind: 'text' });
 
   const price = num(p['price']);
   if (price !== null) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.PRICE', value: `${price} RON`, kind: 'text' });
 
+  const location = text(p['businessAddress']) ?? text(p['location']);
+  if (location) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.LOCATION', value: location, kind: 'text' });
+
+  const note = text(p['clientNote']);
+  if (note) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.NOTE', value: note, kind: 'text' });
+
+  // Business înregistrat.
+  const slug = text(p['slug']);
+  if (slug) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.SLUG', value: slug, kind: 'text' });
+
+  // Rambursare.
   const amount = num(p['amount']);
   if (amount !== null) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.AMOUNT', value: `${amount} RON`, kind: 'text' });
-
-  const rating = num(p['rating']);
-  if (rating !== null) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.RATING', value: `${rating} / 5`, kind: 'text' });
-
-  const content = text(p['content']) ?? text(p['comment']);
-  if (content) rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.CONTENT', value: content, kind: 'text' });
 
   return rows;
 }
@@ -92,7 +123,7 @@ function groupByDay(items: ActionHistoryItem[]): DayGroup[] {
 @Component({
   selector: 'app-action-history',
   standalone: true,
-  imports: [TranslocoModule, DatePipe, ActionIconComponent],
+  imports: [TranslocoModule, DatePipe, ActionIconComponent, LucideStar],
   templateUrl: './action-history.component.html',
   styleUrl: './action-history.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,22 +134,15 @@ export class ActionHistoryComponent {
 
   readonly filterTypes = FILTER_TYPES;
   readonly typeStyle = TYPE_STYLE;
+  readonly starSlots = [1, 2, 3, 4, 5];
 
   readonly items = signal<ActionHistoryItem[]>([]);
   readonly page = signal<ActionHistoryPage | null>(null);
-  readonly selected = signal<ReadonlySet<string>>(new Set());
   readonly loading = signal(true);
   readonly loadingMore = signal(false);
   readonly failed = signal(false);
 
-  readonly hasFilter = computed(() => this.selected().size > 0);
-
-  readonly visible = computed(() => {
-    const selected = this.selected();
-    return selected.size === 0 ? this.items() : this.items().filter((i) => selected.has(i.type));
-  });
-
-  readonly groups = computed(() => groupByDay(this.visible()));
+  readonly groups = computed(() => groupByDay(this.items()));
 
   readonly hasMore = computed(() => {
     const p = this.page();
@@ -126,7 +150,7 @@ export class ActionHistoryComponent {
   });
 
   readonly showEmpty = computed(
-    () => !this.loading() && !this.failed() && this.visible().length === 0,
+    () => !this.loading() && !this.failed() && this.items().length === 0,
   );
 
   constructor() {
@@ -137,26 +161,40 @@ export class ActionHistoryComponent {
     return styleFor(type);
   }
 
+  titleOf(item: ActionHistoryItem): string {
+    const p = item.payload;
+    switch (item.type) {
+      case 'REVIEW_CREATED':
+        return text(p['businessName']) ?? item.title;
+      case 'APPOINTMENT_CREATED':
+      case 'APPOINTMENT_UPDATED':
+      case 'APPOINTMENT_CANCELLED': {
+        const business = text(p['businessName']);
+        const service = text(p['serviceName']);
+        return business && service ? `${business} · ${service}` : item.title;
+      }
+      case 'BUSINESS_CREATED':
+        return text(p['name']) ?? item.title;
+      default:
+        return item.title;
+    }
+  }
+
   details(item: ActionHistoryItem): DetailRow[] {
     return buildDetails(item.payload);
   }
 
-  isSelected(type: string): boolean {
-    return this.selected().has(type);
+  isReview(item: ActionHistoryItem): boolean {
+    return item.type === 'REVIEW_CREATED';
   }
 
-  toggleFilter(type: string): void {
-    const next = new Set(this.selected());
-    if (next.has(type)) {
-      next.delete(type);
-    } else {
-      next.add(type);
-    }
-    this.selected.set(next);
+  ratingOf(item: ActionHistoryItem): number {
+    const r = num(item.payload['rating']);
+    return r === null ? 0 : Math.min(5, Math.max(0, Math.round(r)));
   }
 
-  resetFilters(): void {
-    this.selected.set(new Set());
+  commentOf(item: ActionHistoryItem): string | null {
+    return text(item.payload['content']) ?? text(item.payload['comment']);
   }
 
   loadMore(): void {
