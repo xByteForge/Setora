@@ -595,7 +595,8 @@ class AppointmentServiceTest {
 
         assertThrows(
                 InvalidInputException.class,
-                () -> appointmentService.createGuestAppointment(createAppointmentGhostClientRequestDto, EMPLOYEE_USER_ID));
+                () -> appointmentService.createGuestAppointment(
+                        createAppointmentGhostClientRequestDto, EMPLOYEE_USER_ID));
         verify(appointmentRepository, never()).save(any());
     }
 
