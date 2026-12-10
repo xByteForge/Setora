@@ -1,0 +1,238 @@
+:host {
+  display: block;
+  font-family: Arimo, Arial, Helvetica, sans-serif;
+  color: var(--ink);
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: 32px;
+}
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+}
+
+.card {
+  background: var(--paper);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.filters-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.filters-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 160ms cubic-bezier(0.2, 0, 0, 1),
+    transform 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+.chip:hover {
+  background: var(--mint-wash);
+  border-color: var(--brand-mint);
+}
+.chip:active {
+  transform: scale(0.97);
+}
+.chip.is-on {
+  background: var(--mint-wash);
+  border-color: var(--brand-mint);
+  color: var(--accent-text);
+}
+
+.btn {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.2, 0, 0, 1),
+    transform 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+.btn:hover:not(:disabled) {
+  background: var(--mint-wash);
+  color: var(--accent-text);
+  border-color: var(--brand-mint);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chip:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.state {
+  color: var(--text-secondary);
+}
+.state--error {
+  color: var(--status-cancelled);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.day-label {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+/* Culoarea tipului: folosită de cerc, de etichetă și de bordură */
+.item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.tone-ok {
+  --tone: var(--accent-text);
+}
+.tone-danger {
+  --tone: var(--status-cancelled);
+}
+.tone-info {
+  --tone: var(--focus);
+}
+.tone-warn {
+  --tone: var(--status-pending);
+}
+.tone-neutral {
+  --tone: var(--text-secondary);
+}
+
+.badge {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--tone);
+  border-radius: 50%;
+  color: var(--tone);
+  background: var(--paper);
+}
+
+.body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: var(--paper);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+.item-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tone);
+}
+.time {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px 16px;
+  margin: 4px 0 0;
+}
+.details dt {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.details dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .intro h1 {
+    font-size: 26px;
+  }
+  .item {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .badge {
+    width: 32px;
+    height: 32px;
+  }
+}

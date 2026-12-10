@@ -121,6 +121,12 @@ export class SidebarComponent {
       roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
       userScoped: true,
     },
+    {
+      path: '/action-history',
+      labelKey: 'NAV.ACTION_HISTORY',
+      iconClass: 'fa-solid fa-clock-rotate-left',
+      roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
+    },
 
     // Doar proprietarul (ADMIN)
     {
