@@ -1,6 +1,7 @@
 package com.byteforge.setorabackend.business.service;
 
 import com.byteforge.setorabackend.business.dtos.*;
+import com.byteforge.setorabackend.business.events.BusinessSnapshot;
 import com.byteforge.setorabackend.business.mapper.BusinessMapper;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.model.Category;
@@ -8,6 +9,8 @@ import com.byteforge.setorabackend.business.repository.BusinessRepository;
 import com.byteforge.setorabackend.business.repository.BusinessSpecification;
 import com.byteforge.setorabackend.common.DateTimeUtils;
 import com.byteforge.setorabackend.common.PaginationParams;
+import com.byteforge.setorabackend.common.event.ActionType;
+import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
@@ -21,6 +24,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -45,6 +49,7 @@ public class BusinessService {
     private final BusinessPhotoService businessPhotoService;
 
     private final BusinessMapper businessMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public Business findById(int businessId) {
         return businessRepository.findById(businessId).orElseThrow(() -> {
@@ -162,6 +167,8 @@ public class BusinessService {
                     saved.getId(),
                     saved.getSlug(),
                     ownerId);
+            eventPublisher.publishEvent(
+                    DomainEvent.of(ActionType.BUSINESS_CREATED, ownerId, BusinessSnapshot.from(saved)));
             return businessMapper.toDetailedResponseDto(saved);
         } catch (DataIntegrityViolationException ex) {
             log.warn(

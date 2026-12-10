@@ -7,12 +7,15 @@ import com.byteforge.setorabackend.appointment.dtos.AppointmentResponseDto;
 import com.byteforge.setorabackend.business.service.BusinessService;
 import com.byteforge.setorabackend.common.BusinessConsistency;
 import com.byteforge.setorabackend.common.PaginationParams;
+import com.byteforge.setorabackend.common.event.ActionType;
+import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
 import com.byteforge.setorabackend.review.dtos.CreateReviewRequestDto;
 import com.byteforge.setorabackend.review.dtos.ReviewMapper;
 import com.byteforge.setorabackend.review.dtos.ReviewResponseDto;
 import com.byteforge.setorabackend.review.dtos.ReviewsSummary;
+import com.byteforge.setorabackend.review.events.ReviewSnapshot;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
@@ -21,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -37,6 +41,7 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final BusinessService businessService;
     private final UserService userService;
+    private final ApplicationEventPublisher eventPublisher;
 
     // attended appointments of the client at this business that have no review yet
     @Transactional(readOnly = true)
@@ -87,7 +92,9 @@ public class ReviewService {
         review.setAppointment(appointment);
 
         try {
-            return ReviewMapper.toResponseDto(reviewRepository.saveAndFlush(review));
+            Review saved = reviewRepository.saveAndFlush(review);
+            eventPublisher.publishEvent(DomainEvent.of(ActionType.REVIEW_CREATED, userId, ReviewSnapshot.from(saved)));
+            return ReviewMapper.toResponseDto(saved);
         } catch (DataIntegrityViolationException e) {
             throw new DataConflictException("This appointment already has a review", e);
         }
@@ -102,7 +109,10 @@ public class ReviewService {
             throw new AccessDeniedException("You can only delete your own reviews");
         }
 
+        // snapshot taken before the delete, while the review and its relations are still loaded
+        ReviewSnapshot snapshot = ReviewSnapshot.from(review);
         reviewRepository.delete(review);
+        eventPublisher.publishEvent(DomainEvent.of(ActionType.REVIEW_DELETED, userId, snapshot));
     }
 
     @Transactional(readOnly = true)

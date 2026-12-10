@@ -4,10 +4,13 @@ import com.byteforge.setorabackend.appointment.dtos.*;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,16 +28,16 @@ public class AppointmentController {
 
     @PostMapping
     public ResponseEntity<AppointmentResponseDto> createAppointment(
-            @Valid @RequestBody CreateAppointmentRequestDto request) {
-        var response = appointmentService.createAppointment(request);
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateAppointmentRequestDto request) {
+        var response = appointmentService.createAppointment(request, actorId(jwt));
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PostMapping("/ghost")
     public ResponseEntity<AppointmentResponseDto> createGuestAppointment(
-            @Valid @RequestBody CreateAppointmentGhostClientRequestDto request) {
-        var response = appointmentService.createGuestAppointment(request);
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateAppointmentGhostClientRequestDto request) {
+        var response = appointmentService.createGuestAppointment(request, actorId(jwt));
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -57,13 +60,20 @@ public class AppointmentController {
     }
 
     @PatchMapping("/{id}/cancel")
-    public ResponseEntity<AppointmentResponseDto> cancelAppointment(@PathVariable int id) {
-        return ResponseEntity.ok(appointmentService.cancelAppointment(id));
+    public ResponseEntity<AppointmentResponseDto> cancelAppointment(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable int id) {
+        return ResponseEntity.ok(appointmentService.cancelAppointment(id, actorId(jwt)));
     }
 
     @PatchMapping("/{id}")
     public ResponseEntity<AppointmentResponseDto> updateAppointment(
-            @PathVariable int id, @Valid @RequestBody UpdateAppointmentRequestDto request) {
-        return ResponseEntity.ok(appointmentService.updateAppointment(id, request));
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable int id,
+            @Valid @RequestBody UpdateAppointmentRequestDto request) {
+        return ResponseEntity.ok(appointmentService.updateAppointment(id, request, actorId(jwt)));
+    }
+
+    private int actorId(Jwt jwt) {
+        return Integer.parseInt(Objects.requireNonNull(jwt.getSubject()));
     }
 }
