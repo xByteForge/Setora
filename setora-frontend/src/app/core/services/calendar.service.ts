@@ -1,11 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, map, of } from 'rxjs';
 import { Appointment } from '../models/appointment.model';
 import { Employee } from '../models/employee.model';
 import { CreateAppointmentPayload } from '../ui-models/create-appointment-payload.model';
 import { AppointmentSummary } from '../ui-models/appointment-summary.model';
-import { addMinutes, businessLocalToInstant, todayIn } from '../utils/date.util';
+import { addMinutes, BUSINESS_TIMEZONE, businessLocalToInstant, todayIn } from '../utils/date.util';
 import { API_BASE_URL } from '../api/api.config';
 import { CatalogService } from './catalog.service';
 import { PaymentMethod } from '../models/enums/payment-method.model';
@@ -21,21 +21,99 @@ const toHHmm = (min: number): string =>
 const INITIAL_EMPLOYEES: Employee[] = [
   {
     id: 1,
-    businessId: 1,
+    businessId: 87,
     userId: 1,
     active: true,
     serviceIds: [1, 2],
-    name: 'Popescu Maria',
+    name: 'Ioana Radu',
     employmentRole: 'Specialist',
   },
   {
     id: 2,
-    businessId: 1,
+    businessId: 87,
     userId: 2,
     active: true,
     serviceIds: [2, 3],
-    name: 'Ionescu Andrei',
+    name: 'Mihai Marin',
     employmentRole: 'Specialist',
+  },
+  {
+    id: 3,
+    businessId: 87,
+    userId: 3,
+    active: true,
+    serviceIds: [1, 3, 4],
+    name: 'Ana Dobre',
+    employmentRole: 'Specialist',
+  },
+  {
+    id: 4,
+    businessId: 87,
+    userId: 4,
+    active: true,
+    serviceIds: [2, 4],
+    name: 'David Munteanu',
+    employmentRole: 'Specialist',
+  },
+];
+
+const TODAY = todayIn(BUSINESS_TIMEZONE);
+
+/** Programări mock CONFIRMED pe ziua curentă, pentru verificarea vizuală (ex. dark mode). */
+const INITIAL_APPOINTMENTS: Appointment[] = [
+  {
+    id: -1,
+    clientId: null,
+    clientName: 'Andrei Pavel',
+    clientPhone: '0721 111 222',
+    clientEmail: 'andrei.pavel@exemplu.ro',
+    clientNote: null,
+    employeeId: 1,
+    employeeName: 'Ioana Radu',
+    serviceId: 1,
+    serviceName: 'Tuns & coafat',
+    start: businessLocalToInstant(TODAY, '09:30', BUSINESS_TIMEZONE),
+    end: businessLocalToInstant(TODAY, '10:30', BUSINESS_TIMEZONE),
+    status: 'CONFIRMED',
+    priceAtAppointment: 150,
+    paymentMethod: 'PHYSICAL',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: -2,
+    clientId: null,
+    clientName: 'Irina Popescu',
+    clientPhone: '0722 333 444',
+    clientEmail: 'irina.popescu@exemplu.ro',
+    clientNote: null,
+    employeeId: 2,
+    employeeName: 'Mihai Marin',
+    serviceId: 3,
+    serviceName: 'Tuns & barbă',
+    start: businessLocalToInstant(TODAY, '11:00', BUSINESS_TIMEZONE),
+    end: businessLocalToInstant(TODAY, '12:00', BUSINESS_TIMEZONE),
+    status: 'CONFIRMED',
+    priceAtAppointment: 120,
+    paymentMethod: 'PHYSICAL',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: -3,
+    clientId: null,
+    clientName: 'Elena Dumitrescu',
+    clientPhone: '0723 555 666',
+    clientEmail: 'elena.d@exemplu.ro',
+    clientNote: null,
+    employeeId: 3,
+    employeeName: 'Ana Dobre',
+    serviceId: 4,
+    serviceName: 'Manichiură',
+    start: businessLocalToInstant(TODAY, '14:00', BUSINESS_TIMEZONE),
+    end: businessLocalToInstant(TODAY, '15:00', BUSINESS_TIMEZONE),
+    status: 'CONFIRMED',
+    priceAtAppointment: 100,
+    paymentMethod: 'PHYSICAL',
+    createdAt: new Date().toISOString(),
   },
 ];
 
@@ -73,7 +151,7 @@ export class CalendarService {
   private readonly catalog = inject(CatalogService);
   private readonly apiUrl = `${inject(API_BASE_URL)}/appointments`;
 
-  private readonly appointmentsSignal = signal<Appointment[]>([]);
+  private readonly appointmentsSignal = signal<Appointment[]>(INITIAL_APPOINTMENTS);
   private readonly employeesSignal = signal<Employee[]>(INITIAL_EMPLOYEES);
 
   constructor() {
@@ -81,7 +159,7 @@ export class CalendarService {
   }
 
   /** Încarcă programările din backend pentru business-ul dat */
-  loadAppointments(businessId = 1): void {
+  loadAppointments(businessId = this.catalog.getBusiness().id): void {
     const params = new HttpParams().set('businessId', businessId);
     const tz = this.timezone();
 
@@ -116,11 +194,13 @@ export class CalendarService {
           };
         });
 
-        this.appointmentsSignal.set(mapped);
+        this.appointmentsSignal.set([...INITIAL_APPOINTMENTS, ...mapped]);
 
         // Extragem dinamic angajații unici din programări și îi îmbinăm cu lista inițială
         const employeeMap = new Map<number, Employee>();
-        INITIAL_EMPLOYEES.forEach((emp) => employeeMap.set(emp.id, { ...emp }));
+        INITIAL_EMPLOYEES.forEach((emp) =>
+          employeeMap.set(emp.id, { ...emp, serviceIds: [...emp.serviceIds] }),
+        );
 
         data.forEach((item) => {
           if (item.employeeId && item.employeeName) {
@@ -182,12 +262,18 @@ export class CalendarService {
       return matchesEmployee && app.status !== 'CANCELLED';
     });
 
+    const nowMs = Date.now();
+
     for (let m = WORK_START; m + durationMinutes <= WORK_END; m += SLOT_STEP) {
       const time = toHHmm(m);
       const slotStart = businessLocalToInstant(date, time, tz);
       const slotEnd = addMinutes(slotStart, durationMinutes);
       const startMs = Date.parse(slotStart);
       const endMs = Date.parse(slotEnd);
+
+      if (startMs <= nowMs) {
+        continue;
+      }
 
       const isOverlap = dayAppointments.some((app) => {
         const aStartMs = Date.parse(app.start);
@@ -205,16 +291,21 @@ export class CalendarService {
 
   /** Creează o programare prin POST /api/appointments/ghost */
   create(payload: CreateAppointmentPayload): Observable<Appointment> {
-    const chosenEmployeeId = payload.employeeId ? Number(payload.employeeId) : 1;
+    const matchingEmployee = this.employeesSignal().find((e) =>
+      e.serviceIds.includes(payload.serviceId),
+    );
+    const chosenEmployeeId = payload.employeeId
+      ? Number(payload.employeeId)
+      : (matchingEmployee?.id ?? 1);
     const timeStr = payload.startTime?.length === 5 ? `${payload.startTime}:00` : payload.startTime;
 
     const backendPayload = {
-      businessId: 1,
+      businessId: this.catalog.getBusiness().id,
       serviceId: payload.serviceId,
       employeeId: chosenEmployeeId,
       clientName: payload.clientName,
       clientPhone: payload.clientPhone,
-      clientEmail: payload.clientEmail || 'client1@setora.test',
+      clientEmail: payload.clientEmail?.trim() || 'client1@setora.test',
       date: payload.date,
       startTime: timeStr,
       paymentMethod: 'PHYSICAL',
@@ -257,6 +348,15 @@ export class CalendarService {
 
   /** Anulează o programare prin PATCH /api/appointments/{id}/cancel */
   cancel(id: number): Observable<Appointment> {
+    if (id < 0) {
+      const current = this.appointmentsSignal().find((a) => a.id === id);
+      if (current) {
+        const updated: Appointment = { ...current, status: 'CANCELLED' };
+        this.appointmentsSignal.update((list) => list.map((a) => (a.id === id ? updated : a)));
+        return of(updated);
+      }
+    }
+
     const tz = this.timezone();
 
     return this.http.patch<BackendAppointmentDto>(`${this.apiUrl}/${id}/cancel`, {}).pipe(

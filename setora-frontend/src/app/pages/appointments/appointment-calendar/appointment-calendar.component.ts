@@ -19,6 +19,8 @@ import { CalendarToolbarComponent } from '../calendar-toolbar/calendar-toolbar.c
 import { layoutOverlaps, PositionedAppointment } from './calendar-layout';
 
 const PX_PER_MINUTE = 1;
+/** Inaltimea minima vizibila a grilei (in ore), ca sa nu se micsoreze la intervale scurte. */
+const MIN_VISIBLE_HOURS = 8;
 
 interface CalendarColumn {
   id: string | number;
@@ -67,8 +69,21 @@ export class AppointmentCalendarComponent {
   readonly pxPerMinute = PX_PER_MINUTE;
   readonly hourHeight = 60 * PX_PER_MINUTE;
 
-  readonly startHour = computed(() => Math.floor(this.timeRange().from / 60));
-  readonly endHour = computed(() => Math.ceil(this.timeRange().to / 60));
+  private readonly displayRange = computed(() => {
+    const rawStart = Math.floor(this.timeRange().from / 60);
+    const rawEnd = Math.ceil(this.timeRange().to / 60);
+
+    if (rawEnd - rawStart >= MIN_VISIBLE_HOURS) {
+      return { start: rawStart, end: rawEnd };
+    }
+
+    const end = Math.min(24, rawStart + MIN_VISIBLE_HOURS);
+    const start = Math.max(0, end - MIN_VISIBLE_HOURS);
+    return { start, end };
+  });
+
+  readonly startHour = computed(() => this.displayRange().start);
+  readonly endHour = computed(() => this.displayRange().end);
   readonly hours = computed(() =>
     Array.from(
       { length: Math.max(this.endHour() - this.startHour(), 0) },
@@ -76,6 +91,14 @@ export class AppointmentCalendarComponent {
     ),
   );
   readonly gridHeight = computed(() => (this.endHour() - this.startHour()) * this.hourHeight);
+
+  readonly beforeRangeHeight = computed(
+    () => Math.max(0, this.timeRange().from - this.startHour() * 60) * this.pxPerMinute,
+  );
+  readonly afterRangeTop = computed(
+    () => Math.max(0, this.timeRange().to - this.startHour() * 60) * this.pxPerMinute,
+  );
+  readonly hasAfterRange = computed(() => this.timeRange().to < this.endHour() * 60);
 
   /** Luni–Duminica pentru saptamana datei selectate. */
   readonly weekDays = computed(() => {
@@ -166,6 +189,11 @@ export class AppointmentCalendarComponent {
 
   formatHour(hour: number): string {
     return `${String(hour).padStart(2, '0')}:00`;
+  }
+
+  isHourOutsideRange(hour: number): boolean {
+    const range = this.timeRange();
+    return (hour + 1) * 60 <= range.from || hour * 60 >= range.to;
   }
 
   private shift(direction: 1 | -1): void {

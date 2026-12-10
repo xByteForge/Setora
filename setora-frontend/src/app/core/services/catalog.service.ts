@@ -5,10 +5,12 @@ import { Service } from '../models/service.model';
 /** Moneda e aceeasi pentru toate businessurile deocamdata. */
 export const CURRENCY = 'lei';
 
+const DEMO_BUSINESS_ID = 87;
+
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
   private readonly business: Business = {
-    id: 1,
+    id: DEMO_BUSINESS_ID,
     ownerId: 1,
     category: {
       id: 1,
@@ -35,7 +37,7 @@ export class CatalogService {
   private readonly services: Service[] = [
     {
       id: 1,
-      businessId: 1,
+      businessId: DEMO_BUSINESS_ID,
       name: 'Tuns & coafat',
       description: null,
       type: {
@@ -50,7 +52,7 @@ export class CatalogService {
     },
     {
       id: 2,
-      businessId: 1,
+      businessId: DEMO_BUSINESS_ID,
       name: 'Vopsit & coafat',
       description: null,
       type: {
@@ -65,7 +67,7 @@ export class CatalogService {
     },
     {
       id: 3,
-      businessId: 1,
+      businessId: DEMO_BUSINESS_ID,
       name: 'Tuns & barbă',
       description: null,
       type: {
@@ -80,7 +82,7 @@ export class CatalogService {
     },
     {
       id: 4,
-      businessId: 1,
+      businessId: DEMO_BUSINESS_ID,
       name: 'Manichiură',
       description: null,
       type: {
