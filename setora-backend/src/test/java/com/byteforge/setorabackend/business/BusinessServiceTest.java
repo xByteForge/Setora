@@ -15,6 +15,8 @@ import com.byteforge.setorabackend.business.service.BusinessPhotoService.Uploade
 import com.byteforge.setorabackend.business.service.BusinessService;
 import com.byteforge.setorabackend.business.service.CategoryService;
 import com.byteforge.setorabackend.common.PaginationParams;
+import com.byteforge.setorabackend.common.event.ActionType;
+import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
@@ -39,6 +41,7 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -65,6 +68,9 @@ class BusinessServiceTest {
 
     @Mock
     private BusinessPhotoService businessPhotoService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private BusinessService businessService;
@@ -492,6 +498,32 @@ class BusinessServiceTest {
         assertThat(result).isEqualTo(expectedDto);
         verify(businessPhotoService).validateSelection(photos, 0);
         verify(businessPhotoService, never()).deleteAllQuietly(any());
+    }
+
+    @Test
+    void createBusiness_whenValid_publishesBusinessCreatedEventWithOwnerAsActor() {
+        CreateBusinessRequestDto request = createValidRequest();
+        List<MultipartFile> photos =
+                List.of(new MockMultipartFile("photos", "cover.jpg", "image/jpeg", new byte[] {1, 2, 3}));
+        User owner = new User();
+        owner.setId(10);
+        UploadedGallery gallery = new UploadedGallery(
+                List.of("businesses/img-1.jpg"),
+                List.of("https://cdn.example.com/businesses/img-1.jpg"),
+                "https://cdn.example.com/businesses/img-1.jpg");
+        Business mappedEntity = new Business();
+
+        when(userService.findById(10)).thenReturn(owner);
+        when(categoryService.findById(1)).thenReturn(new Category());
+        when(businessPhotoService.storeAll(photos, 0)).thenReturn(gallery);
+        when(businessMapper.toEntity(eq(request), eq(owner), any(), any(), any(), any()))
+                .thenReturn(mappedEntity);
+        when(businessRepository.saveAndFlush(mappedEntity)).thenReturn(createBusiness(42, "Studio Verde"));
+
+        businessService.createBusiness(10, request, photos);
+
+        verify(eventPublisher)
+                .publishEvent(argThat((DomainEvent e) -> e.type() == ActionType.BUSINESS_CREATED && e.actorId() == 10));
     }
 
     @Test

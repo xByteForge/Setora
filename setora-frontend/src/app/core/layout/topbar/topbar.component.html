@@ -90,12 +90,12 @@
         [attr.aria-label]="t('HEADER.LANGUAGE')"
         (click)="langMenuOpen.set(!langMenuOpen())"
       >
-        {{ activeLang().toUpperCase() }}
+        {{ language.currentLang().toUpperCase() }}
       </button>
       @if (langMenuOpen()) {
         <ul class="lang-menu" role="listbox">
           @for (l of languages; track l) {
-            <li role="option" [attr.aria-selected]="l === activeLang()">
+            <li role="option" [attr.aria-selected]="l === language.currentLang()">
               <button type="button" (click)="setLang(l)">{{ l.toUpperCase() }}</button>
             </li>
           }

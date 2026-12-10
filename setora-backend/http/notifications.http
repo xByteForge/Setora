@@ -1,0 +1,46 @@
+@host = http://localhost:8080
+@notificationId = 1
+
+### login (as a client)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "client1@setora.test",
+  "password": "#nr1Password"
+}
+
+> {% client.global.set("accessToken", response.body.accessToken); %}
+
+
+### book or cancel an appointment first (see appointments requests), then:
+
+### my notifications, newest first
+GET {{host}}/api/notifications?page=0&size=20
+Authorization: Bearer {{accessToken}}
+
+
+### unread count
+GET {{host}}/api/notifications/unread-count
+Authorization: Bearer {{accessToken}}
+
+
+### mark one as read
+PATCH {{host}}/api/notifications/{{notificationId}}/read
+Authorization: Bearer {{accessToken}}
+
+
+### my email/sms options (every kind x channel, defaults filled in)
+GET {{host}}/api/notifications/preferences
+Authorization: Bearer {{accessToken}}
+
+
+### change options (only the sent ones change)
+PUT {{host}}/api/notifications/preferences
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+[
+  { "kind": "BOOKING_CONFIRMED", "channel": "EMAIL", "enabled": false },
+  { "kind": "BOOKING_CANCELLED", "channel": "SMS", "enabled": true }
+]

@@ -10,7 +10,8 @@
     "DISCOVER": "Descoperă",
     "BOOKINGS": "Rezervările mele",
     "MY_BUSINESSES": "Afacerile mele",
-    "SAVED_BUSINESSES": "Afaceri salvate"
+    "SAVED_BUSINESSES": "Afaceri salvate",
+    "ACTION_HISTORY": "Istoric activitate"
   },
   "HEADER": {
     "SEARCH": "Caută businessuri, servicii...",
@@ -728,5 +729,43 @@
     "REMOVE_CONFIRM_TITLE": "Elimini din salvate?",
     "REMOVE_CONFIRM_MESSAGE": "Această afacere va fi eliminată din lista ta de afaceri salvate.",
     "REMOVE_CONFIRM_ACTION": "Elimină"
+  },
+  "ACTION_HISTORY": {
+    "TITLE": "Istoric activitate",
+    "SUBTITLE": "Tot ce ai făcut pe Setora, în ordine cronologică.",
+    "FILTER_TITLE": "Filtrează după tip",
+    "FILTER_HINT": "Alege unul sau mai multe tipuri. „Toate” afișează tot istoricul.",
+    "ALL": "Toate",
+    "RESET": "Resetează filtrele",
+    "TODAY": "Azi",
+    "YESTERDAY": "Ieri",
+    "LOADING": "Se încarcă...",
+    "LOAD_MORE": "Încarcă mai multe",
+    "ERROR": "Nu am putut încărca istoricul.",
+    "EMPTY": "Nu există activitate pentru filtrele alese.",
+    "RATING_OUT_OF": "{{rating}} din 5",
+    "TYPES": {
+      "APPOINTMENT_CREATED": "Programare creată",
+      "APPOINTMENT_UPDATED": "Programare modificată",
+      "APPOINTMENT_CANCELLED": "Programare anulată",
+      "REVIEW_CREATED": "Recenzie trimisă",
+      "REFUND_RECEIVED": "Rambursare primită",
+      "BUSINESS_CREATED": "Business înregistrat",
+      "BUSINESS_DELETED": "Business șters",
+      "EMPLOYEE_ADDED": "Angajat adăugat",
+      "EMPLOYEE_REMOVED": "Angajat eliminat"
+    },
+    "DETAILS": {
+      "DATE": "Data",
+      "EMPLOYEE": "Angajat",
+      "DURATION": "Durată",
+      "PRICE": "Preț",
+      "AMOUNT": "Sumă",
+      "RATING": "Notă",
+      "CONTENT": "Comentariu",
+      "CLIENT": "Client",
+      "BUSINESS": "Business",
+      "SLUG": "Slug"
+    }
   }
 }
