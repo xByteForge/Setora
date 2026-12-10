@@ -11,7 +11,7 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
-import { distinctUntilChanged, forkJoin, map } from 'rxjs';
+import { distinctUntilChanged, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { LucideBriefcase, LucideCalendar, LucideStore, LucideUsers } from '@lucide/angular';
 import { Business } from '../../core/models/business.model';
 import { BusinessService } from '../../core/services/business.service';
@@ -19,15 +19,11 @@ import { BusinessRegistrationComponent } from '../business-registration/business
 import { AppointmentsComponent } from '../appointments/appointments.component';
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessEmployeesComponent } from './business-employees/business-employees.component';
-import {
-  INITIAL_MANAGED_EMPLOYEES,
-  ManagedEmployee,
-  ManagedService,
-} from './business-management.model';
+import type { EmployeeSaveEvent, ManagedEmployee, ManagedService } from './business-management.model';
 import { BusinessDetail } from '../../core/ui-models/business-detail.model';
 import { ApiError } from '../../core/api/api-error.interceptor';
 import { BusinessManagementApi } from '../../core/api/business-management.api';
-import type { ManagedServiceResponse, SaveManagedServiceRequest } from '../../core/api/business-management.api';
+import type { ManagedEmployeeResponse, ManagedServiceResponse, SaveManagedServiceRequest } from '../../core/api/business-management.api';
 
 function toManagedService(item: ManagedServiceResponse): ManagedService {
   return {
@@ -39,6 +35,19 @@ function toManagedService(item: ManagedServiceResponse): ManagedService {
     active: item.active,
     paymentMethod: item.paymentMethod,
     type: item.type,
+  };
+}
+
+function toManagedEmployee(item: ManagedEmployeeResponse): ManagedEmployee {
+  return {
+    id: item.id,
+    userId: item.userId,
+    name: item.name,
+    email: item.email,
+    phone: item.phoneNumber ?? '',
+    role: item.employmentRole ?? '',
+    active: item.active,
+    serviceIds: item.serviceIds ?? [],
   };
 }
 
@@ -70,6 +79,7 @@ export class EditBusinessDetailsComponent {
   private readonly businessService = inject(BusinessService);
   private readonly managementApi = inject(BusinessManagementApi);
   private readonly servicesComponent = viewChild(BusinessServicesComponent);
+  private readonly employeesComponent = viewChild(BusinessEmployeesComponent);
 
   private readonly routeId = toSignal(
     this.route.paramMap.pipe(
@@ -105,9 +115,16 @@ export class EditBusinessDetailsComponent {
   private readonly serviceRefreshCounter = signal(0);
   private loadedServiceBusinessId: number | null = null;
 
-  // TODOPetru fix for when you do employees
-  readonly employees = signal<ManagedEmployee[]>(INITIAL_MANAGED_EMPLOYEES);
-  private nextEmployeeId = INITIAL_MANAGED_EMPLOYEES.length + 1;
+  readonly employees = signal<ManagedEmployee[]>([]);
+  readonly employeePage = signal(1);
+  readonly employeePageSize = signal(3);
+  readonly employeeTotal = signal(0);
+  readonly employeesLoading = signal(true);
+  readonly employeesLoadError = signal<string | null>(null);
+  readonly employeeMutationPending = signal(false);
+  readonly employeeMutationError = signal<string | null>(null);
+  private readonly employeeRefreshCounter = signal(0);
+  private loadedEmployeeBusinessId: number | null = null;
 
   constructor() {
     effect((onCleanup) => {
@@ -145,6 +162,15 @@ export class EditBusinessDetailsComponent {
         this.servicePage.set(1);
         this.serviceMutationPending.set(false);
         this.serviceMutationError.set(null);
+      });
+    });
+
+    effect(() => {
+      this.routeId();
+      untracked(() => {
+        this.employeePage.set(1);
+        this.employeeMutationPending.set(false);
+        this.employeeMutationError.set(null);
       });
     });
 
@@ -193,6 +219,51 @@ export class EditBusinessDetailsComponent {
           this.servicePageItems.set([]);
           this.servicesLoadError.set(this.serviceErrorMessage(error, 'Failed to load services.'));
           this.servicesLoading.set(false);
+        },
+      });
+
+      onCleanup(() => sub.unsubscribe());
+    });
+
+    effect((onCleanup) => {
+      const businessId = this.routeId();
+      const page = this.employeePage();
+      const size = this.employeePageSize();
+      this.employeeRefreshCounter();
+
+      if (!Number.isInteger(businessId) || businessId <= 0) {
+        this.employees.set([]);
+        this.employeeTotal.set(0);
+        this.employeesLoading.set(false);
+        this.employeesLoadError.set('Invalid business identifier.');
+        return;
+      }
+
+      if (this.loadedEmployeeBusinessId !== businessId) {
+        this.loadedEmployeeBusinessId = businessId;
+        this.employees.set([]);
+        this.employeeTotal.set(0);
+      }
+
+      this.employeesLoading.set(true);
+      this.employeesLoadError.set(null);
+
+      const sub = this.managementApi.getEmployeesPage(businessId, page - 1, size).subscribe({
+        next: (result) => {
+          const lastPage = Math.max(1, Math.ceil(result.totalElements / size));
+          if (page > lastPage) {
+            this.employeePage.set(lastPage);
+            return;
+          }
+
+          this.employees.set(result.content.map(toManagedEmployee));
+          this.employeeTotal.set(result.totalElements);
+          this.employeesLoading.set(false);
+        },
+        error: (error: unknown) => {
+          this.employees.set([]);
+          this.employeesLoadError.set(this.employeeErrorMessage(error, 'Failed to load employees.'));
+          this.employeesLoading.set(false);
         },
       });
 
@@ -313,19 +384,140 @@ export class EditBusinessDetailsComponent {
     return error.message.startsWith('ERRORS.') ? fallback : error.message;
   }
 
-  onEmployeeSaved(event: { id: number | null; data: Omit<ManagedEmployee, 'id'> }): void {
-    if (event.id === null) {
-      const created: ManagedEmployee = { id: this.nextEmployeeId++, ...event.data };
-      this.employees.update((list) => [created, ...list]);
-    } else {
-      this.employees.update((list) =>
-        list.map((e) => (e.id === event.id ? { ...e, ...event.data } : e)),
-      );
-    }
+  onEmployeePageChanged(page: number): void {
+    if (Number.isInteger(page) && page >= 1) this.employeePage.set(page);
   }
 
-  onEmployeeRemoved(id: number): void {
-    this.employees.update((list) => list.filter((e) => e.id !== id));
+  onEmployeePageSizeChanged(size: number): void {
+    if (!Number.isInteger(size) || size <= 0) return;
+    this.employeePageSize.set(size);
+    this.employeePage.set(1);
+  }
+
+  reloadEmployees(): void {
+    this.employeeRefreshCounter.update((value) => value + 1);
+  }
+
+  clearEmployeeMutationError(): void {
+    this.employeeMutationError.set(null);
+  }
+
+  private sameServiceIds(left: number[], right: number[]): boolean {
+    return left.length === right.length && left.every((id) => right.includes(id));
+  }
+
+  onEmployeeSaved(event: EmployeeSaveEvent): void {
+    if (this.employeeMutationPending()) return;
+    const businessId = this.routeId();
+    if (!Number.isInteger(businessId) || businessId <= 0) return;
+
+    this.employeeMutationPending.set(true);
+    this.employeeMutationError.set(null);
+
+    if (event.id === null) {
+      let createdId: number | null = null;
+      let initialChangesCompleted = false;
+
+      this.managementApi.createEmployee(businessId, {user: event.user, employmentRole: event.employmentRole,}).pipe(
+        tap((created) => {
+          createdId = created.id;
+          if (this.routeId() === businessId) {
+            this.employeesComponent()?.markCreated(toManagedEmployee(created));
+          }}),
+        switchMap((created) => event.active
+          ? of(created)
+          : this.managementApi.updateEmployee(businessId, created.id, { active: false })),
+        tap(() => { initialChangesCompleted = true; }),
+        switchMap((saved) => event.serviceIds.length === 0
+          ? of(saved)
+          : this.managementApi.updateEmployeeServices(businessId, saved.id, event.serviceIds)),
+      ).subscribe({
+        next: () => {
+          if (this.routeId() !== businessId) return;
+          this.employeeMutationPending.set(false);
+          this.employeesComponent()?.closeFormModal(true);
+          this.employeePage.set(1);
+          this.reloadEmployees();
+        },
+        error: (error: unknown) => {
+          if (this.routeId() !== businessId) return;
+          this.employeeMutationPending.set(false);
+          const message = this.employeeErrorMessage(error, 'Failed to save employee.');
+          if (createdId !== null) {
+            const phase = initialChangesCompleted ? 'service assignment' : 'activation';
+            this.employeeMutationError.set(`Employee account was created, but ${phase} failed. Retry Save to finish without creating a duplicate. ${message}`,);
+            this.reloadEmployees();
+          } else {
+            this.employeeMutationError.set(message);
+          }
+        },
+      });
+      return;
+    }
+
+    const employeeId = event.id;
+    const previous = this.employees().find((employee) => employee.id === employeeId);
+    const needsAssignments = !previous || !this.sameServiceIds(previous.serviceIds, event.serviceIds);
+    let employeeDetailsSaved = false;
+
+    this.managementApi.updateEmployee(businessId, employeeId, {
+      employmentRole: event.employmentRole,
+      active: event.active,
+    }).pipe(
+      tap(() => { employeeDetailsSaved = true; }),
+      switchMap((saved) => needsAssignments
+        ? this.managementApi.updateEmployeeServices(businessId, employeeId, event.serviceIds)
+        : of(saved)),
+    ).subscribe({
+      next: () => {
+        if (this.routeId() !== businessId) return;
+        this.employeeMutationPending.set(false);
+        this.employeesComponent()?.closeFormModal(true);
+        this.reloadEmployees();
+      },
+      error: (error: unknown) => {
+        if (this.routeId() !== businessId) return;
+        this.employeeMutationPending.set(false);
+        const message = this.employeeErrorMessage(error, 'Failed to update employee.');
+        this.employeeMutationError.set(employeeDetailsSaved
+          ? `Employee role/status was saved, but service assignment failed. Retry Save. ${message}`
+          : message);
+        if (employeeDetailsSaved) this.reloadEmployees();
+      },
+    });
+  }
+
+  onEmployeeRemoved(employeeId: number): void {
+    if (this.employeeMutationPending()) return;
+    const businessId = this.routeId();
+    if (!Number.isInteger(businessId) || businessId <= 0) return;
+
+    this.employeeMutationPending.set(true);
+    this.employeeMutationError.set(null);
+
+    this.managementApi.deleteEmployee(businessId, employeeId).subscribe({
+      next: () => {
+        if (this.routeId() !== businessId) return;
+        this.employeeMutationPending.set(false);
+        this.employeesComponent()?.closeRemoveModal(true);
+        const remaining = Math.max(0, this.employeeTotal() - 1);
+        const lastPage = Math.max(1, Math.ceil(remaining / this.employeePageSize()));
+        if (this.employeePage() > lastPage) this.employeePage.set(lastPage);
+        this.reloadEmployees();
+      },
+      error: (error: unknown) => {
+        if (this.routeId() !== businessId) return;
+        this.employeeMutationPending.set(false);
+        this.employeeMutationError.set(this.employeeErrorMessage(error, 'Failed to remove employee.'));
+      },
+    });
+  }
+
+  private employeeErrorMessage(error: unknown, fallback: string): string {
+    if (!(error instanceof ApiError)) return fallback;
+    if (error.status === 401) return 'Your session has expired. Please sign in again.';
+    if (error.status === 403) return 'You are not allowed to manage this business.';
+    if (error.status === 404) return 'The requested business or employee was not found.';
+    return error.message.startsWith('ERRORS.') ? fallback : error.message;
   }
 }
-

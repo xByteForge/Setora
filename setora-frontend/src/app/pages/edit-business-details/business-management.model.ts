@@ -1,5 +1,6 @@
 import type { PaymentMethod } from '../../core/models/enums/payment-method.model';
 import type { ServiceType } from '../../core/models/service-type.model';
+import type { CreateEmployeeUserRequest } from '../../core/api/business-management.api';
 
 export interface ManagedService {
   id: number;
@@ -7,7 +8,6 @@ export interface ManagedService {
   description: string;
   price: number;
   durationMinutes: number;
-  /** TODOPetru review this when you fix employees  */
   active?: boolean;
   paymentMethod?: PaymentMethod;
   type?: ServiceType | null;
@@ -15,13 +15,29 @@ export interface ManagedService {
 
 export interface ManagedEmployee {
   id: number;
+  userId: number;
   name: string;
+  email: string | null;
   role: string;
   phone: string;
   active: boolean;
   serviceIds: number[];
-  servicePrices: Record<number, number>;
 }
+
+export type EmployeeSaveEvent =
+  | {
+      id: null;
+      user: CreateEmployeeUserRequest;
+      employmentRole: string;
+      active: boolean;
+      serviceIds: number[];
+    }
+  | {
+      id: number;
+      employmentRole: string;
+      active: boolean;
+      serviceIds: number[];
+    };
 
 export const INITIAL_MANAGED_SERVICES: ManagedService[] = [
   {
@@ -86,63 +102,6 @@ export const INITIAL_MANAGED_SERVICES: ManagedService[] = [
     description: 'Masaj terapeutic și aromaterapie',
     price: 95,
     durationMinutes: 30,
-  },
-];
-
-export const INITIAL_MANAGED_EMPLOYEES: ManagedEmployee[] = [
-  {
-    id: 1,
-    name: 'Ana Ionescu',
-    role: 'Coafură',
-    phone: '0744 123 456',
-    active: true,
-    serviceIds: [1, 2],
-    servicePrices: { 1: 150, 2: 250 },
-  },
-  {
-    id: 2,
-    name: 'Mihai Radu',
-    role: 'Frizerie',
-    phone: '0745 234 567',
-    active: true,
-    serviceIds: [3],
-    servicePrices: { 3: 120 },
-  },
-  {
-    id: 3,
-    name: 'Ioana Matei',
-    role: 'Îngrijire',
-    phone: '0746 345 678',
-    active: true,
-    serviceIds: [4],
-    servicePrices: { 4: 100 },
-  },
-  {
-    id: 4,
-    name: 'Elena Popa',
-    role: 'Coafură',
-    phone: '0747 456 789',
-    active: true,
-    serviceIds: [1, 6, 7],
-    servicePrices: { 1: 150, 6: 180, 7: 220 },
-  },
-  {
-    id: 5,
-    name: 'Andrei Stan',
-    role: 'Frizerie',
-    phone: '0748 567 890',
-    active: false,
-    serviceIds: [3],
-    servicePrices: { 3: 120 },
-  },
-  {
-    id: 6,
-    name: 'Maria Dumitru',
-    role: 'Îngrijire',
-    phone: '0749 678 901',
-    active: true,
-    serviceIds: [4, 5, 8],
-    servicePrices: { 4: 100, 5: 130, 8: 85 },
   },
 ];
 

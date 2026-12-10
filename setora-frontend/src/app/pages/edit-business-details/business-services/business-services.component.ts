@@ -166,7 +166,6 @@ export class BusinessServicesComponent {
     const target = this.deleteTarget();
     if (!target) return;
     this.serviceDeleted.emit(target.id);
-    // Keep the modal open if the backend rejects deletion (e.g. HTTP 409).
   }
 
   showError(field: 'name' | 'price' | 'durationMinutes'): boolean {
@@ -191,13 +190,12 @@ export class BusinessServicesComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.deleteTarget()) {
+    if (this.deleteTarget())
       this.closeDeleteModal();
-    } else if (this.formModalOpen()) {
+    else if (this.formModalOpen())
       this.closeFormModal();
-    } else if (this.openMenuId() !== null) {
+    else if (this.openMenuId() !== null)
       this.closeMenu();
-    }
   }
 }
 

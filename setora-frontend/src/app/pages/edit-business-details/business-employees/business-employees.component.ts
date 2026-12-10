@@ -19,7 +19,7 @@ import {
   LucideUserMinus,
 } from '@lucide/angular';
 import { PaginationComponent } from '../../../core/layout/pagination/pagination.component';
-import { ManagedEmployee, ManagedService } from '../business-management.model';
+import type { EmployeeSaveEvent, ManagedEmployee, ManagedService } from '../business-management.model';
 
 @Component({
   selector: 'app-business-employees',
@@ -45,56 +45,60 @@ export class BusinessEmployeesComponent {
   readonly businessName = input.required<string>();
   readonly employees = input.required<ManagedEmployee[]>();
   readonly services = input.required<ManagedService[]>();
+  readonly servicesLoading = input(false);
+  readonly servicesLoadError = input<string | null>(null);
 
-  readonly employeeSaved = output<{ id: number | null; data: Omit<ManagedEmployee, 'id'> }>();
+  readonly page = input(1);
+  readonly pageSize = input(3);
+  readonly total = input(0);
+  readonly loading = input(false);
+  readonly loadError = input<string | null>(null);
+  readonly mutationPending = input(false);
+  readonly mutationError = input<string | null>(null);
+
+  readonly employeeSaved = output<EmployeeSaveEvent>();
   readonly employeeRemoved = output<number>();
+  readonly pageChanged = output<number>();
+  readonly pageSizeChanged = output<number>();
+  readonly modalOpened = output<void>();
+  readonly retryLoad = output<void>();
 
-  readonly page = signal(1);
-  readonly pageSize = signal(3);
-
-  readonly total = computed(() => this.employees().length);
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
   readonly safePage = computed(() => Math.min(this.page(), this.totalPages()));
+  readonly pagedEmployees = computed(() => this.employees());
 
-  readonly pagedEmployees = computed(() => {
-    const start = (this.safePage() - 1) * this.pageSize();
-    return this.employees().slice(start, start + this.pageSize());
-  });
-
-  readonly servicesById = computed(() => {
-    const map = new Map<number, ManagedService>();
-    for (const s of this.services()) {
-      map.set(s.id, s);
-    }
-    return map;
-  });
-
+  readonly servicesById = computed(() => new Map(this.services().map((service) => [service.id, service])));
   readonly openMenuId = signal<number | null>(null);
-
-  /* ---------------- Edit / Add modal ---------------- */
 
   readonly formModalOpen = signal(false);
   readonly editingEmployee = signal<ManagedEmployee | null>(null);
   readonly submitted = signal(false);
-
   readonly selectedServiceIds = signal<number[]>([]);
-  readonly draftPrices = signal<Record<number, number>>({});
   readonly isActiveDraft = signal(true);
 
   readonly form = this.fb.group({
-    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
-    role: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
-    phone: ['', [Validators.pattern(/^$|^[0-9+][0-9 .()-]{5,18}$/)]],
+    firstName: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
+    lastName: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
+    username: ['', [Validators.maxLength(100)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
+    phone: ['', [Validators.maxLength(30), Validators.pattern(/^$|^[0-9+][0-9 .()-]{5,18}$/)]],
+    password: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(8),
+        Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{8,}$/),
+      ],
+    ],
+    role: ['', [Validators.required, Validators.pattern(/\S/), Validators.minLength(2), Validators.maxLength(80)]],
   });
-
-  /* ---------------- Remove confirmation modal ---------------- */
 
   readonly removeTarget = signal<ManagedEmployee | null>(null);
 
   employeeServiceNames(employee: ManagedEmployee): string[] {
-    const map = this.servicesById();
+    const names = this.servicesById();
     return employee.serviceIds
-      .map((id) => map.get(id)?.name)
+      .map((id) => names.get(id)?.name)
       .filter((name): name is string => Boolean(name));
   }
 
@@ -107,44 +111,73 @@ export class BusinessEmployeesComponent {
     this.openMenuId.set(null);
   }
 
+  private setAccountInputsEnabled(enabled: boolean): void {
+    const accountFields = [
+      this.form.controls.firstName,
+      this.form.controls.lastName,
+      this.form.controls.username,
+      this.form.controls.email,
+      this.form.controls.phone,
+      this.form.controls.password,
+    ];
+    for (const control of accountFields) {
+      if (enabled) control.enable({ emitEvent: false });
+      else control.disable({ emitEvent: false });
+    }
+  }
+
   openAddModal(): void {
+    this.modalOpened.emit();
     this.closeMenu();
     this.editingEmployee.set(null);
     this.submitted.set(false);
-    this.form.reset({ name: '', role: '', phone: '' });
+    this.form.reset({
+      firstName: '',
+      lastName: '',
+      username: '',
+      email: '',
+      phone: '',
+      password: '',
+      role: '',
+    });
+    this.setAccountInputsEnabled(true);
     this.selectedServiceIds.set([]);
-    this.draftPrices.set(this.buildInitialPrices({}));
     this.isActiveDraft.set(true);
     this.formModalOpen.set(true);
   }
 
   openEditModal(employee: ManagedEmployee): void {
+    this.modalOpened.emit();
     this.closeMenu();
     this.editingEmployee.set(employee);
     this.submitted.set(false);
     this.form.reset({
-      name: employee.name,
+      firstName: '',
+      lastName: '',
+      username: '',
+      email: '',
+      phone: '',
+      password: '',
       role: employee.role,
-      phone: employee.phone,
     });
-    const validIds = employee.serviceIds.filter((id) => this.servicesById().has(id));
-    this.selectedServiceIds.set(validIds);
-    this.draftPrices.set(this.buildInitialPrices(employee.servicePrices));
+
+    this.setAccountInputsEnabled(false);
+    this.selectedServiceIds.set([...employee.serviceIds]);
     this.isActiveDraft.set(employee.active);
     this.formModalOpen.set(true);
   }
 
-  closeFormModal(): void {
-    this.formModalOpen.set(false);
-    this.editingEmployee.set(null);
+  markCreated(employee: ManagedEmployee): void {
+    this.editingEmployee.set(employee);
+    this.form.controls.password.setValue('');
+    this.setAccountInputsEnabled(false);
   }
 
-  private buildInitialPrices(existing: Record<number, number>): Record<number, number> {
-    const result: Record<number, number> = {};
-    for (const s of this.services()) {
-      result[s.id] = existing[s.id] ?? s.price;
-    }
-    return result;
+  closeFormModal(force = false): void {
+    if (!force && this.mutationPending()) return;
+    this.formModalOpen.set(false);
+    this.editingEmployee.set(null);
+    this.form.controls.password.setValue('');
   }
 
   isServiceSelected(serviceId: number): boolean {
@@ -152,86 +185,79 @@ export class BusinessEmployeesComponent {
   }
 
   toggleService(serviceId: number): void {
-    this.selectedServiceIds.update((list) =>
-      list.includes(serviceId) ? list.filter((id) => id !== serviceId) : [...list, serviceId],
+    if (this.mutationPending()) return;
+    this.selectedServiceIds.update((ids) =>
+      ids.includes(serviceId) ? ids.filter((id) => id !== serviceId) : [...ids, serviceId],
     );
   }
 
-  servicePrice(serviceId: number, fallback: number): number {
-    return this.draftPrices()[serviceId] ?? fallback;
-  }
-
-  onPriceChange(serviceId: number, event: Event): void {
-    const raw = Number((event.target as HTMLInputElement).value);
-    const val = Number.isFinite(raw) && raw >= 0 ? raw : 0;
-    this.draftPrices.update((prices) => ({ ...prices, [serviceId]: val }));
-  }
-
   toggleActive(): void {
-    this.isActiveDraft.update((v) => !v);
+    if (!this.mutationPending()) this.isActiveDraft.update((active) => !active);
   }
 
   saveEmployee(): void {
+    if (this.mutationPending()) return;
     this.submitted.set(true);
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
 
     const raw = this.form.getRawValue();
-    const chosenIds = this.selectedServiceIds();
-    const prices: Record<number, number> = {};
-    for (const id of chosenIds) {
-      const base = this.servicesById().get(id)?.price ?? 0;
-      prices[id] = this.draftPrices()[id] ?? base;
+    const employmentRole = raw.role.trim();
+    const serviceIds = [...this.selectedServiceIds()];
+    const active = this.isActiveDraft();
+    const current = this.editingEmployee();
+
+    if (current) {
+      this.employeeSaved.emit({ id: current.id, employmentRole, active, serviceIds });
+      return;
     }
 
     this.employeeSaved.emit({
-      id: this.editingEmployee()?.id ?? null,
-      data: {
-        name: raw.name.trim(),
-        role: raw.role.trim(),
-        phone: raw.phone.trim(),
-        active: this.isActiveDraft(),
-        serviceIds: chosenIds,
-        servicePrices: prices,
+      id: null,
+      employmentRole,
+      active,
+      serviceIds,
+      user: {
+        firstName: raw.firstName.trim(),
+        lastName: raw.lastName.trim(),
+        username: raw.username.trim() || raw.firstName.trim(),
+        email: raw.email.trim(),
+        phoneNumber: raw.phone.trim() || null,
+        password: raw.password,
+        role: 'EMPLOYEE',
       },
     });
-    this.closeFormModal();
   }
 
   openRemoveModal(employee: ManagedEmployee): void {
+    this.modalOpened.emit();
     this.closeMenu();
     this.removeTarget.set(employee);
   }
 
-  closeRemoveModal(): void {
+  closeRemoveModal(force = false): void {
+    if (!force && this.mutationPending()) return;
     this.removeTarget.set(null);
   }
 
   confirmRemove(): void {
+    if (this.mutationPending()) return;
     const target = this.removeTarget();
-    if (!target) return;
-    this.employeeRemoved.emit(target.id);
-    this.removeTarget.set(null);
-    const nextTotal = Math.max(0, this.total() - 1);
-    const nextMaxPage = Math.max(1, Math.ceil(nextTotal / this.pageSize()));
-    if (this.page() > nextMaxPage) {
-      this.page.set(nextMaxPage);
-    }
+    if (target) this.employeeRemoved.emit(target.id);
   }
 
-  showError(field: 'name' | 'role' | 'phone'): boolean {
-    const c = this.form.controls[field];
-    return c.invalid && (c.touched || this.submitted());
+  showError(field: 'firstName' | 'lastName' | 'username' | 'email' | 'phone' | 'password' | 'role'): boolean {
+    const control = this.form.controls[field];
+    return control.invalid && (control.touched || this.submitted());
   }
 
-  setPage(p: number): void {
-    this.page.set(p);
+  setPage(page: number): void {
+    this.pageChanged.emit(page);
     this.closeMenu();
   }
 
   setPageSize(size: number): void {
-    this.pageSize.set(size);
-    this.page.set(1);
+    this.pageSizeChanged.emit(size);
     this.closeMenu();
   }
 
@@ -242,12 +268,8 @@ export class BusinessEmployeesComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.removeTarget()) {
-      this.closeRemoveModal();
-    } else if (this.formModalOpen()) {
-      this.closeFormModal();
-    } else if (this.openMenuId() !== null) {
-      this.closeMenu();
-    }
+    if (this.removeTarget()) this.closeRemoveModal();
+    else if (this.formModalOpen()) this.closeFormModal();
+    else if (this.openMenuId() !== null) this.closeMenu();
   }
 }
