@@ -9,7 +9,8 @@
     "SETTINGS": "Settings",
     "DISCOVER": "Discover",
     "BOOKINGS": "My bookings",
-    "MY_BUSINESSES": "My Businesses"
+    "MY_BUSINESSES": "My Businesses",
+    "SAVED_BUSINESSES": "Saved Businesses"
   },
   "HINT": {
     "PHONE_BOOKINGS": "Phone bookings can be added directly to the calendar.",
@@ -711,6 +712,21 @@
     "PHONE_BUSINESS": "Business phone",
     "NO_PHOTOS": "There are no photos for this business",
     "LINK_COPIED_SHORT": "Link copied",
-    "LINK_COPY_FAILED_SHORT": "Copy failed"
+    "LINK_COPY_FAILED_SHORT": "Copy failed",
+    "PICK_SPECIALIST": "Choose a specialist",
+    "EXPAND_MAP": "Expand map",
+    "COLLAPSE_MAP": "Collapse map",
+    "LATITUDE": "Latitude",
+    "LONGITUDE": "Longitude"
+  },
+  "SAVED": {
+    "TITLE": "Saved Businesses",
+    "SUBTITLE": "Businesses you saved from Discover.",
+    "LOADING": "Loading...",
+    "EMPTY": "You haven't saved any business yet.",
+    "REMOVE": "Remove from saved",
+    "REMOVE_CONFIRM_TITLE": "Remove from saved?",
+    "REMOVE_CONFIRM_MESSAGE": "This business will be removed from your saved list.",
+    "REMOVE_CONFIRM_ACTION": "Remove"
   }
 }

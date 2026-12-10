@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
 import { catchError, EMPTY, forkJoin, map, Observable, of, Subject, switchMap, tap } from 'rxjs';
 import { BusinessApi } from '../../core/api/business.api';
@@ -35,6 +35,7 @@ import { BusinessReviewsComponent } from './business-reviews/business-reviews.co
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessTeamComponent } from './business-team/business-team.component';
 import { EmployeeServicesModalComponent } from './employee-services-modal/employee-services-modal.component';
+import { BookingModalComponent } from './booking-modal/booking-modal.component';
 
 interface ReviewData {
   summary: ReviewSummary;
@@ -54,6 +55,7 @@ interface ReviewData {
     BusinessInfoComponent,
     BusinessReviewsComponent,
     EmployeeServicesModalComponent,
+    BookingModalComponent,
   ],
   templateUrl: './business-detail.component.html',
   styleUrl: './business-detail.component.css',
@@ -86,6 +88,13 @@ export class BusinessDetailComponent {
   readonly employeeServicesLoading = signal(false);
   private readonly employeeSelection$ = new Subject<TeamMember | null>();
 
+  readonly selectedService = signal<ServiceOffer | null>(null);
+  readonly currentUserId = computed(() => this.users.currentUser()?.id ?? null);
+  private readonly fromSaved = toSignal(
+    this.route.queryParamMap.pipe(map((p) => p.get('from') === 'saved')),
+    { initialValue: false },
+  );
+
   readonly photos = computed(() => this.business()?.photoUrls ?? []);
   readonly hasMoreReviews = computed(() => {
     const page = this.reviewPage();
@@ -97,9 +106,19 @@ export class BusinessDetailComponent {
 
     effect(() => {
       const business = this.business();
+      const fromSaved = this.fromSaved();
+      const userId = this.currentUserId();
+
+      const parentCrumb = fromSaved
+        ? {
+            labelKey: 'NAV.SAVED_BUSINESSES',
+            ...(userId !== null ? { url: `/users/${userId}/saved-businesses` } : {}),
+          }
+        : { labelKey: 'NAV.DISCOVER', url: '/discover' };
+
       this.crumbs.set([
         { label: 'Setora' },
-        { labelKey: 'NAV.DISCOVER', url: '/discover' },
+        parentCrumb,
         ...(business ? [{ label: business.name }] : []),
       ]);
     });
@@ -137,6 +156,7 @@ export class BusinessDetailComponent {
           this.loading.set(true);
           this.failed.set(false);
           this.employeeSelection$.next(null);
+          this.selectedService.set(null);
         }),
         switchMap((id) => this.loadAll(id)),
         takeUntilDestroyed(),
@@ -215,7 +235,6 @@ export class BusinessDetailComponent {
     });
   }
 
-  /** Atașează avatarurile autorilor la o pagină de recenzii. Folosit pentru orice pagină. */
   private withAvatars(page$: Observable<ReviewPage>): Observable<ReviewPage> {
     return page$.pipe(
       switchMap((page) =>

@@ -1,0 +1,37 @@
+<section class="saved">
+  <header class="intro">
+    <h1>{{ 'SAVED.TITLE' | transloco }}</h1>
+    <p class="subtitle">{{ 'SAVED.SUBTITLE' | transloco }}</p>
+  </header>
+
+  @if (loading() && result().totalElements === 0) {
+    <p class="state">{{ 'SAVED.LOADING' | transloco }}</p>
+  } @else if (result().totalElements === 0) {
+    <p class="state">{{ 'SAVED.EMPTY' | transloco }}</p>
+  } @else {
+    <app-business-list
+      [items]="result().content"
+      [showSaved]="true"
+      (view)="onView($event)"
+      (toggleSaved)="requestRemove($event)"
+    />
+
+    <app-pagination
+      [page]="page()"
+      [pageSize]="pageSize()"
+      [total]="result().totalElements"
+      (pageChange)="page.set($event)"
+      (pageSizeChange)="onPageSize($event)"
+    />
+  }
+</section>
+
+<app-confirm-modal
+  [open]="pendingRemoveId() !== null"
+  titleKey="SAVED.REMOVE_CONFIRM_TITLE"
+  messageKey="SAVED.REMOVE_CONFIRM_MESSAGE"
+  confirmKey="SAVED.REMOVE_CONFIRM_ACTION"
+  variant="danger"
+  (confirm)="confirmRemove()"
+  (dismiss)="cancelRemove()"
+/>

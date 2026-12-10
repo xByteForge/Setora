@@ -46,6 +46,8 @@ dependencies {
 	testImplementation 'org.springframework:spring-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
+    testRuntimeOnly 'com.h2database:h2'
+
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	testImplementation 'org.mockito:mockito-core'
 	testImplementation 'org.mockito:mockito-junit-jupiter'
@@ -59,5 +61,14 @@ tasks.named('test') {
 spotless {
     java {
         palantirJavaFormat()
+    }
+}
+
+tasks.withType(Test).configureEach {
+    testLogging {
+        events "failed"
+        exceptionFormat "full"
+        showCauses true
+        showStackTraces true
     }
 }

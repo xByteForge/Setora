@@ -5,6 +5,7 @@ import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.service.BusinessService;
 import com.byteforge.setorabackend.common.BusinessConsistency;
 import com.byteforge.setorabackend.common.DateTimeInterval;
+import com.byteforge.setorabackend.common.DateTimeUtils;
 import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.model.WorkSchedule;
@@ -201,8 +202,9 @@ public class AppointmentService {
         ZoneId timezone = business.getTimezone() != null ? business.getTimezone() : ZoneId.of("Europe/Bucharest");
 
         ZonedDateTime start = request.date().atTime(request.startTime()).atZone(timezone);
-
         ZonedDateTime end = start.plusMinutes(service.getDurationMinutes());
+        DateTimeUtils.requireAppointmentDateAfterLocalBusinessTime(
+                timezone, request.date().atTime(request.startTime()));
 
         Appointment appointment = new Appointment();
         appointment.setClient(client);
@@ -249,6 +251,8 @@ public class AppointmentService {
         validateEmployeeService(employee, service);
         BusinessConsistency.requireEmployeeWorksForService(employee, service);
         BusinessConsistency.requireServiceInBusiness(service, request.businessId());
+        DateTimeUtils.requireAppointmentDateAfterLocalBusinessTime(
+                business.getTimezone(), request.startTime().atDate(request.date()));
 
         Appointment appointment = AppointmentMapper.toEntity(request, employee, service, null, business.getTimezone());
 

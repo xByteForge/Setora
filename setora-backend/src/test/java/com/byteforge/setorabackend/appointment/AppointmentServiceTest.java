@@ -14,6 +14,7 @@ import com.byteforge.setorabackend.appointment.dtos.CreateAppointmentRequestDto;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.service.BusinessService;
 import com.byteforge.setorabackend.common.DateTimeInterval;
+import com.byteforge.setorabackend.common.DateTimeUtils;
 import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos.UnavailableOccurrence;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos.UnavailableSlots;
@@ -31,18 +32,17 @@ import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
-import java.time.DayOfWeek;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
+import java.time.*;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -77,6 +77,7 @@ class AppointmentServiceTest {
     private Employee employee;
     private User employeeUser;
     private User registeredClient;
+    private MockedStatic<DateTimeUtils> dateTimeUtilsMock;
 
     @BeforeEach
     void setUp() {
@@ -86,8 +87,13 @@ class AppointmentServiceTest {
         employee = createEmployee(20, business, employeeUser);
         employee.getServiceItems().add(service);
         registeredClient = createUser(100, "Maria", "Popescu", "maria@example.com", "+40722334455");
+        dateTimeUtilsMock = Mockito.mockStatic(DateTimeUtils.class);
     }
 
+    @AfterEach
+    void tearDown() {
+        dateTimeUtilsMock.close();
+    }
     // region createAppointment
 
     @Test
@@ -347,6 +353,20 @@ class AppointmentServiceTest {
         assertTrue(ex.getMessage().contains("Appointment data violates database constraints"));
         assertInstanceOf(DataIntegrityViolationException.class, ex.getCause());
     }
+
+    @Test
+    void createAppointment_startsAfterLocalBusinessTime_throwsInvalidInputException() {
+        dateTimeUtilsMock
+                .when(() -> DateTimeUtils.requireAppointmentDateAfterLocalBusinessTime(any(), any()))
+                .thenThrow(new InvalidInputException("Invalid appointment date. It is after local business time."));
+
+        CreateAppointmentRequestDto createAppointmentRequestDto = new CreateAppointmentRequestDto(
+                1, 10, 20, 100, null, null, null, null, null, PaymentMethod.PHYSICAL, AppointmentStatus.CONFIRMED, "");
+
+        assertThrows(
+                InvalidInputException.class, () -> appointmentService.createAppointment(createAppointmentRequestDto));
+        verify(appointmentRepository, never()).save(any());
+    }
     // endregion
 
     // region createGuestAppointment
@@ -479,6 +499,32 @@ class AppointmentServiceTest {
 
         assertEquals(LocalTime.of(10, 0), response.startTime());
         verify(appointmentRepository).save(any(Appointment.class));
+    }
+
+    @Test
+    void createGuestAppointment_startsAfterLocalBusinessTime_throwsInvalidInputException() {
+        stubServiceAndEmployee();
+        dateTimeUtilsMock
+                .when(() -> DateTimeUtils.requireAppointmentDateAfterLocalBusinessTime(any(), any()))
+                .thenThrow(new InvalidInputException("Invalid appointment date. It is after local business time."));
+
+        CreateAppointmentGhostClientRequestDto createAppointmentGhostClientRequestDto =
+                new CreateAppointmentGhostClientRequestDto(
+                        1,
+                        10,
+                        20,
+                        "Ion Telefon",
+                        "+40700000000",
+                        "ion@example.com",
+                        LocalDate.now(ZONE),
+                        LocalTime.now(ZONE).minusMinutes(10),
+                        PaymentMethod.PHYSICAL,
+                        "Called by phone");
+
+        assertThrows(
+                InvalidInputException.class,
+                () -> appointmentService.createGuestAppointment(createAppointmentGhostClientRequestDto));
+        verify(appointmentRepository, never()).save(any());
     }
 
     @Test
