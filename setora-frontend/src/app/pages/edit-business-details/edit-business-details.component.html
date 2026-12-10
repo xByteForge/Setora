@@ -82,12 +82,24 @@
         }
         @case ('services') {
           <div id="panel-services" role="tabpanel" aria-labelledby="tab-services">
-            <app-business-services
-              [businessName]="businessName()"
-              [services]="services()"
-              (serviceSaved)="onServiceSaved($event)"
-              (serviceDeleted)="onServiceDeleted($event)"
-            />
+            @if (serviceBusinessReady()) {
+              <app-business-services
+                [businessName]="businessName()"
+                [services]="servicePageItems()"
+                [page]="servicePage()"
+                [pageSize]="servicePageSize()"
+                [total]="serviceTotal()"
+                [loading]="servicesLoading()"
+                [loadError]="servicesLoadError()"
+                [mutationPending]="serviceMutationPending()"
+                [mutationError]="serviceMutationError()"
+                (pageChanged)="onServicePageChanged($event)"
+                (pageSizeChanged)="onServicePageSizeChanged($event)"
+                (modalOpened)="clearServiceMutationError()"
+                (serviceSaved)="onServiceSaved($event)"
+                (serviceDeleted)="onServiceDeleted($event)"
+              />
+            }
           </div>
         }
         @case ('employees') {
@@ -105,3 +117,4 @@
     </div>
   </div>
 </div>
+

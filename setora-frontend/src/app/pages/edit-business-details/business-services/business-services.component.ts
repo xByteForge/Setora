@@ -19,6 +19,7 @@ import {
 } from '@lucide/angular';
 import { PaginationComponent } from '../../../core/layout/pagination/pagination.component';
 import { ManagedService } from '../business-management.model';
+import type { PaymentMethod } from '../../../core/models/enums/payment-method.model';
 
 @Component({
   selector: 'app-business-services',
@@ -45,18 +46,20 @@ export class BusinessServicesComponent {
 
   readonly serviceSaved = output<{ id: number | null; data: Omit<ManagedService, 'id'> }>();
   readonly serviceDeleted = output<number>();
+  readonly pageChanged = output<number>();
+  readonly pageSizeChanged = output<number>();
+  readonly modalOpened = output<void>();
 
-  readonly page = signal(1);
-  readonly pageSize = signal(4);
-
-  readonly total = computed(() => this.services().length);
+  readonly page = input(1);
+  readonly pageSize = input(4);
+  readonly total = input(0);
+  readonly loading = input(false);
+  readonly loadError = input<string | null>(null);
+  readonly mutationPending = input(false);
+  readonly mutationError = input<string | null>(null);
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
   readonly safePage = computed(() => Math.min(this.page(), this.totalPages()));
-
-  readonly pagedServices = computed(() => {
-    const start = (this.safePage() - 1) * this.pageSize();
-    return this.services().slice(start, start + this.pageSize());
-  });
+  readonly pagedServices = computed(() => this.services());
 
   readonly openMenuId = signal<number | null>(null);
 
@@ -71,6 +74,8 @@ export class BusinessServicesComponent {
     description: ['', [Validators.maxLength(240)]],
     price: [100, [Validators.required, Validators.min(0)]],
     durationMinutes: [60, [Validators.required, Validators.min(5)]],
+    active: [true],
+    paymentMethod: this.fb.control<PaymentMethod>('PHYSICAL'),
   });
 
   /* ---------------- Delete confirmation modal ---------------- */
@@ -87,6 +92,7 @@ export class BusinessServicesComponent {
   }
 
   openAddModal(): void {
+    this.modalOpened.emit();
     this.closeMenu();
     this.editingService.set(null);
     this.submitted.set(false);
@@ -95,11 +101,14 @@ export class BusinessServicesComponent {
       description: '',
       price: 100,
       durationMinutes: 60,
+      active: true,
+      paymentMethod: 'PHYSICAL',
     });
     this.formModalOpen.set(true);
   }
 
   openEditModal(service: ManagedService): void {
+    this.modalOpened.emit();
     this.closeMenu();
     this.editingService.set(service);
     this.submitted.set(false);
@@ -108,16 +117,20 @@ export class BusinessServicesComponent {
       description: service.description,
       price: service.price,
       durationMinutes: service.durationMinutes,
+      active: service.active ?? true,
+      paymentMethod: service.paymentMethod ?? 'PHYSICAL',
     });
     this.formModalOpen.set(true);
   }
 
-  closeFormModal(): void {
+  closeFormModal(force = false): void {
+    if (!force && this.mutationPending()) return;
     this.formModalOpen.set(false);
     this.editingService.set(null);
   }
 
   saveService(): void {
+    if (this.mutationPending()) return;
     this.submitted.set(true);
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
@@ -130,30 +143,30 @@ export class BusinessServicesComponent {
         description: raw.description.trim(),
         price: Number(raw.price),
         durationMinutes: Number(raw.durationMinutes),
+        active: raw.active,
+        paymentMethod: raw.paymentMethod,
+        type: this.editingService()?.type ?? null,
       },
     });
-    this.closeFormModal();
   }
 
   openDeleteModal(service: ManagedService): void {
+    this.modalOpened.emit();
     this.closeMenu();
     this.deleteTarget.set(service);
   }
 
-  closeDeleteModal(): void {
+  closeDeleteModal(force = false): void {
+    if (!force && this.mutationPending()) return;
     this.deleteTarget.set(null);
   }
 
   confirmDelete(): void {
+    if (this.mutationPending()) return;
     const target = this.deleteTarget();
     if (!target) return;
     this.serviceDeleted.emit(target.id);
-    this.deleteTarget.set(null);
-    const nextTotal = Math.max(0, this.total() - 1);
-    const nextMaxPage = Math.max(1, Math.ceil(nextTotal / this.pageSize()));
-    if (this.page() > nextMaxPage) {
-      this.page.set(nextMaxPage);
-    }
+    // Keep the modal open if the backend rejects deletion (e.g. HTTP 409).
   }
 
   showError(field: 'name' | 'price' | 'durationMinutes'): boolean {
@@ -162,13 +175,12 @@ export class BusinessServicesComponent {
   }
 
   setPage(p: number): void {
-    this.page.set(p);
+    this.pageChanged.emit(p);
     this.closeMenu();
   }
 
   setPageSize(size: number): void {
-    this.pageSize.set(size);
-    this.page.set(1);
+    this.pageSizeChanged.emit(size);
     this.closeMenu();
   }
 
@@ -188,3 +200,4 @@ export class BusinessServicesComponent {
     }
   }
 }
+

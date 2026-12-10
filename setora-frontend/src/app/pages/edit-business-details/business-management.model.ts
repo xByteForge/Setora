@@ -1,9 +1,16 @@
+import type { PaymentMethod } from '../../core/models/enums/payment-method.model';
+import type { ServiceType } from '../../core/models/service-type.model';
+
 export interface ManagedService {
   id: number;
   name: string;
   description: string;
   price: number;
   durationMinutes: number;
+  /** TODOPetru review this when you fix employees  */
+  active?: boolean;
+  paymentMethod?: PaymentMethod;
+  type?: ServiceType | null;
 }
 
 export interface ManagedEmployee {
@@ -138,3 +145,4 @@ export const INITIAL_MANAGED_EMPLOYEES: ManagedEmployee[] = [
     servicePrices: { 4: 100, 5: 130, 8: 85 },
   },
 ];
+

@@ -6,11 +6,12 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
-import { distinctUntilChanged, map } from 'rxjs';
+import { distinctUntilChanged, forkJoin, map } from 'rxjs';
 import { LucideBriefcase, LucideCalendar, LucideStore, LucideUsers } from '@lucide/angular';
 import { Business } from '../../core/models/business.model';
 import { BusinessService } from '../../core/services/business.service';
@@ -20,11 +21,26 @@ import { BusinessServicesComponent } from './business-services/business-services
 import { BusinessEmployeesComponent } from './business-employees/business-employees.component';
 import {
   INITIAL_MANAGED_EMPLOYEES,
-  INITIAL_MANAGED_SERVICES,
   ManagedEmployee,
   ManagedService,
 } from './business-management.model';
 import { BusinessDetail } from '../../core/ui-models/business-detail.model';
+import { ApiError } from '../../core/api/api-error.interceptor';
+import { BusinessManagementApi } from '../../core/api/business-management.api';
+import type { ManagedServiceResponse, SaveManagedServiceRequest } from '../../core/api/business-management.api';
+
+function toManagedService(item: ManagedServiceResponse): ManagedService {
+  return {
+    id: item.id,
+    name: item.name,
+    description: item.description ?? '',
+    price: item.price,
+    durationMinutes: item.durationMinutes,
+    active: item.active,
+    paymentMethod: item.paymentMethod,
+    type: item.type,
+  };
+}
 
 export type EditBusinessTab = 'details' | 'appointments' | 'services' | 'employees';
 
@@ -52,6 +68,8 @@ export class EditBusinessDetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly businessService = inject(BusinessService);
+  private readonly managementApi = inject(BusinessManagementApi);
+  private readonly servicesComponent = viewChild(BusinessServicesComponent);
 
   private readonly routeId = toSignal(
     this.route.paramMap.pipe(
@@ -73,11 +91,22 @@ export class EditBusinessDetailsComponent {
   readonly error = signal<string | null>(null);
 
   readonly businessName = computed(() => this.business()?.name ?? '');
+  readonly serviceBusinessReady = computed(() => this.business()?.id === this.routeId());
 
-  readonly services = signal<ManagedService[]>(INITIAL_MANAGED_SERVICES);
+  readonly services = signal<ManagedService[]>([]);
+  readonly servicePageItems = signal<ManagedService[]>([]);
+  readonly servicePage = signal(1);
+  readonly servicePageSize = signal(4);
+  readonly serviceTotal = signal(0);
+  readonly servicesLoading = signal(true);
+  readonly servicesLoadError = signal<string | null>(null);
+  readonly serviceMutationPending = signal(false);
+  readonly serviceMutationError = signal<string | null>(null);
+  private readonly serviceRefreshCounter = signal(0);
+  private loadedServiceBusinessId: number | null = null;
+
+  // TODOPetru fix for when you do employees
   readonly employees = signal<ManagedEmployee[]>(INITIAL_MANAGED_EMPLOYEES);
-
-  private nextServiceId = INITIAL_MANAGED_SERVICES.length + 1;
   private nextEmployeeId = INITIAL_MANAGED_EMPLOYEES.length + 1;
 
   constructor() {
@@ -111,6 +140,66 @@ export class EditBusinessDetailsComponent {
     });
 
     effect(() => {
+      this.routeId();
+      untracked(() => {
+        this.servicePage.set(1);
+        this.serviceMutationPending.set(false);
+        this.serviceMutationError.set(null);
+      });
+    });
+
+    effect((onCleanup) => {
+      const businessId = this.routeId();
+      const page = this.servicePage();
+      const size = this.servicePageSize();
+      this.serviceRefreshCounter();
+
+      if (!Number.isInteger(businessId) || businessId <= 0) {
+        this.services.set([]);
+        this.servicePageItems.set([]);
+        this.serviceTotal.set(0);
+        this.servicesLoading.set(false);
+        this.servicesLoadError.set('Invalid business identifier.');
+        return;
+      }
+
+      if (this.loadedServiceBusinessId !== businessId) {
+        this.loadedServiceBusinessId = businessId;
+        this.services.set([]);
+        this.servicePageItems.set([]);
+        this.serviceTotal.set(0);
+      }
+
+      this.servicesLoading.set(true);
+      this.servicesLoadError.set(null);
+
+      const sub = forkJoin({
+        all: this.managementApi.getAllServices(businessId),
+        page: this.managementApi.getServicesPage(businessId, page - 1, size),
+      }).subscribe({
+        next: ({ all, page: result }) => {
+          const lastPage = Math.max(1, Math.ceil(result.totalElements / size));
+          if (page > lastPage) {
+            this.servicePage.set(lastPage);
+            return;
+          }
+
+          this.services.set(all.map(toManagedService));
+          this.servicePageItems.set(result.content.map(toManagedService));
+          this.serviceTotal.set(result.totalElements);
+          this.servicesLoading.set(false);
+        },
+        error: (error: unknown) => {
+          this.servicePageItems.set([]);
+          this.servicesLoadError.set(this.serviceErrorMessage(error, 'Failed to load services.'));
+          this.servicesLoading.set(false);
+        },
+      });
+
+      onCleanup(() => sub.unsubscribe());
+    });
+
+    effect(() => {
       const tab = this.queryTab();
       if (tab && (VALID_TABS as readonly string[]).includes(tab)) {
         untracked(() => this.activeTab.set(tab as EditBusinessTab));
@@ -137,31 +226,91 @@ export class EditBusinessDetailsComponent {
     this.businessService.updateOwnedBusiness(biz.id, payload);
   }
 
+  onServicePageChanged(page: number): void {
+    if (Number.isInteger(page) && page >= 1) this.servicePage.set(page);
+  }
+
+  onServicePageSizeChanged(size: number): void {
+    if (!Number.isInteger(size) || size <= 0) return;
+    this.servicePageSize.set(size);
+    this.servicePage.set(1);
+  }
+
+  clearServiceMutationError(): void {
+    this.serviceMutationError.set(null);
+  }
+
   onServiceSaved(event: { id: number | null; data: Omit<ManagedService, 'id'> }): void {
-    if (event.id === null) {
-      const created: ManagedService = { id: this.nextServiceId++, ...event.data };
-      this.services.update((list) => [created, ...list]);
-    } else {
-      this.services.update((list) =>
-        list.map((s) => (s.id === event.id ? { ...s, ...event.data } : s)),
-      );
-    }
+    if (this.serviceMutationPending()) return;
+
+    const businessId = this.routeId();
+    if (!Number.isInteger(businessId) || businessId <= 0) return;
+
+    const request: SaveManagedServiceRequest = {
+      name: event.data.name,
+      description: event.data.description || null,
+      price: event.data.price,
+      durationMinutes: event.data.durationMinutes,
+      active: event.data.active ?? true,
+      paymentMethod: event.data.paymentMethod ?? 'PHYSICAL',
+    };
+
+    this.serviceMutationPending.set(true);
+    this.serviceMutationError.set(null);
+
+    const save$ = event.id === null
+      ? this.managementApi.createService(businessId, request)
+      : this.managementApi.updateService(businessId, event.id, request);
+
+    save$.subscribe({
+      next: () => {
+        if (this.routeId() !== businessId) return;
+        this.serviceMutationPending.set(false);
+        this.servicesComponent()?.closeFormModal(true);
+        if (event.id === null) this.servicePage.set(1);
+        this.serviceRefreshCounter.update((value) => value + 1);
+      },
+      error: (error: unknown) => {
+        if (this.routeId() !== businessId) return;
+        this.serviceMutationPending.set(false);
+        this.serviceMutationError.set(this.serviceErrorMessage(error, 'Failed to save service.'));
+      },
+    });
   }
 
   onServiceDeleted(id: number): void {
-    this.services.update((list) => list.filter((s) => s.id !== id));
-    this.employees.update((list) =>
-      list.map((emp) => {
-        if (!emp.serviceIds.includes(id)) return emp;
-        const nextPrices = { ...emp.servicePrices };
-        delete nextPrices[id];
-        return {
-          ...emp,
-          serviceIds: emp.serviceIds.filter((sId) => sId !== id),
-          servicePrices: nextPrices,
-        };
-      }),
-    );
+    if (this.serviceMutationPending()) return;
+    const businessId = this.routeId();
+    if (!Number.isInteger(businessId) || businessId <= 0) return;
+
+    this.serviceMutationPending.set(true);
+    this.serviceMutationError.set(null);
+
+    this.managementApi.deleteService(businessId, id).subscribe({
+      next: () => {
+        if (this.routeId() !== businessId) return;
+        this.serviceMutationPending.set(false);
+        this.servicesComponent()?.closeDeleteModal(true);
+
+        const remaining = Math.max(0, this.serviceTotal() - 1);
+        const lastPage = Math.max(1, Math.ceil(remaining / this.servicePageSize()));
+        if (this.servicePage() > lastPage) this.servicePage.set(lastPage);
+        this.serviceRefreshCounter.update((value) => value + 1);
+      },
+      error: (error: unknown) => {
+        if (this.routeId() !== businessId) return;
+        this.serviceMutationPending.set(false);
+        this.serviceMutationError.set(this.serviceErrorMessage(error, 'Failed to delete service.'));
+      },
+    });
+  }
+
+  private serviceErrorMessage(error: unknown, fallback: string): string {
+    if (!(error instanceof ApiError)) return fallback;
+    if (error.status === 401) return 'Your session has expired. Please sign in again.';
+    if (error.status === 403) return 'You are not allowed to manage this business.';
+    if (error.status === 404) return 'The requested business or service was not found.';
+    return error.message.startsWith('ERRORS.') ? fallback : error.message;
   }
 
   onEmployeeSaved(event: { id: number | null; data: Omit<ManagedEmployee, 'id'> }): void {
@@ -179,3 +328,4 @@ export class EditBusinessDetailsComponent {
     this.employees.update((list) => list.filter((e) => e.id !== id));
   }
 }
+
