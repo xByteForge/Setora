@@ -26,6 +26,7 @@ import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.model.UnavailableType;
 import com.byteforge.setorabackend.employees.model.WorkSchedule;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
+import com.byteforge.setorabackend.error.exceptions.ConflictException;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
@@ -640,8 +641,8 @@ class AppointmentServiceTest {
         employee.setActive(false);
         stubServiceAndEmployee();
 
-        InvalidInputException ex = assertThrows(
-                InvalidInputException.class,
+        ConflictException ex = assertThrows(
+                ConflictException.class,
                 () -> appointmentService.createGuestAppointment(guestRequest(LocalTime.of(10, 0)), EMPLOYEE_USER_ID));
         assertTrue(ex.getMessage().contains("Employee is not active"));
         verify(appointmentRepository, never()).save(any());
