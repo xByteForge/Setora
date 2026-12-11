@@ -12,6 +12,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslocoModule } from '@ngneat/transloco';
 import { map } from 'rxjs';
+import { ApiError } from '../../../core/api/api-error.interceptor';
 import { CalendarService } from '../../../core/services/calendar.service';
 import { CatalogService, CURRENCY } from '../../../core/services/catalog.service';
 import { Appointment } from '../../../core/models/appointment.model';
@@ -46,10 +47,11 @@ export class AppointmentFormDialogComponent implements OnInit {
   readonly created = output<Appointment>();
 
   readonly currency = CURRENCY;
+  readonly todayIso = toIsoDate(new Date());
   readonly services: Service[] = this.catalog.getServices().filter((s) => s.active);
-  private readonly activeEmployees: Employee[] = this.calendar
-    .getEmployees()
-    .filter((e) => e.active);
+  private readonly activeEmployees = computed<Employee[]>(() =>
+    this.calendar.getEmployees().filter((e) => e.active),
+  );
 
   // Controalele de id sunt string-uri, pentru ca <select> trimite string-uri.
   readonly form = this.fb.group({
@@ -64,7 +66,7 @@ export class AppointmentFormDialogComponent implements OnInit {
   });
 
   readonly submitting = signal(false);
-  readonly error = signal(false);
+  readonly errorKey = signal<string | null>(null);
 
   private readonly value = toSignal(
     this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
@@ -78,7 +80,7 @@ export class AppointmentFormDialogComponent implements OnInit {
   /** Doar angajatii care pot face serviciul ales. */
   readonly employeesForService = computed<Employee[]>(() => {
     const service = this.selectedService();
-    return service ? this.activeEmployees.filter((e) => e.serviceIds.includes(service.id)) : [];
+    return service ? this.activeEmployees().filter((e) => e.serviceIds.includes(service.id)) : [];
   });
 
   readonly slots = computed(() => {
@@ -124,13 +126,13 @@ export class AppointmentFormDialogComponent implements OnInit {
     }
 
     this.submitting.set(true);
-    this.error.set(false);
+    this.errorKey.set(null);
 
     const v = this.form.getRawValue();
     const payload: CreateAppointmentPayload = {
       clientName: v.clientName.trim(),
-      clientPhone: v.clientPhone,
-      clientEmail: v.clientEmail,
+      clientPhone: v.clientPhone.trim(),
+      clientEmail: v.clientEmail.trim(),
       serviceId: Number(v.serviceId),
       employeeId: v.employeeId ? Number(v.employeeId) : null,
       date: v.date,
@@ -143,9 +145,13 @@ export class AppointmentFormDialogComponent implements OnInit {
         this.submitting.set(false);
         this.created.emit(appointment);
       },
-      error: () => {
+      error: (err: unknown) => {
         this.submitting.set(false);
-        this.error.set(true);
+        this.errorKey.set(
+          err instanceof ApiError && err.status === 409
+            ? 'APPOINTMENTS.FORM.ERRORS.SLOT_TAKEN'
+            : 'ERRORS.GENERIC',
+        );
       },
     });
   }

@@ -86,7 +86,7 @@
     <div class="row">
       <div class="field">
         <label for="date" class="required">{{ 'APPOINTMENTS.FORM.DATE' | transloco }}</label>
-        <input id="date" type="date" formControlName="date" />
+        <input id="date" type="date" [min]="todayIso" formControlName="date" />
         @if (hasError('date', 'required')) {
           <span class="error">{{ 'APPOINTMENTS.FORM.ERRORS.REQUIRED' | transloco }}</span>
         }
@@ -134,9 +134,9 @@
       </div>
     }
 
-    @if (error()) {
+    @if (errorKey(); as key) {
       <p class="error banner" role="alert">
-        {{ 'APPOINTMENTS.FORM.ERRORS.SLOT_TAKEN' | transloco }}
+        {{ key | transloco }}
       </p>
     }
 

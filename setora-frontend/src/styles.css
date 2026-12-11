@@ -105,9 +105,9 @@ body.dark-theme {
   --accessible-green: #43cdb6; /* Mint text on dark for links, badge, active label */
   --focus-ring: #43cdb6;
 
-  --appt-confirmed-bg: #1d2d44;
-  --appt-confirmed-border: #3e5c76;
-  --appt-confirmed-text: #93e3cb;
+  --appt-confirmed-bg: #16423c;
+  --appt-confirmed-border: #34d399;
+  --appt-confirmed-text: #a7f3d0;
 
   --appt-pending-bg: #463b26;
   --appt-pending-border: #ffd48a;
