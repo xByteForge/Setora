@@ -5,6 +5,7 @@ import {
   DestroyRef,
   effect,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { TranslocoModule } from '@ngneat/transloco';
@@ -49,6 +50,8 @@ import { UniversalSearchComponent } from '../../core/layout/universal-search/uni
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppointmentsComponent {
+  readonly showAddButton = input(true);
+
   private readonly calendarService = inject(CalendarService);
   private readonly catalog = inject(CatalogService);
 

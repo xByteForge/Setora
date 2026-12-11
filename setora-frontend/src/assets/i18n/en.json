@@ -357,7 +357,7 @@
     "REQUIRED_HINT": "Fields marked with",
     "REQUIRED_HINT_END": "are required.",
     "BACK": "Back",
-    "BACK_TO_BUSINESSES": "Back to my businesses",
+    "BACK_TO_BUSINESSES": "Back to My Businesses",
     "JUMP_TO": "Jump to section",
     "SECTIONS": {
       "BUSINESS_PROFILE": "1. Business profile",
@@ -532,7 +532,7 @@
       "FAILED_SUBTITLE": "An internal server error occurred while registering your business. Your details could not be saved.",
       "FAILED_NOTE": "Please try again in a few moments. If the problem persists, please contact our support team.",
       "RETRY": "Try again",
-      "BACK_TO_BUSINESSES": "Back to my businesses"
+      "BACK_TO_BUSINESSES": "Back to My Businesses"
     }
   },
   "EDIT_BUSINESS": {
@@ -561,7 +561,7 @@
       "SUCCESS_TITLE": "Changes saved!",
       "SUCCESS_SUBTITLE": "The profile for {{name}} was updated successfully.",
       "BACK_TO_EDIT": "Back to editing",
-      "BACK_TO_BUSINESSES": "Back to my businesses",
+      "BACK_TO_BUSINESSES": "Back to My Businesses",
       "FAILED_TITLE": "Saving changes failed",
       "FAILED_SUBTITLE": "An internal server error occurred while saving your business changes.",
       "FAILED_NOTE": "Your changes were not applied. You can return to the form and try again.",

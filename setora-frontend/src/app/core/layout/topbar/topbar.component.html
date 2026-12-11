@@ -48,9 +48,9 @@
           <span>{{ t(backLabelKey() ?? 'BUSINESS_REGISTRATION.BACK') }}</span>
         </button>
       }
-    } @else {
-      <app-universal-search class="hide-mobile" />
     }
+
+    <app-universal-search class="hide-mobile" />
 
     <button
       type="button"
@@ -67,19 +67,17 @@
       }
     </button>
 
-    @if (backUrl() === null) {
-      <button
-        type="button"
-        class="icon-btn hide-mobile"
-        (click)="notificationsClicked.emit()"
-        [attr.aria-label]="t('HEADER.NOTIFICATIONS')"
-      >
-        <svg lucideBell [size]="20" aria-hidden="true"></svg>
-        @if (unreadCount() > 0) {
-          <span class="dot" aria-hidden="true"></span>
-        }
-      </button>
-    }
+    <button
+      type="button"
+      class="icon-btn hide-mobile"
+      (click)="notificationsClicked.emit()"
+      [attr.aria-label]="t('HEADER.NOTIFICATIONS')"
+    >
+      <svg lucideBell [size]="20" aria-hidden="true"></svg>
+      @if (unreadCount() > 0) {
+        <span class="dot" aria-hidden="true"></span>
+      }
+    </button>
 
     <div class="lang">
       <button
