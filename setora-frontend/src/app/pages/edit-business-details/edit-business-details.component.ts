@@ -19,19 +19,12 @@ import { BusinessRegistrationComponent } from '../business-registration/business
 import { AppointmentsComponent } from '../appointments/appointments.component';
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessEmployeesComponent } from './business-employees/business-employees.component';
-import type {
-  EmployeeSaveEvent,
-  ManagedEmployee,
-  ManagedService,
-} from './business-management.model';
+import type { EmployeeSaveEvent, ManagedEmployee, ManagedService } from './business-management.model';
 import { BusinessDetail } from '../../core/ui-models/business-detail.model';
 import { ApiError } from '../../core/api/api-error.interceptor';
 import { BusinessManagementApi } from '../../core/api/business-management.api';
-import type {
-  ManagedEmployeeResponse,
-  ManagedServiceResponse,
-  SaveManagedServiceRequest,
-} from '../../core/api/business-management.api';
+import { ExistingUserEmployeeApi } from '../../core/api/existing-user-employee.api';
+import type { ManagedEmployeeResponse, ManagedServiceResponse, SaveManagedServiceRequest } from '../../core/api/business-management.api';
 
 function toManagedService(item: ManagedServiceResponse): ManagedService {
   return {
@@ -86,6 +79,7 @@ export class EditBusinessDetailsComponent {
   private readonly router = inject(Router);
   private readonly businessService = inject(BusinessService);
   private readonly managementApi = inject(BusinessManagementApi);
+  private readonly existingUserEmployeeApi = inject(ExistingUserEmployeeApi);
   private readonly servicesComponent = viewChild(BusinessServicesComponent);
   private readonly employeesComponent = viewChild(BusinessEmployeesComponent);
 
@@ -270,9 +264,7 @@ export class EditBusinessDetailsComponent {
         },
         error: (error: unknown) => {
           this.employees.set([]);
-          this.employeesLoadError.set(
-            this.employeeErrorMessage(error, 'Failed to load employees.'),
-          );
+          this.employeesLoadError.set(this.employeeErrorMessage(error, 'Failed to load employees.'));
           this.employeesLoading.set(false);
         },
       });
@@ -339,10 +331,9 @@ export class EditBusinessDetailsComponent {
     this.serviceMutationPending.set(true);
     this.serviceMutationError.set(null);
 
-    const save$ =
-      event.id === null
-        ? this.managementApi.createService(businessId, request)
-        : this.managementApi.updateService(businessId, event.id, request);
+    const save$ = event.id === null
+      ? this.managementApi.createService(businessId, request)
+      : this.managementApi.updateService(businessId, event.id, request);
 
     save$.subscribe({
       next: () => {
@@ -429,95 +420,80 @@ export class EditBusinessDetailsComponent {
       let createdId: number | null = null;
       let initialChangesCompleted = false;
 
-      this.managementApi
-        .createEmployee(businessId, { user: event.user, employmentRole: event.employmentRole })
-        .pipe(
-          tap((created) => {
-            createdId = created.id;
-            if (this.routeId() === businessId) {
-              this.employeesComponent()?.markCreated(toManagedEmployee(created));
-            }
-          }),
-          switchMap((created) =>
-            event.active
-              ? of(created)
-              : this.managementApi.updateEmployee(businessId, created.id, { active: false }),
-          ),
-          tap(() => {
-            initialChangesCompleted = true;
-          }),
-          switchMap((saved) =>
-            event.serviceIds.length === 0
-              ? of(saved)
-              : this.managementApi.updateEmployeeServices(businessId, saved.id, event.serviceIds),
-          ),
-        )
-        .subscribe({
-          next: () => {
-            if (this.routeId() !== businessId) return;
-            this.employeeMutationPending.set(false);
-            this.employeesComponent()?.closeFormModal(true);
-            this.employeePage.set(1);
-            this.reloadEmployees();
-          },
-          error: (error: unknown) => {
-            if (this.routeId() !== businessId) return;
-            this.employeeMutationPending.set(false);
-            const message = this.employeeErrorMessage(error, 'Failed to save employee.');
-            if (createdId !== null) {
-              const phase = initialChangesCompleted ? 'service assignment' : 'activation';
-              this.employeeMutationError.set(
-                `Employee account was created, but ${phase} failed. Retry Save to finish without creating a duplicate. ${message}`,
-              );
-              this.reloadEmployees();
-            } else {
-              this.employeeMutationError.set(message);
-            }
-          },
-        });
-      return;
-    }
-
-    const employeeId = event.id;
-    const previous = this.employees().find((employee) => employee.id === employeeId);
-    const needsAssignments =
-      !previous || !this.sameServiceIds(previous.serviceIds, event.serviceIds);
-    let employeeDetailsSaved = false;
-
-    this.managementApi
-      .updateEmployee(businessId, employeeId, {
-        employmentRole: event.employmentRole,
-        active: event.active,
-      })
-      .pipe(
-        tap(() => {
-          employeeDetailsSaved = true;
+      this.existingUserEmployeeApi.linkExistingUser(
+        businessId,
+        event.userId,
+        event.employmentRole,
+      ).pipe(
+        tap((created) => {
+          createdId = created.id;
+          if (this.routeId() === businessId) {
+            this.employeesComponent()?.markCreated(toManagedEmployee(created));
+          }
         }),
-        switchMap((saved) =>
-          needsAssignments
-            ? this.managementApi.updateEmployeeServices(businessId, employeeId, event.serviceIds)
-            : of(saved),
-        ),
-      )
-      .subscribe({
+        switchMap((created) => event.active
+          ? of(created)
+          : this.managementApi.updateEmployee(businessId, created.id, { active: false })),
+        tap(() => { initialChangesCompleted = true; }),
+        switchMap((saved) => event.serviceIds.length === 0
+          ? of(saved)
+          : this.managementApi.updateEmployeeServices(businessId, saved.id, event.serviceIds)),
+      ).subscribe({
         next: () => {
           if (this.routeId() !== businessId) return;
           this.employeeMutationPending.set(false);
           this.employeesComponent()?.closeFormModal(true);
+          this.employeePage.set(1);
           this.reloadEmployees();
         },
         error: (error: unknown) => {
           if (this.routeId() !== businessId) return;
           this.employeeMutationPending.set(false);
-          const message = this.employeeErrorMessage(error, 'Failed to update employee.');
-          this.employeeMutationError.set(
-            employeeDetailsSaved
-              ? `Employee role/status was saved, but service assignment failed. Retry Save. ${message}`
-              : message,
-          );
-          if (employeeDetailsSaved) this.reloadEmployees();
+          const message = this.employeeErrorMessage(error, 'Failed to save employee.');
+          if (createdId !== null) {
+            const phase = initialChangesCompleted ? 'service assignment' : 'activation';
+            this.employeeMutationError.set(
+              `Employee was linked to the existing account, but ${phase} failed. Retry Save to finish without creating a duplicate. ${message}`,
+            );
+            this.reloadEmployees();
+          } else {
+            this.employeeMutationError.set(message);
+          }
         },
       });
+      return;
+    }
+
+    const employeeId = event.id;
+    const previous = this.employees().find((employee) => employee.id === employeeId);
+    const needsAssignments = !previous || !this.sameServiceIds(previous.serviceIds, event.serviceIds);
+    let employeeDetailsSaved = false;
+
+    this.managementApi.updateEmployee(businessId, employeeId, {
+      employmentRole: event.employmentRole,
+      active: event.active,
+    }).pipe(
+      tap(() => { employeeDetailsSaved = true; }),
+      switchMap((saved) => needsAssignments
+        ? this.managementApi.updateEmployeeServices(businessId, employeeId, event.serviceIds)
+        : of(saved)),
+    ).subscribe({
+      next: () => {
+        if (this.routeId() !== businessId) return;
+        this.employeeMutationPending.set(false);
+        this.employeesComponent()?.closeFormModal(true);
+        this.reloadEmployees();
+      },
+      error: (error: unknown) => {
+        if (this.routeId() !== businessId) return;
+        this.employeeMutationPending.set(false);
+        const message = this.employeeErrorMessage(error, 'Failed to update employee.');
+        this.employeeMutationError.set(employeeDetailsSaved
+          ? `Employee role/status was saved, but service assignment failed. Retry Save. ${message}`
+          : message);
+        if (employeeDetailsSaved) this.reloadEmployees();
+      },
+    });
   }
 
   onEmployeeRemoved(employeeId: number): void {
@@ -541,9 +517,7 @@ export class EditBusinessDetailsComponent {
       error: (error: unknown) => {
         if (this.routeId() !== businessId) return;
         this.employeeMutationPending.set(false);
-        this.employeeMutationError.set(
-          this.employeeErrorMessage(error, 'Failed to remove employee.'),
-        );
+        this.employeeMutationError.set(this.employeeErrorMessage(error, 'Failed to remove employee.'));
       },
     });
   }

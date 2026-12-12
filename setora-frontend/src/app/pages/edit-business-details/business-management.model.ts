@@ -1,6 +1,5 @@
 import type { PaymentMethod } from '../../core/models/enums/payment-method.model';
 import type { ServiceType } from '../../core/models/service-type.model';
-import type { CreateEmployeeUserRequest } from '../../core/api/business-management.api';
 
 export interface ManagedService {
   id: number;
@@ -27,7 +26,7 @@ export interface ManagedEmployee {
 export type EmployeeSaveEvent =
   | {
       id: null;
-      user: CreateEmployeeUserRequest;
+      userId: number;
       employmentRole: string;
       active: boolean;
       serviceIds: number[];

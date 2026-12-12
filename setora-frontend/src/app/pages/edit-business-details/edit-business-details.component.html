@@ -106,6 +106,7 @@
           <div id="panel-employees" role="tabpanel" aria-labelledby="tab-employees">
             @if (serviceBusinessReady()) {
               <app-business-employees
+                [businessId]="business()?.id ?? 0"
                 [businessName]="businessName()"
                 [employees]="employees()"
                 [services]="services()"
@@ -132,3 +133,4 @@
     </div>
   </div>
 </div>
+
