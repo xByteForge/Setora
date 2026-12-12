@@ -29,7 +29,7 @@ public class Employee {
     @JoinColumn(name = "business_id", nullable = false)
     private Business business;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 

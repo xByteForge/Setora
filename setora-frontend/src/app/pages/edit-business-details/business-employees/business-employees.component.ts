@@ -284,12 +284,6 @@ export class BusinessEmployeesComponent {
           }
 
           const candidate = matching[0];
-          const identity = candidate.emailHint
-            ? `${candidate.name} (${candidate.emailHint})`
-            : candidate.name;
-          if (typeof window !== 'undefined' && !window.confirm(
-            `Add the existing Setora account ${identity} as an employee?`,
-          )) return;
 
           this.employeeSaved.emit({
             id: null,

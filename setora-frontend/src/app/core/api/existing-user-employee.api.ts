@@ -7,7 +7,6 @@ import type { ManagedEmployeeResponse } from './business-management.api';
 export interface EmployeeCandidate {
   userId: number;
   name: string;
-  emailHint: string;
 }
 
 @Injectable({ providedIn: 'root' })

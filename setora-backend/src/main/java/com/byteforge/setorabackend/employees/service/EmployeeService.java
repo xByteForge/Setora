@@ -437,14 +437,6 @@ public class EmployeeService {
         return EmployeeResponseDto.from(saved);
     }
 
-    private String maskEmail(String email) {
-        if (email == null) return "";
-        int atIndex = email.indexOf('@');
-        if (atIndex <= 0) return "***";
-
-        return email.charAt(0) + "***" + email.substring(atIndex);
-    }
-
     @Transactional(readOnly = true)
     public List<EmployeeCandidateResponseDto> searchEmployeeCandidates(int businessId, int currentUserId, String query) {
         findOwnedBusiness(businessId, currentUserId);
@@ -462,6 +454,6 @@ public class EmployeeService {
 
         List<User> users = userRepository.searchEmployeeCandidates(businessId, normalizedQuery, PageRequest.of(0, 10));
 
-        return users.stream().map(user -> new EmployeeCandidateResponseDto(user.getId(), user.getName(), maskEmail(user.getEmail()))).toList();
+        return users.stream().map(user -> new EmployeeCandidateResponseDto(user.getId(), user.getName())).toList();
     }
 }
