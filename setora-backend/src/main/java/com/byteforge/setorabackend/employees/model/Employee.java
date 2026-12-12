@@ -4,20 +4,19 @@ import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.user.User;
 import jakarta.persistence.*;
-
 import java.util.HashSet;
 import java.util.Set;
-
 import lombok.Getter;
 import lombok.Setter;
 
 @Entity
-@Table(name = "employees",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uq_employees_business_user",
-                columnNames = {"business_id", "user_id"}    // user can work only once in a business
-        )
-)
+@Table(
+        name = "employees",
+        uniqueConstraints =
+                @UniqueConstraint(
+                        name = "uq_employees_business_user",
+                        columnNames = {"business_id", "user_id"} // user can work only once in a business
+                        ))
 @Getter
 @Setter
 public class Employee {

@@ -21,11 +21,12 @@ import {
 } from '@lucide/angular';
 import { Subscription } from 'rxjs';
 import { PaginationComponent } from '../../../core/layout/pagination/pagination.component';
-import {
-  ExistingUserEmployeeApi,
-  type EmployeeCandidate,
-} from '../../../core/api/existing-user-employee.api';
-import type { EmployeeSaveEvent, ManagedEmployee, ManagedService } from '../business-management.model';
+import { ExistingUserEmployeeApi } from '../../../core/api/existing-user-employee.api';
+import type {
+  EmployeeSaveEvent,
+  ManagedEmployee,
+  ManagedService,
+} from '../business-management.model';
 
 @Component({
   selector: 'app-business-employees',
@@ -76,7 +77,9 @@ export class BusinessEmployeesComponent {
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
   readonly safePage = computed(() => Math.min(this.page(), this.totalPages()));
   readonly pagedEmployees = computed(() => this.employees());
-  readonly servicesById = computed(() => new Map(this.services().map((service) => [service.id, service])));
+  readonly servicesById = computed(
+    () => new Map(this.services().map((service) => [service.id, service])),
+  );
 
   readonly openMenuId = signal<number | null>(null);
   readonly formModalOpen = signal(false);
@@ -116,7 +119,7 @@ export class BusinessEmployeesComponent {
 
   toggleMenu(id: number, event: MouseEvent): void {
     event.stopPropagation();
-    this.openMenuId.update((current) => current === id ? null : id);
+    this.openMenuId.update((current) => (current === id ? null : id));
   }
 
   closeMenu(): void {
@@ -230,7 +233,9 @@ export class BusinessEmployeesComponent {
       return base !== undefined && this.servicePrice(id, base) !== base;
     });
     if (changedPrice) {
-      this.notify('Individual employee prices are not supported yet. Please restore the service prices or edit the base price in Services.');
+      this.notify(
+        'Individual employee prices are not supported yet. Please restore the service prices or edit the base price in Services.',
+      );
       return;
     }
 
@@ -248,7 +253,9 @@ export class BusinessEmployeesComponent {
     const phone = raw.phone.trim();
     const digits = phone.replace(/\D/g, '');
     if (phone && digits.length < 7) {
-      this.notify('Enter at least 7 phone digits to identify the existing account, or leave phone blank.');
+      this.notify(
+        'Enter at least 7 phone digits to identify the existing account, or leave phone blank.',
+      );
       return;
     }
 
@@ -267,19 +274,25 @@ export class BusinessEmployeesComponent {
           this.resolvingCandidate.set(false);
           if (!this.formModalOpen() || this.editingEmployee()) return;
           if (candidates.length >= this.candidateResultLimit) {
-            this.notify('Too many matching accounts. Please identify the user with a more specific phone number.');
+            this.notify(
+              'Too many matching accounts. Please identify the user with a more specific phone number.',
+            );
             return;
           }
           const exactName = this.normalizeName(name);
-          const matching = candidates.filter((candidate) =>
-            this.normalizeName(candidate.name) === exactName,
+          const matching = candidates.filter(
+            (candidate) => this.normalizeName(candidate.name) === exactName,
           );
           if (matching.length === 0) {
-            this.notify('No matching existing Setora account was found. Check the full name and phone number.');
+            this.notify(
+              'No matching existing Setora account was found. Check the full name and phone number.',
+            );
             return;
           }
           if (matching.length !== 1) {
-            this.notify('More than one Setora account has that name. Enter the person\'s phone number to identify the correct account.');
+            this.notify(
+              "More than one Setora account has that name. Enter the person's phone number to identify the correct account.",
+            );
             return;
           }
 

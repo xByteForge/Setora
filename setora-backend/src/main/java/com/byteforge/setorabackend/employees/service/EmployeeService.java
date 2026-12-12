@@ -19,11 +19,8 @@ import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
 import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserRepository;
-import com.byteforge.setorabackend.user.UserRole;
 import com.byteforge.setorabackend.user.UserService;
-import com.byteforge.setorabackend.user.dtos.UserResponseDto;
 import jakarta.persistence.EntityNotFoundException;
-
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -31,7 +28,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -337,10 +333,11 @@ public class EmployeeService {
         if (request == null || request.userId() == null || request.userId() <= 0)
             throw badRequest("A valid userId is required");
 
-        User user = userRepository.findById(request.userId()).orElseThrow(() -> new EntityNotFoundException("User not found"));
+        User user = userRepository
+                .findById(request.userId())
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
 
-        if (user.isDeleted())
-            throw new EntityNotFoundException("User not found");
+        if (user.isDeleted()) throw new EntityNotFoundException("User not found");
 
         if (employeeRepository.existsByUserIdAndBusinessId(user.getId(), businessId))
             throw new ConflictException("User is already registered as an employee");
@@ -348,7 +345,10 @@ public class EmployeeService {
         Employee employee = new Employee();
         employee.setBusiness(business);
         employee.setUser(user);
-        employee.setEmploymentRole(request.employmentRole() == null ? null : request.employmentRole().trim());
+        employee.setEmploymentRole(
+                request.employmentRole() == null
+                        ? null
+                        : request.employmentRole().trim());
         employee.setActive(true);
 
         Employee saved = employeeRepository.saveAndFlush(employee);
@@ -364,11 +364,9 @@ public class EmployeeService {
 
         Employee employee = findEmployeeForBusiness(businessId, employeeId);
 
-        if (request == null)
-            throw new IllegalArgumentException("Employee update details are required");
+        if (request == null) throw new IllegalArgumentException("Employee update details are required");
 
-        if (request.user() != null)
-            throw badRequest("User account details cannot be modified here");
+        if (request.user() != null) throw badRequest("User account details cannot be modified here");
 
         if (request.employmentRole() == null && request.active() == null)
             throw badRequest("At least one employee field must be provided");
@@ -438,22 +436,24 @@ public class EmployeeService {
     }
 
     @Transactional(readOnly = true)
-    public List<EmployeeCandidateResponseDto> searchEmployeeCandidates(int businessId, int currentUserId, String query) {
+    public List<EmployeeCandidateResponseDto> searchEmployeeCandidates(
+            int businessId, int currentUserId, String query) {
         findOwnedBusiness(businessId, currentUserId);
 
-        if (query == null || query.trim().length() < 2)
-            return List.of();
+        if (query == null || query.trim().length() < 2) return List.of();
 
         String normalizedQuery = query.trim().toLowerCase();
 
-        if (normalizedQuery.matches("[+0-9\\s().-]+") && normalizedQuery.replaceAll("\\D", "").length() < 7)    // so we don't get very broad number searches
-            return List.of();
+        if (normalizedQuery.matches("[+0-9\\s().-]+")
+                && normalizedQuery.replaceAll("\\D", "").length() < 7) // so we don't get very broad number searches
+        return List.of();
 
-        if (normalizedQuery.length() > 80)
-            throw badRequest("Search query is too long");
+        if (normalizedQuery.length() > 80) throw badRequest("Search query is too long");
 
         List<User> users = userRepository.searchEmployeeCandidates(businessId, normalizedQuery, PageRequest.of(0, 10));
 
-        return users.stream().map(user -> new EmployeeCandidateResponseDto(user.getId(), user.getName())).toList();
+        return users.stream()
+                .map(user -> new EmployeeCandidateResponseDto(user.getId(), user.getName()))
+                .toList();
     }
 }

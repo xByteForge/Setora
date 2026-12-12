@@ -214,10 +214,10 @@ public class BusinessController {
     }
 
     @GetMapping("/{businessId}/employee-candidates")
-    public ResponseEntity<List<EmployeeCandidateResponseDto>> searchEmployeeCandidates(@PathVariable int businessId, @AuthenticationPrincipal Jwt jwt, @RequestParam("q") String query) {
+    public ResponseEntity<List<EmployeeCandidateResponseDto>> searchEmployeeCandidates(
+            @PathVariable int businessId, @AuthenticationPrincipal Jwt jwt, @RequestParam("q") String query) {
         int currentUserId = Integer.parseInt(jwt.getSubject());
 
         return ResponseEntity.ok(employeeService.searchEmployeeCandidates(businessId, currentUserId, query));
     }
-
 }

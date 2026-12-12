@@ -2,7 +2,6 @@ package com.byteforge.setorabackend.user;
 
 import java.util.List;
 import java.util.Optional;
-
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -31,8 +30,5 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     ORDER BY u.firstName, u.lastName, u.id
     """)
     List<User> searchEmployeeCandidates(
-            @Param("businessId") int businessId,
-            @Param("query") String query,
-            Pageable pageable);
-
+            @Param("businessId") int businessId, @Param("query") String query, Pageable pageable);
 }
