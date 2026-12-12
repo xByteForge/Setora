@@ -23,6 +23,7 @@ import com.byteforge.setorabackend.user.UserRole;
 import com.byteforge.setorabackend.user.UserService;
 import com.byteforge.setorabackend.user.dtos.UserResponseDto;
 import jakarta.persistence.EntityNotFoundException;
+
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -30,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -259,7 +261,9 @@ public class EmployeeService {
         return employeeRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Employee not found"));
     }
 
-    /** Must be called inside a transaction; the row lock is held until it ends. */
+    /**
+     * Must be called inside a transaction; the row lock is held until it ends.
+     */
     public Employee findByIdForUpdate(int id) {
         return employeeRepository
                 .findByIdForUpdate(id)
@@ -330,26 +334,26 @@ public class EmployeeService {
     public EmployeeResponseDto createEmployee(int businessId, int currentUserId, CreateEmployeeRequestDto request) {
         Business business = findOwnedBusiness(businessId, currentUserId);
 
-        if (request == null || request.user() == null) throw new IllegalArgumentException("User details are required");
+        if (request == null || request.userId() == null || request.userId() <= 0)
+            throw badRequest("A valid userId is required");
 
-        UserResponseDto createdUser = userService.createUser(request.user());
+        User user = userRepository.findById(request.userId()).orElseThrow(() -> new EntityNotFoundException("User not found"));
 
-        if (createdUser.role() != UserRole.EMPLOYEE)
-            throw new IllegalArgumentException("The new account must have EMPLOYEE role");
+        if (user.isDeleted())
+            throw new EntityNotFoundException("User not found");
 
-        User user = userRepository
-                .findById(createdUser.id())
-                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+        if (employeeRepository.existsByUser_Id(user.getId()))
+            throw new ConflictException("User is already registered as an employee");
 
         Employee employee = new Employee();
         employee.setBusiness(business);
         employee.setUser(user);
-        employee.setEmploymentRole(request.employmentRole());
+        employee.setEmploymentRole(request.employmentRole() == null ? null : request.employmentRole().trim());
         employee.setActive(true);
 
         Employee saved = employeeRepository.saveAndFlush(employee);
 
-        log.info("Employee created: employeeId={}, businessId={}", saved.getId(), businessId);
+        log.info("Employee created: employeeId={}, businessId={}, userId={}", saved.getId(), businessId, user.getId());
         return EmployeeResponseDto.from(saved);
     }
 
@@ -360,10 +364,14 @@ public class EmployeeService {
 
         Employee employee = findEmployeeForBusiness(businessId, employeeId);
 
-        if (request == null || (request.user() == null && request.employmentRole() == null && request.active() == null))
-            throw new IllegalArgumentException("At least one field must be provided");
+        if (request == null)
+            throw new IllegalArgumentException("Employee update details are required");
 
-        if (request.user() != null) userService.updateUser(employee.getUser().getId(), request.user());
+        if (request.user() != null)
+            throw badRequest("User account details cannot be modified here");
+
+        if (request.employmentRole() == null && request.active() == null)
+            throw badRequest("At least one employee field must be provided");
 
         if (request.employmentRole() != null)
             employee.setEmploymentRole(request.employmentRole().trim());
@@ -385,16 +393,13 @@ public class EmployeeService {
         if (appointmentRepository.existsByEmployeeId(employeeId))
             throw new ConflictException("Cannot delete an employee with appointment history");
 
-        int userId = employee.getUser().getId();
-
         try {
             unavailableSlotRepository.deleteAll(unavailableSlotRepository.findByEmployeeId(employeeId));
             workScheduleRepository.deleteAll(workScheduleRepository.findByEmployeeId(employeeId));
 
             employee.getServiceItems().clear();
             employeeRepository.delete(employee);
-
-            userService.deleteUser(userId);
+            employeeRepository.flush();
         } catch (DataIntegrityViolationException e) {
             throw new ConflictException("Employee is still referenced by other records", e);
         }
@@ -431,4 +436,29 @@ public class EmployeeService {
         log.info("Employee services updated: employeeId={}, businessId={}", employeeId, businessId);
         return EmployeeResponseDto.from(saved);
     }
+
+    private String maskEmail(String email) {
+        if (email == null) return "";
+        int atIndex = email.indexOf('@');
+        if (atIndex <= 0) return "***";
+
+        return email.charAt(0) + "***" + email.substring(atIndex);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EmployeeCandidateResponseDto> searchEmployeeCandidates(int businessId, int currentUserId, String query) {
+        findOwnedBusiness(businessId, currentUserId);
+
+        if (query == null || query.trim().length() < 2)
+            return List.of();
+
+        String normalizedQuery = query.trim().toLowerCase();
+        if (normalizedQuery.length() > 80)
+            throw badRequest("Search query is too long");
+
+        List<User> users = userRepository.searchEmployeeCandidates(normalizedQuery, PageRequest.of(0, 10));
+
+        return users.stream().map(user -> new EmployeeCandidateResponseDto(user.getId(), user.getName(), maskEmail(user.getEmail()))).toList();
+    }
+
 }

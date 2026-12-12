@@ -1,6 +1,6 @@
 package com.byteforge.setorabackend.employees.model;
 
-import com.byteforge.setorabackend.user.dtos.CreateUserRequestDto;
-import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
-public record CreateEmployeeRequestDto(@Valid CreateUserRequestDto user, String employmentRole) {}
+public record CreateEmployeeRequestDto(@NotNull @Positive Integer userId, String employmentRole) {}

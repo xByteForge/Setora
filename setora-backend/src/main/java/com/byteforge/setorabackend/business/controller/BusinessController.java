@@ -3,10 +3,7 @@ package com.byteforge.setorabackend.business.controller;
 import com.byteforge.setorabackend.business.dtos.*;
 import com.byteforge.setorabackend.business.service.BusinessService;
 import com.byteforge.setorabackend.common.PaginationParams;
-import com.byteforge.setorabackend.employees.model.CreateEmployeeRequestDto;
-import com.byteforge.setorabackend.employees.model.EmployeeResponseDto;
-import com.byteforge.setorabackend.employees.model.UpdateEmployeeRequestDto;
-import com.byteforge.setorabackend.employees.model.UpdateEmployeeServicesRequestDto;
+import com.byteforge.setorabackend.employees.model.*;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
 import com.byteforge.setorabackend.serviceItem.ServiceItemService;
 import com.byteforge.setorabackend.serviceItem.dtos.SaveServiceRequestDto;
@@ -215,4 +212,12 @@ public class BusinessController {
 
         return ResponseEntity.ok(employeeService.updateEmployeeServices(businessId, employeeId, userId, request));
     }
+
+    @GetMapping("/{businessId}/employee-candidates")
+    public ResponseEntity<List<EmployeeCandidateResponseDto>> searchEmployeeCandidates(@PathVariable int businessId, @AuthenticationPrincipal Jwt jwt, @RequestParam("q") String query) {
+        int currentUserId = Integer.parseInt(jwt.getSubject());
+
+        return ResponseEntity.ok(employeeService.searchEmployeeCandidates(businessId, currentUserId, query));
+    }
+
 }
