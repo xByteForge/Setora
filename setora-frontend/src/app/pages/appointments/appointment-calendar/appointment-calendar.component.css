@@ -113,6 +113,7 @@
 
 .calendar__time-label {
   display: block;
+  box-sizing: border-box;
   height: var(--hour-height);
   padding: 2px 8px 0 0;
   text-align: right;
@@ -120,13 +121,36 @@
   color: var(--text-secondary);
 }
 
+.calendar__time-label--muted {
+  opacity: 0.45;
+}
+
 .calendar__column {
   position: relative;
-  /* taie programările care încep înainte / se termină după intervalul orar filtrat */
+  /* taie programările care încep înainte / se termină după intervalul orar afișat */
   overflow: hidden;
   border-left: 1px solid var(--line);
   background-image: linear-gradient(to bottom, var(--line) 1px, transparent 1px);
   background-size: 100% var(--hour-height);
+}
+
+.calendar__out-of-range {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--canvas) 70%, transparent);
+}
+
+.calendar__out-of-range--before {
+  top: 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.calendar__out-of-range--after {
+  bottom: 0;
+  border-top: 1px dashed var(--line);
 }
 
 /* ---------- tableta / mobil ---------- */
