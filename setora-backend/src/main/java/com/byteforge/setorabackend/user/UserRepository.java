@@ -22,19 +22,16 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     @Query("""
     SELECT u
     FROM User u
-    WHERE u.isDeleted = false
-      AND LOCATE(
-          :query,
-          LOWER(CONCAT(CONCAT(u.firstName, ' '), u.lastName))
-      ) > 0
+    WHERE u.isDeleted = false AND (LOCATE(:query, LOWER(CONCAT(CONCAT(u.firstName, ' '), u.lastName))) > 0 OR (u.phoneNumber IS NOT NULL AND LOCATE(:query, u.phoneNumber) > 0))
       AND NOT EXISTS (
           SELECT e.id
           FROM Employee e
-          WHERE e.user = u
+          WHERE e.user = u AND e.business.id = :businessId
       )
     ORDER BY u.firstName, u.lastName, u.id
     """)
     List<User> searchEmployeeCandidates(
+            @Param("businessId") int businessId,
             @Param("query") String query,
             Pageable pageable);
 

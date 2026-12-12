@@ -342,7 +342,7 @@ public class EmployeeService {
         if (user.isDeleted())
             throw new EntityNotFoundException("User not found");
 
-        if (employeeRepository.existsByUser_Id(user.getId()))
+        if (employeeRepository.existsByUserIdAndBusinessId(user.getId(), businessId))
             throw new ConflictException("User is already registered as an employee");
 
         Employee employee = new Employee();
@@ -453,12 +453,15 @@ public class EmployeeService {
             return List.of();
 
         String normalizedQuery = query.trim().toLowerCase();
+
+        if (normalizedQuery.matches("[+0-9\\s().-]+") && normalizedQuery.replaceAll("\\D", "").length() < 7)    // so we don't get very broad number searches
+            return List.of();
+
         if (normalizedQuery.length() > 80)
             throw badRequest("Search query is too long");
 
-        List<User> users = userRepository.searchEmployeeCandidates(normalizedQuery, PageRequest.of(0, 10));
+        List<User> users = userRepository.searchEmployeeCandidates(businessId, normalizedQuery, PageRequest.of(0, 10));
 
         return users.stream().map(user -> new EmployeeCandidateResponseDto(user.getId(), user.getName(), maskEmail(user.getEmail()))).toList();
     }
-
 }

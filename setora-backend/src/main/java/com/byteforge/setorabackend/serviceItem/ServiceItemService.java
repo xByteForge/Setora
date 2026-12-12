@@ -136,7 +136,7 @@ public class ServiceItemService {
         if (appointmentRepository.existsByServiceItem_Id(serviceId))
             throw new ConflictException("Cannot delete a service with appointment history");
 
-        if (employeeRepository.existsByServiceItems_Id(serviceId))
+        if (employeeRepository.existsByServiceItemsId(serviceId))
             throw new ConflictException("Cannot delete a service assigned to employees");
 
         try {
