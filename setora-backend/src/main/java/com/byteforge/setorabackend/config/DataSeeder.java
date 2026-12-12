@@ -9,12 +9,15 @@
  * - 100 businesses (20 per location).
  * - 400 services (4 per business).
  * - 400 employees (4 per business).
- * - 510 users (10 clients, 100 business owners, 400 employees).
+ * - 487 users (10 clients, 77 business owners, 400 employees; client1/client2/client3 and owner1 own multiple businesses).
  * - 2,000 work schedules (5 weekdays per employee).
  * - 1,579 appointments (11 upcoming + 3-6 past per business, 35 past for business 100).
  * - 479 reviews (3-6 per business, 35 for business 100 for paginated testing).
  * - 2,400 unavailable slots (5 recurring breaks and 1 specific
  *   unavailable slot per employee).
+ * - 90 saved (preferred) businesses across all 10 clients (15 for client1, 12 for client2, 10 for client3, 7-8 for client4..10).
+ * - 120 action history entries across all 10 clients (25 for client1, 20 for client2, 15 for client3, 8-9 for client4..10),
+ *   seeded directly via repository to bypass email notifications.
  *
  * All businesses use the Europe/Bucharest timezone.
  *
@@ -23,6 +26,8 @@
  */
 package com.byteforge.setorabackend.config;
 
+import com.byteforge.setorabackend.actionHistory.ActionHistoryEntry;
+import com.byteforge.setorabackend.actionHistory.ActionHistoryRepository;
 import com.byteforge.setorabackend.appointment.*;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.model.Category;
@@ -31,6 +36,7 @@ import com.byteforge.setorabackend.business.repository.BusinessRepository;
 import com.byteforge.setorabackend.business.repository.CategoryRepository;
 import com.byteforge.setorabackend.common.DateTimeInterval;
 import com.byteforge.setorabackend.common.TimeInterval;
+import com.byteforge.setorabackend.common.event.ActionType;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.model.UnavailableSlot;
 import com.byteforge.setorabackend.employees.model.UnavailableType;
@@ -38,6 +44,8 @@ import com.byteforge.setorabackend.employees.model.WorkSchedule;
 import com.byteforge.setorabackend.employees.repository.EmployeeRepository;
 import com.byteforge.setorabackend.employees.repository.UnavailableSlotRepository;
 import com.byteforge.setorabackend.employees.repository.WorkScheduleRepository;
+import com.byteforge.setorabackend.preferredBusiness.PreferredBusiness;
+import com.byteforge.setorabackend.preferredBusiness.PreferredBusinessRepository;
 import com.byteforge.setorabackend.review.*;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.ServiceItemRepository;
@@ -55,6 +63,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -67,6 +76,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 @Slf4j
 @Component
@@ -246,6 +256,9 @@ public class DataSeeder implements CommandLineRunner {
     private final AppointmentRepository appointmentRepository;
     private final UnavailableSlotRepository unavailableSlotRepository;
     private final ReviewRepository reviewRepository;
+    private final PreferredBusinessRepository preferredBusinessRepository;
+    private final ActionHistoryRepository actionHistoryRepository;
+    private final JsonMapper jsonMapper;
     private final JdbcTemplate jdbcTemplate;
 
     private int userCounter = 0;
@@ -271,6 +284,18 @@ public class DataSeeder implements CommandLineRunner {
 
         List<User> clients = seedClients(10);
 
+        // Track owned businesses per user and keep all seeded businesses for saved/history distribution
+        User client1 = clients.get(0);
+        User client2 = clients.get(1);
+        User client3 = clients.get(2);
+        User multiOwner = null;
+
+        Map<Integer, List<Business>> ownedBusinessesByUserId = new LinkedHashMap<>();
+        for (User client : clients) {
+            ownedBusinessesByUserId.put(client.getId(), new ArrayList<>());
+        }
+        List<Business> allBusinesses = new ArrayList<>();
+
         List<Employee> allEmployees = new ArrayList<>();
 
         LocalDate nextMonday = LocalDate.now(ZONE).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
@@ -280,14 +305,30 @@ public class DataSeeder implements CommandLineRunner {
         LocalDate pastAnchorMonday = nextMonday.minusWeeks(2);
 
         for (int i = 0; i < TOTAL_BUSINESSES; i++) {
-
-            // Create business owner.
-            User owner = seedUser("Owner", "Business" + (i + 1), "owner" + (i + 1) + "@setora.test");
+            User owner;
+            if (i <= 3) {
+                if (multiOwner == null) {
+                    multiOwner = seedUser("Owner", "Business1", "owner1@setora.test");
+                }
+                owner = multiOwner;
+            } else if ((i >= 10 && i <= 13) || (i >= TOTAL_BUSINESSES - 14 && i < TOTAL_BUSINESSES - 10)) {
+                owner = client1;
+            } else if ((i >= 14 && i <= 17) || (i >= TOTAL_BUSINESSES - 10 && i < TOTAL_BUSINESSES - 7)) {
+                owner = client2;
+            } else if ((i >= 18 && i <= 20) || (i >= TOTAL_BUSINESSES - 7 && i < TOTAL_BUSINESSES - 5)) {
+                owner = client3;
+            } else {
+                owner = seedUser("Owner", "Business" + (i + 1), "owner" + (i + 1) + "@setora.test");
+            }
 
             // Assign businesses evenly across locations.
             String categoryName = BUSINESS_CATEGORIES.get(i % BUSINESS_CATEGORIES.size());
 
             Business business = seedBusiness(owner, categoriesByName.get(categoryName), i);
+            allBusinesses.add(business);
+            if (ownedBusinessesByUserId.containsKey(owner.getId())) {
+                ownedBusinessesByUserId.get(owner.getId()).add(business);
+            }
 
             // speed up seeding. We do not need detailed info for all - kept only the first 15 businesses that show in
             // FE with full details.
@@ -445,6 +486,10 @@ public class DataSeeder implements CommandLineRunner {
         // Create recurring breaks and specific unavailable slots.
         seedUnavailableSlots(allEmployees);
 
+        // Seed saved businesses and action history entries across all 10 clients
+        Map<Integer, List<Business>> savedBusinessesByUserId = seedAllPreferredBusinesses(clients, allBusinesses);
+        seedAllActionHistory(clients, ownedBusinessesByUserId, savedBusinessesByUserId);
+
         log.info("Development data seeding completed.");
         log.info("Categories: {}", categoryRepository.count());
         log.info("Service types: {}", serviceTypeRepository.count());
@@ -456,6 +501,8 @@ public class DataSeeder implements CommandLineRunner {
         log.info("Work schedules: {}", workScheduleRepository.count());
         log.info("Unavailable slots: {}", unavailableSlotRepository.count());
         log.info("Users: {}", userRepository.count());
+        log.info("Preferred businesses: {}", preferredBusinessRepository.count());
+        log.info("Action history entries: {}", actionHistoryRepository.count());
     }
 
     private Map<String, Category> seedCategories() {
@@ -819,5 +866,134 @@ public class DataSeeder implements CommandLineRunner {
                         client, employee, service, appointmentDate, appointmentTime, AppointmentStatus.CONFIRMED);
             }
         }
+    }
+
+    // Seeds saved businesses across all 10 clients
+    private Map<Integer, List<Business>> seedAllPreferredBusinesses(List<User> clients, List<Business> allBusinesses) {
+        int[] savedCounts = {15, 12, 10, 8, 8, 8, 8, 7, 7, 7};
+        Map<Integer, List<Business>> savedByUserId = new LinkedHashMap<>();
+        List<PreferredBusiness> entries = new ArrayList<>();
+
+        for (int cIdx = 0; cIdx < clients.size(); cIdx++) {
+            User client = clients.get(cIdx);
+            int targetCount = savedCounts[cIdx];
+            List<Business> userSaved = new ArrayList<>();
+
+            // Start from detailed businesses at the end (indices 85..99) then wrap around, skipping owned ones
+            int cursor = (TOTAL_BUSINESSES - 15 + cIdx * 3) % TOTAL_BUSINESSES;
+            int checked = 0;
+            while (userSaved.size() < targetCount && checked < TOTAL_BUSINESSES) {
+                Business candidate = allBusinesses.get(cursor);
+                if (candidate.getOwner().getId() != client.getId()) {
+                    userSaved.add(candidate);
+                    PreferredBusiness preferred = new PreferredBusiness();
+                    preferred.setUser(client);
+                    preferred.setBusiness(candidate);
+                    entries.add(preferred);
+                }
+                cursor = (cursor + 1) % TOTAL_BUSINESSES;
+                checked++;
+            }
+
+            savedByUserId.put(client.getId(), userSaved);
+        }
+
+        preferredBusinessRepository.saveAll(entries);
+        return savedByUserId;
+    }
+
+    // Seeds action history entries across all 10 clients
+    private void seedAllActionHistory(
+            List<User> clients,
+            Map<Integer, List<Business>> ownedByUserId,
+            Map<Integer, List<Business>> savedByUserId) {
+        int[] entryCounts = {25, 20, 15, 9, 9, 9, 9, 8, 8, 8};
+        ActionType[] clientActions = {
+            ActionType.APPOINTMENT_CREATED,
+            ActionType.APPOINTMENT_UPDATED,
+            ActionType.REVIEW_CREATED,
+            ActionType.APPOINTMENT_CANCELLED,
+            ActionType.REVIEW_DELETED
+        };
+
+        Instant now = Instant.now();
+        List<ActionHistoryEntry> allEntries = new ArrayList<>();
+
+        for (int cIdx = 0; cIdx < clients.size(); cIdx++) {
+            User actor = clients.get(cIdx);
+            int targetCount = entryCounts[cIdx];
+            List<Business> owned = ownedByUserId.getOrDefault(actor.getId(), List.of());
+            List<Business> saved = savedByUserId.getOrDefault(actor.getId(), List.of());
+
+            int generated = 0;
+
+            // Log BUSINESS_CREATED for each business owned by this user
+            for (Business ownedBiz : owned) {
+                if (generated >= targetCount) break;
+                allEntries.add(buildActionHistoryEntry(
+                        actor.getId(),
+                        ActionType.BUSINESS_CREATED,
+                        Map.of(
+                                "businessId", ownedBiz.getId(),
+                                "businessName", ownedBiz.getName(),
+                                "slug", ownedBiz.getSlug()),
+                        now.minus(30L - generated, ChronoUnit.DAYS)));
+                generated++;
+            }
+
+            // Fill remaining entries with realistic appointment and review actions against saved businesses
+            while (generated < targetCount && !saved.isEmpty()) {
+                Business targetBiz = saved.get(generated % saved.size());
+                ActionType type = clientActions[generated % clientActions.length];
+
+                Map<String, Object> payload =
+                        switch (type) {
+                            case APPOINTMENT_CREATED, APPOINTMENT_UPDATED ->
+                                Map.of(
+                                        "businessId", targetBiz.getId(),
+                                        "businessName", targetBiz.getName(),
+                                        "status", AppointmentStatus.CONFIRMED.name());
+                            case APPOINTMENT_CANCELLED ->
+                                Map.of(
+                                        "businessId", targetBiz.getId(),
+                                        "businessName", targetBiz.getName(),
+                                        "status", AppointmentStatus.CANCELLED.name());
+                            case REVIEW_CREATED ->
+                                Map.of(
+                                        "businessId", targetBiz.getId(),
+                                        "businessName", targetBiz.getName(),
+                                        "rating", 4 + (generated % 2));
+                            case REVIEW_DELETED ->
+                                Map.of(
+                                        "businessId", targetBiz.getId(),
+                                        "businessName", targetBiz.getName());
+                            default ->
+                                Map.of(
+                                        "businessId", targetBiz.getId(),
+                                        "businessName", targetBiz.getName());
+                        };
+
+                allEntries.add(buildActionHistoryEntry(
+                        actor.getId(), type, payload, now.minus((targetCount - generated) * 6L, ChronoUnit.HOURS)));
+                generated++;
+            }
+        }
+
+        actionHistoryRepository.saveAll(allEntries);
+    }
+
+    private ActionHistoryEntry buildActionHistoryEntry(
+            Integer actorId, ActionType type, Map<String, Object> payload, Instant occurredAt) {
+        ActionHistoryEntry entry = new ActionHistoryEntry();
+        entry.setActorId(actorId);
+        entry.setType(type);
+        entry.setTitle(type.getTitle());
+        entry.setPayload(toJson(payload));
+        entry.setOccurredAt(occurredAt);
+        return entry;
+    }
+
+    private String toJson(Map<String, Object> payload) {
+        return jsonMapper.writeValueAsString(payload);
     }
 }
