@@ -107,6 +107,11 @@ public class GlobalExceptionHandler {
     // STANDARD EXCEPTIONS
     // ==========================================
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<@NonNull ApiErrorResponse> handleInvalidArgument(IllegalArgumentException ex) {
+        return error(HttpStatus.BAD_REQUEST, "INVALID_INPUT", ex.getMessage(), "");
+    }
+
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<@NonNull ApiErrorResponse> handleNotFound(EntityNotFoundException ex) {
         return error(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage(), "");
@@ -137,6 +142,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<@NonNull ApiErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
         return error(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST", "The request body is missing or malformed.", "");
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<@NonNull ApiErrorResponse> handleConflict(ConflictException ex) {
+        return error(HttpStatus.CONFLICT, "CONFLICT", ex.getMessage(), "");
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

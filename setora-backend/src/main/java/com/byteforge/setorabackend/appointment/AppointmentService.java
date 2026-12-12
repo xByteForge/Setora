@@ -13,6 +13,7 @@ import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.model.WorkSchedule;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
+import com.byteforge.setorabackend.error.exceptions.ConflictException;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
@@ -181,6 +182,7 @@ public class AppointmentService {
         Business business = service.getBusiness();
 
         BusinessConsistency.requireEmployeeWorksForService(employee, service);
+        validateEmployeeService(employee, service);
 
         if (request.businessId() != null) {
             BusinessConsistency.requireServiceInBusiness(service, request.businessId());
@@ -239,6 +241,7 @@ public class AppointmentService {
 
         Business business = service.getBusiness();
 
+        validateEmployeeService(employee, service);
         BusinessConsistency.requireEmployeeWorksForService(employee, service);
         BusinessConsistency.requireServiceInBusiness(service, request.businessId());
         DateTimeUtils.requireAppointmentDateAfterLocalBusinessTime(
@@ -319,6 +322,17 @@ public class AppointmentService {
 
     public List<Appointment> findByBusinessIdAndDateRange(Integer businessId, Instant start, Instant end) {
         return appointmentRepository.findByBusinessIdAndDateRange(businessId, start, end);
+    }
+
+    private void validateEmployeeService(Employee employee, ServiceItem service) {
+        if (!employee.isActive() || employee.getUser().isDeleted())
+            throw new ConflictException("Employee is not active");
+
+        if (!service.isActive()) throw new ConflictException("Service is inactive");
+
+        boolean assigned = employee.getServiceItems().stream().anyMatch(item -> item.getId() == service.getId());
+
+        if (!assigned) throw new ConflictException("Employee is not assigned to this service");
     }
 
     public List<Appointment> findByEmployeeIdInInterval(int employeeId, Instant start, Instant end) {

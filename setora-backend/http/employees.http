@@ -3,29 +3,36 @@
 @employeeId = 1
 @businessId = 1
 @slotId = 1
+@accessToken = long_string
 
 ### 0. Obține toți angajații unui business (path variable)
 GET {{host}}/api/businesses/{{businessId}}/employees
+Authorization: Bearer {{accessToken}}
 Accept: application/json
 
 ### 0b. Obține toți angajații unui business (query param)
 GET {{baseUrl}}?businessId={{businessId}}
+Authorization: Bearer {{accessToken}}
 Accept: application/json
 
 ### 1. Obține orele de lucru pentru un angajat
 GET {{baseUrl}}/{{employeeId}}/working-hours
+Authorization: Bearer {{accessToken}}
 Accept: application/json
 
 ### 2. Obține sloturile indisponibile (pentru o dată specifică)
 GET {{baseUrl}}/{{employeeId}}/unavailable-slots?date=2026-11-20
+Authorization: Bearer {{accessToken}}
 Accept: application/json
 
 ### 3. Obține sloturile indisponibile (pentru un interval from-to)
 GET {{baseUrl}}/{{employeeId}}/unavailable-slots?from=2026-11-16&to=2026-11-22
+Authorization: Bearer {{accessToken}}
 Accept: application/json
 
 ### 4. Creează un nou slot indisponibil (ex: concediu one-off)
 POST {{baseUrl}}/{{employeeId}}/unavailable-slots
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -37,5 +44,56 @@ Content-Type: application/json
   "end": "17:00:00"
 }
 
-### 5. Șterge un slot indisponibil
-DELETE {{baseUrl}}/{{employeeId}}/unvavailable-slots/{{slotId}}
+### 5. Sterge un slot indisponibil
+DELETE {{baseUrl}}/{{employeeId}}/unavailable-slots/{{slotId}}
+Authorization: Bearer {{accessToken}}
+
+### 6. Obtine angajatii unui business cu paginare
+GET {{host}}/api/businesses/{{businessId}}/employees/page?page=0&size=3
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### 7. Obtine un angajat dupa ID
+GET {{host}}/api/businesses/{{businessId}}/employees/{{employeeId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### 8. Creeaza un angajat si contul de utilizator
+POST {{host}}/api/businesses/{{businessId}}/employees
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "user": {
+    "firstName": "Ninel",
+    "lastName": "Alecu",
+    "email": "idk@kinda.ig",
+    "phoneNumber": "0741162829",
+    "password": "very cool",
+    "role": "EMPLOYEE"
+  },
+  "employmentRole": "Ceva pe acolo"
+}
+
+### 9. Actualizeaza un angajat
+PUT {{host}}/api/businesses/{{businessId}}/employees/{{employeeId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "employmentRole": "Mai ceva pe acolo",
+  "active": true
+}
+
+### 10. Actualizeaza serviciile atribuite unui angajat (inlocuieite lista existenta)
+PUT {{host}}/api/businesses/{{businessId}}/employees/{{employeeId}}/services
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "serviceIds": [1, 2]
+}
+
+### 11. Șterge un angajat
+DELETE {{host}}/api/businesses/{{businessId}}/employees/{{employeeId}}
+Authorization: Bearer {{accessToken}}

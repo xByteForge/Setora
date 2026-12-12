@@ -3,28 +3,44 @@ package com.byteforge.setorabackend.employees.service;
 import com.byteforge.setorabackend.appointment.Appointment;
 import com.byteforge.setorabackend.appointment.AppointmentRepository;
 import com.byteforge.setorabackend.appointment.AppointmentStatus;
+import com.byteforge.setorabackend.business.model.Business;
+import com.byteforge.setorabackend.business.repository.BusinessRepository;
+import com.byteforge.setorabackend.common.PaginationParams;
 import com.byteforge.setorabackend.common.TimeInterval;
 import com.byteforge.setorabackend.employees.model.*;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos.*;
 import com.byteforge.setorabackend.employees.repository.*;
+import com.byteforge.setorabackend.error.exceptions.ConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.ServiceItemRepository;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
 import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
+import com.byteforge.setorabackend.user.User;
+import com.byteforge.setorabackend.user.UserRepository;
+import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class EmployeeService {
     private static final long MAX_RANGE_DAYS = 366;
 
@@ -33,6 +49,10 @@ public class EmployeeService {
     private final UnavailableSlotRepository unavailableSlotRepository;
     private final AppointmentRepository appointmentRepository;
     private final ServiceItemMapper serviceItemMapper;
+    private final BusinessRepository businessRepository;
+    private final UserService userService;
+    private final UserRepository userRepository;
+    private final ServiceItemRepository serviceItemRepository;
 
     @Transactional(readOnly = true)
     public WorkingHours getWorkingHours(int employeeId) {
@@ -237,7 +257,9 @@ public class EmployeeService {
         return employeeRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Employee not found"));
     }
 
-    /** Must be called inside a transaction; the row lock is held until it ends. */
+    /**
+     * Must be called inside a transaction; the row lock is held until it ends.
+     */
     public Employee findByIdForUpdate(int id) {
         return employeeRepository
                 .findByIdForUpdate(id)
@@ -270,6 +292,168 @@ public class EmployeeService {
                 .filter(ServiceItem::isActive)
                 .sorted(Comparator.comparing(ServiceItem::getName))
                 .map(serviceItemMapper::toResponseDto)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<EmployeeResponseDto> getEmployeesByBusinessIdPaginated(int businessId, PaginationParams pageParams) {
+        if (!businessRepository.existsById(businessId)) throw new EntityNotFoundException("Business not found");
+
+        PageRequest pageable = PageRequest.of(pageParams.page(), pageParams.size(), Sort.by(Sort.Direction.ASC, "id"));
+
+        return employeeRepository.findByBusinessId(businessId, pageable).map(EmployeeResponseDto::from);
+    }
+
+    private Business findOwnedBusiness(int businessId, int currentUserId) {
+        Business business = businessRepository
+                .findById(businessId)
+                .orElseThrow(() -> new EntityNotFoundException("Business not found"));
+
+        if (business.getOwner().getId() != currentUserId)
+            throw new AccessDeniedException("You cannot manage this business");
+
+        return business;
+    }
+
+    private Employee findEmployeeForBusiness(int businessId, int employeeId) {
+        return employeeRepository
+                .findByIdAndBusinessId(employeeId, businessId)
+                .orElseThrow(() -> new EntityNotFoundException("Employee not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public EmployeeResponseDto getEmployeeByBusinessId(int businessId, int employeeId) {
+        return EmployeeResponseDto.from(findEmployeeForBusiness(businessId, employeeId));
+    }
+
+    @Transactional
+    public EmployeeResponseDto createEmployee(int businessId, int currentUserId, CreateEmployeeRequestDto request) {
+        Business business = findOwnedBusiness(businessId, currentUserId);
+
+        if (request == null || request.userId() == null || request.userId() <= 0)
+            throw badRequest("A valid userId is required");
+
+        User user = userRepository
+                .findById(request.userId())
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+
+        if (user.isDeleted()) throw new EntityNotFoundException("User not found");
+
+        if (employeeRepository.existsByUserIdAndBusinessId(user.getId(), businessId))
+            throw new ConflictException("User is already registered as an employee");
+
+        Employee employee = new Employee();
+        employee.setBusiness(business);
+        employee.setUser(user);
+        employee.setEmploymentRole(
+                request.employmentRole() == null
+                        ? null
+                        : request.employmentRole().trim());
+        employee.setActive(true);
+
+        Employee saved = employeeRepository.saveAndFlush(employee);
+
+        log.info("Employee created: employeeId={}, businessId={}, userId={}", saved.getId(), businessId, user.getId());
+        return EmployeeResponseDto.from(saved);
+    }
+
+    @Transactional
+    public EmployeeResponseDto updateEmployee(
+            int businessId, int employeeId, int currentUserId, UpdateEmployeeRequestDto request) {
+        findOwnedBusiness(businessId, currentUserId);
+
+        Employee employee = findEmployeeForBusiness(businessId, employeeId);
+
+        if (request == null) throw new IllegalArgumentException("Employee update details are required");
+
+        if (request.user() != null) throw badRequest("User account details cannot be modified here");
+
+        if (request.employmentRole() == null && request.active() == null)
+            throw badRequest("At least one employee field must be provided");
+
+        if (request.employmentRole() != null)
+            employee.setEmploymentRole(request.employmentRole().trim());
+
+        if (request.active() != null) employee.setActive(request.active());
+
+        Employee saved = employeeRepository.saveAndFlush(employee);
+
+        log.info("Employee updated: employeeId={}, businessId={}", employeeId, businessId);
+        return EmployeeResponseDto.from(saved);
+    }
+
+    @Transactional
+    public void deleteEmployee(int businessId, int employeeId, int currentUserId) {
+        findOwnedBusiness(businessId, currentUserId);
+
+        Employee employee = findEmployeeForBusiness(businessId, employeeId);
+
+        if (appointmentRepository.existsByEmployeeId(employeeId))
+            throw new ConflictException("Cannot delete an employee with appointment history");
+
+        try {
+            unavailableSlotRepository.deleteAll(unavailableSlotRepository.findByEmployeeId(employeeId));
+            workScheduleRepository.deleteAll(workScheduleRepository.findByEmployeeId(employeeId));
+
+            employee.getServiceItems().clear();
+            employeeRepository.delete(employee);
+            employeeRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException("Employee is still referenced by other records", e);
+        }
+
+        log.info("Employee deleted: employeeId={}, businessId={}", employeeId, businessId);
+    }
+
+    @Transactional
+    public EmployeeResponseDto updateEmployeeServices(
+            int businessId, int employeeId, int currentUserId, UpdateEmployeeServicesRequestDto request) {
+        findOwnedBusiness(businessId, currentUserId);
+
+        Employee employee = findEmployeeForBusiness(businessId, employeeId);
+
+        if (request == null || request.serviceIds() == null)
+            throw new IllegalArgumentException("Service IDs are required");
+
+        if (request.serviceIds().contains(null)) throw new IllegalArgumentException("Service IDs cannot contain null");
+
+        Set<Integer> ids = new HashSet<>(request.serviceIds());
+        List<ServiceItem> services = serviceItemRepository.findAllById(ids);
+
+        if (services.size() != ids.size()) throw new EntityNotFoundException("One or more services were not found");
+
+        for (ServiceItem service : services)
+            if (service.getBusiness().getId() != businessId)
+                throw new IllegalArgumentException("All services must belong to the employee's business");
+
+        employee.getServiceItems().clear();
+        employee.getServiceItems().addAll(services);
+
+        Employee saved = employeeRepository.saveAndFlush(employee);
+
+        log.info("Employee services updated: employeeId={}, businessId={}", employeeId, businessId);
+        return EmployeeResponseDto.from(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EmployeeCandidateResponseDto> searchEmployeeCandidates(
+            int businessId, int currentUserId, String query) {
+        findOwnedBusiness(businessId, currentUserId);
+
+        if (query == null || query.trim().length() < 2) return List.of();
+
+        String normalizedQuery = query.trim().toLowerCase();
+
+        if (normalizedQuery.matches("[+0-9\\s().-]+")
+                && normalizedQuery.replaceAll("\\D", "").length() < 7) // so we don't get very broad number searches
+        return List.of();
+
+        if (normalizedQuery.length() > 80) throw badRequest("Search query is too long");
+
+        List<User> users = userRepository.searchEmployeeCandidates(businessId, normalizedQuery, PageRequest.of(0, 10));
+
+        return users.stream()
+                .map(user -> new EmployeeCandidateResponseDto(user.getId(), user.getName()))
                 .toList();
     }
 }
