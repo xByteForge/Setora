@@ -718,7 +718,9 @@
     "EXPAND_MAP": "Expand map",
     "COLLAPSE_MAP": "Collapse map",
     "LATITUDE": "Latitude",
-    "LONGITUDE": "Longitude"
+    "LONGITUDE": "Longitude",
+    "REVIEW_SUBMITTED": "Your review has been submitted.",
+    "REVIEW_SUBMIT_ERROR": "Could not submit your review. Please try again."
   },
   "SAVED": {
     "TITLE": "Saved Businesses",

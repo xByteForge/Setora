@@ -36,6 +36,7 @@ import { BusinessServicesComponent } from './business-services/business-services
 import { BusinessTeamComponent } from './business-team/business-team.component';
 import { EmployeeServicesModalComponent } from './employee-services-modal/employee-services-modal.component';
 import { BookingModalComponent } from './booking-modal/booking-modal.component';
+import { ToastService } from '../../core/services/toast.service';
 
 interface ReviewData {
   summary: ReviewSummary;
@@ -70,6 +71,7 @@ export class BusinessDetailComponent {
   private readonly favorites = inject(FavoriteService);
   private readonly crumbs = inject(BreadcrumbService);
   private readonly users = inject(UserService);
+  private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly failed = signal(false);
@@ -171,9 +173,15 @@ export class BusinessDetailComponent {
     this.reviewApi
       .create(id, input)
       .pipe(
+        catchError((err) => {
+          this.toast.show('BUSINESS_DETAIL.REVIEW_SUBMIT_ERROR');
+          return EMPTY;
+        }),
         switchMap(() => this.reviewData$(id)),
-        tap((data) => this.applyReviewData(data)),
-        catchError(() => EMPTY),
+        tap((data) => {
+          this.applyReviewData(data);
+          this.toast.show('BUSINESS_DETAIL.REVIEW_SUBMITTED');
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();

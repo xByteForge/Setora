@@ -718,7 +718,9 @@
     "EXPAND_MAP": "Extinde harta",
     "COLLAPSE_MAP": "Restrânge harta",
     "LATITUDE": "Latitudine",
-    "LONGITUDE": "Longitudine"
+    "LONGITUDE": "Longitudine",
+    "REVIEW_SUBMITTED": "Recenzia ta a fost trimisă.",
+    "REVIEW_SUBMIT_ERROR": "Recenzia nu a putut fi trimisă. Încearcă din nou."
   },
   "SAVED": {
     "TITLE": "Afaceri salvate",

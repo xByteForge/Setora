@@ -69,7 +69,7 @@ export class ReviewFormComponent {
       rating: this.rating(),
       comment: v.comment.trim(),
     });
-    this.form.reset();
+    this.form.reset({ appointmentId: 0, comment: '' });
     this.rating.set(0);
   }
 }
