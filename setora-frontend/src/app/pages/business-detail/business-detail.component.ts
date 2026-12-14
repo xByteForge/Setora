@@ -173,7 +173,7 @@ export class BusinessDetailComponent {
     this.reviewApi
       .create(id, input)
       .pipe(
-        catchError((err) => {
+        catchError(() => {
           this.toast.show('BUSINESS_DETAIL.REVIEW_SUBMIT_ERROR');
           return EMPTY;
         }),
