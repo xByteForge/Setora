@@ -5,6 +5,7 @@
   --tone-text: var(--appt-confirmed-text);
 
   position: absolute;
+  z-index: 1;
   box-sizing: border-box;
   min-width: 0;
   padding: 4px 8px;
@@ -46,6 +47,7 @@
 
 /* Programarea deschisă în panoul de detalii (se activează cu [class.selected]). */
 :host(.selected) {
+  z-index: 2;
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }

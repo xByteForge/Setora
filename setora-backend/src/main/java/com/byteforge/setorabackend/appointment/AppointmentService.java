@@ -1,15 +1,19 @@
 package com.byteforge.setorabackend.appointment;
 
 import com.byteforge.setorabackend.appointment.dtos.*;
+import com.byteforge.setorabackend.appointment.events.AppointmentSnapshot;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.service.BusinessService;
 import com.byteforge.setorabackend.common.BusinessConsistency;
 import com.byteforge.setorabackend.common.DateTimeInterval;
 import com.byteforge.setorabackend.common.DateTimeUtils;
 import com.byteforge.setorabackend.common.TimeInterval;
+import com.byteforge.setorabackend.common.event.ActionType;
+import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.model.WorkSchedule;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
+import com.byteforge.setorabackend.error.exceptions.ConflictException;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
@@ -28,6 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -43,6 +48,7 @@ public class AppointmentService {
     private final ServiceItemService serviceItemService;
     private final EmployeeService employeeService;
     private final UserService userService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public AppointmentsTodaySummaryDto getDailySummary(int businessId, LocalDate date) {
         if (businessId <= 0) {
@@ -84,11 +90,13 @@ public class AppointmentService {
     }
 
     @Transactional
-    public AppointmentResponseDto cancelAppointment(int id) {
+    public AppointmentResponseDto cancelAppointment(int id, int actorId) {
         if (id <= 0) throw new InvalidInputException("Appointment id must be positive");
         Appointment appointment = appointmentRepository
                 .findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
+
+        AppointmentAccess.requireCanManage(actorId, appointment);
 
         if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
             throw new InvalidStateException("Appointment is already cancelled");
@@ -97,17 +105,22 @@ public class AppointmentService {
         appointment.setStatus(AppointmentStatus.CANCELLED);
         Appointment savedAppointment = appointmentRepository.save(appointment);
 
+        eventPublisher.publishEvent(
+                DomainEvent.of(ActionType.APPOINTMENT_CANCELLED, actorId, AppointmentSnapshot.from(savedAppointment)));
+
         return AppointmentMapper.toResponseDto(savedAppointment);
     }
 
     @Transactional
-    public AppointmentResponseDto updateAppointment(int id, UpdateAppointmentRequestDto request) {
+    public AppointmentResponseDto updateAppointment(int id, UpdateAppointmentRequestDto request, int actorId) {
         if (id <= 0) {
             throw new InvalidInputException("Id must be positive");
         }
         Appointment appointment = appointmentRepository
                 .findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
+
+        AppointmentAccess.requireCanManage(actorId, appointment);
 
         if (appointment.getStatus() == AppointmentStatus.CANCELLED
                 || appointment.getStatus() == AppointmentStatus.UNAVAILABLE) {
@@ -141,11 +154,14 @@ public class AppointmentService {
 
         Appointment savedAppointment = appointmentRepository.save(appointment);
 
+        eventPublisher.publishEvent(
+                DomainEvent.of(ActionType.APPOINTMENT_UPDATED, actorId, AppointmentSnapshot.from(savedAppointment)));
+
         return AppointmentMapper.toResponseDto(savedAppointment);
     }
 
     @Transactional
-    public AppointmentResponseDto createAppointment(@Valid CreateAppointmentRequestDto request) {
+    public AppointmentResponseDto createAppointment(@Valid CreateAppointmentRequestDto request, int actorId) {
         if (request == null) {
             throw new InvalidInputException("Request body is required");
         }
@@ -166,16 +182,24 @@ public class AppointmentService {
             throw new InvalidInputException("startTime is required");
         }
 
+        // a client without an account is booked through createGuestAppointment
+        if (request.clientId() == null) {
+            throw new InvalidInputException("clientId is required");
+        }
+
         ServiceItem service = serviceItemService.findById(request.serviceId());
         Employee employee = employeeService.findByIdForUpdate(request.employeeId());
 
         Business business = service.getBusiness();
 
         BusinessConsistency.requireEmployeeWorksForService(employee, service);
+        validateEmployeeService(employee, service);
 
         if (request.businessId() != null) {
             BusinessConsistency.requireServiceInBusiness(service, request.businessId());
         }
+
+        AppointmentAccess.requireCanBook(actorId, request.clientId(), employee);
 
         User client = null;
         String clientName = null;
@@ -245,6 +269,8 @@ public class AppointmentService {
 
         try {
             Appointment saved = appointmentRepository.save(appointment);
+            eventPublisher.publishEvent(
+                    DomainEvent.of(ActionType.APPOINTMENT_CREATED, actorId, AppointmentSnapshot.from(saved)));
             return AppointmentMapper.toResponseDto(saved);
         } catch (DataIntegrityViolationException e) {
             throw new DataConflictException("Appointment data violates database constraints", e);
@@ -252,18 +278,23 @@ public class AppointmentService {
     }
 
     @Transactional
-    public AppointmentResponseDto createGuestAppointment(@Valid CreateAppointmentGhostClientRequestDto request) {
+    public AppointmentResponseDto createGuestAppointment(
+            @Valid CreateAppointmentGhostClientRequestDto request, int actorId) {
         ServiceItem service = serviceItemService.findById(request.serviceId());
         Employee employee = employeeService.findByIdForUpdate(request.employeeId());
 
         Business business = service.getBusiness();
 
+        validateEmployeeService(employee, service);
         BusinessConsistency.requireEmployeeWorksForService(employee, service);
         BusinessConsistency.requireServiceInBusiness(service, request.businessId());
 
         ZoneId timezone = business.getTimezone() != null ? business.getTimezone() : ZoneId.of("Europe/Bucharest");
         DateTimeUtils.requireAppointmentDateAfterLocalBusinessTime(
                 timezone, request.date().atTime(request.startTime()));
+
+        // phone/walk-in bookings are made by staff only
+        AppointmentAccess.requireCanBook(actorId, null, employee);
 
         Appointment appointment = AppointmentMapper.toEntity(request, employee, service, null, timezone);
 
@@ -277,7 +308,12 @@ public class AppointmentService {
             throw new InvalidStateException("The selected time slot is not available");
         }
 
-        return AppointmentMapper.toResponseDto(appointmentRepository.save(appointment));
+        Appointment saved = appointmentRepository.save(appointment);
+
+        eventPublisher.publishEvent(
+                DomainEvent.of(ActionType.APPOINTMENT_CREATED, actorId, AppointmentSnapshot.from(saved)));
+
+        return AppointmentMapper.toResponseDto(saved);
     }
 
     @Transactional(readOnly = true)
@@ -332,6 +368,17 @@ public class AppointmentService {
 
     public List<Appointment> findByBusinessIdAndDateRange(Integer businessId, Instant start, Instant end) {
         return appointmentRepository.findByBusinessIdAndDateRange(businessId, start, end);
+    }
+
+    private void validateEmployeeService(Employee employee, ServiceItem service) {
+        if (!employee.isActive() || employee.getUser().isDeleted())
+            throw new ConflictException("Employee is not active");
+
+        if (!service.isActive()) throw new ConflictException("Service is inactive");
+
+        boolean assigned = employee.getServiceItems().stream().anyMatch(item -> item.getId() == service.getId());
+
+        if (!assigned) throw new ConflictException("Employee is not assigned to this service");
     }
 
     public List<Appointment> findByEmployeeIdInInterval(int employeeId, Instant start, Instant end) {

@@ -28,6 +28,9 @@ import { MobileMenuService } from '../../services/mobile-menu.service';
 import { UniversalSearchComponent } from '../universal-search/universal-search.component';
 import { AuthService } from '../../services/auth.service';
 import { ConfirmModalComponent } from '../confirm-modal/confirm-modal.component';
+import { BreadcrumbService } from '../../services/breadcrumb.service';
+import { UserService } from '../../services/user.service';
+import { LanguageService } from '../../services/language.service';
 
 export interface Breadcrumb {
   label?: string; // text brut (ex: numele business-ului)
@@ -74,6 +77,10 @@ export class TopbarComponent {
 
   readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('q');
 
+  readonly language = inject(LanguageService);
+  readonly languages = ['ro', 'en'] as const;
+  readonly langMenuOpen = signal(false);
+
   // paginile din rutele active, recalculate la fiecare navigare
   private readonly routeCrumbs = toSignal(
     this.router.events.pipe(
@@ -84,15 +91,15 @@ export class TopbarComponent {
     { initialValue: [] as Breadcrumb[] },
   );
 
-  // numele business-ului + paginile curente
-  protected readonly items = computed<Breadcrumb[]>(() => {
-    const business = this.businessService.current();
-    return [...(business ? [{ label: business.name, url: '/' }] : []), ...this.routeCrumbs()];
-  });
+  private readonly users = inject(UserService);
+  private readonly crumbs = inject(BreadcrumbService);
 
-  readonly languages = ['ro', 'en'];
-  readonly langMenuOpen = signal(false);
-  readonly activeLang = signal(this.transloco.getActiveLang());
+  protected readonly items = computed<Breadcrumb[]>(() => {
+    const override = this.crumbs.override();
+    if (override) return override;
+
+    return [{ label: 'Setora' }, ...this.routeCrumbs()];
+  });
 
   readonly logoutConfirmOpen = signal(false);
 
@@ -118,8 +125,7 @@ export class TopbarComponent {
   }
 
   setLang(lang: string): void {
-    this.transloco.setActiveLang(lang);
-    this.activeLang.set(lang);
+    this.language.setLang(lang);
     this.langMenuOpen.set(false);
   }
 

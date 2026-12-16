@@ -6,8 +6,8 @@ POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "client@gmail.com",
-  "password": "GottaBeAtLeast8#"
+  "email": "client1@setora.test",
+  "password": "#nr1Password"
 }
 
 > {% client.global.set("clientAccessToken", response.body.accessToken); %}
@@ -25,7 +25,7 @@ Content-Type: application/json
 
 {
   "businessId": {{businessId}},
-  "appointmentId": 1,
+  "appointmentId": 464,
   "rating": 5,
   "content": "Very nice experience"
 }

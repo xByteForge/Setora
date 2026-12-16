@@ -8,9 +8,11 @@ import { TopbarComponent } from './core/layout/topbar/topbar.component';
 import { BusinessService } from './core/services/business.service';
 import { CatalogService } from './core/services/catalog.service';
 import { AuthService } from './core/services/auth.service';
+import { ToastComponent } from './core/layout/toast/toast.component';
+import { LanguageService } from './core/services/language.service';
 
 @Component({
-  imports: [RouterOutlet, SidebarComponent, TopbarComponent],
+  imports: [RouterOutlet, SidebarComponent, TopbarComponent, ToastComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -18,6 +20,7 @@ import { AuthService } from './core/services/auth.service';
 export class App {
   protected readonly title = signal('setora-frontend');
   private readonly themeService = inject(ThemeService);
+  private readonly language = inject(LanguageService);
   private readonly businessService = inject(BusinessService);
   private readonly catalog = inject(CatalogService);
   protected readonly auth = inject(AuthService);

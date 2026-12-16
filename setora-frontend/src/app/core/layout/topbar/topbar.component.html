@@ -48,9 +48,9 @@
           <span>{{ t(backLabelKey() ?? 'BUSINESS_REGISTRATION.BACK') }}</span>
         </button>
       }
-    } @else {
-      <app-universal-search class="hide-mobile" />
     }
+
+    <app-universal-search class="hide-mobile" />
 
     <button
       type="button"
@@ -67,19 +67,17 @@
       }
     </button>
 
-    @if (backUrl() === null) {
-      <button
-        type="button"
-        class="icon-btn hide-mobile"
-        (click)="notificationsClicked.emit()"
-        [attr.aria-label]="t('HEADER.NOTIFICATIONS')"
-      >
-        <svg lucideBell [size]="20" aria-hidden="true"></svg>
-        @if (unreadCount() > 0) {
-          <span class="dot" aria-hidden="true"></span>
-        }
-      </button>
-    }
+    <button
+      type="button"
+      class="icon-btn hide-mobile"
+      (click)="notificationsClicked.emit()"
+      [attr.aria-label]="t('HEADER.NOTIFICATIONS')"
+    >
+      <svg lucideBell [size]="20" aria-hidden="true"></svg>
+      @if (unreadCount() > 0) {
+        <span class="dot" aria-hidden="true"></span>
+      }
+    </button>
 
     <div class="lang">
       <button
@@ -90,12 +88,12 @@
         [attr.aria-label]="t('HEADER.LANGUAGE')"
         (click)="langMenuOpen.set(!langMenuOpen())"
       >
-        {{ activeLang().toUpperCase() }}
+        {{ language.currentLang().toUpperCase() }}
       </button>
       @if (langMenuOpen()) {
         <ul class="lang-menu" role="listbox">
           @for (l of languages; track l) {
-            <li role="option" [attr.aria-selected]="l === activeLang()">
+            <li role="option" [attr.aria-selected]="l === language.currentLang()">
               <button type="button" (click)="setLang(l)">{{ l.toUpperCase() }}</button>
             </li>
           }

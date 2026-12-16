@@ -3,6 +3,7 @@ package com.byteforge.setorabackend;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 
 @SpringBootTest(
         properties = {
@@ -15,6 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
             "jwt.secret=41EdPKcZnmQ7Ns9m2XOeehfWEEg04Ec+qmpho7t4pPILF2IQTr1IAklcQ/mdvK8k"
         })
 @ActiveProfiles("test")
+@TestPropertySource(locations = "classpath:application-test.yaml")
 class SetoraBackendApplicationTests {
 
     @Test

@@ -68,7 +68,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
     }
 
     @Test
-    void shouldCreateAppointmentForGuestClientUsingNormalEndpoint() throws Exception {
+    void shouldCreateAppointmentForGuestClientUsingGuestEndpoint() throws Exception {
 
         Map<String, Object> request = validNormalRequest(APPOINTMENT_DATE, GUEST_NORMAL_TIME);
 
@@ -77,7 +77,7 @@ class AppointmentCreationTest extends AbstractAppointmentTest {
         request.put("clientEmail", "guest@example.com");
         request.put("clientPhone", "+40123456789");
 
-        mockMvc.perform(authed(post(URL)
+        mockMvc.perform(authed(post(CREATE_GHOST_URL)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request))))
                 .andExpect(status().isCreated())

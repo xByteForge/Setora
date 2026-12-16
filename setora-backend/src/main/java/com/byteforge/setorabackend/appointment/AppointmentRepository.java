@@ -46,6 +46,11 @@ public interface AppointmentRepository
             @Param("startDate") Instant startDate,
             @Param("endDate") Instant endDate);
 
+    // for cascade check
+    boolean existsByServiceItem_Id(int serviceId);
+
+    boolean existsByEmployeeId(int employeeId);
+
     @Query("""
     SELECT a
     FROM Appointment a

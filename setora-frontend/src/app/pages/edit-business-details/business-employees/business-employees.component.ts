@@ -3,6 +3,7 @@ import {
   Component,
   HostListener,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -18,8 +19,14 @@ import {
   LucidePlus,
   LucideUserMinus,
 } from '@lucide/angular';
+import { Subscription } from 'rxjs';
 import { PaginationComponent } from '../../../core/layout/pagination/pagination.component';
-import { ManagedEmployee, ManagedService } from '../business-management.model';
+import { ExistingUserEmployeeApi } from '../../../core/api/existing-user-employee.api';
+import type {
+  EmployeeSaveEvent,
+  ManagedEmployee,
+  ManagedService,
+} from '../business-management.model';
 
 @Component({
   selector: 'app-business-employees',
@@ -41,45 +48,48 @@ import { ManagedEmployee, ManagedService } from '../business-management.model';
 })
 export class BusinessEmployeesComponent {
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly existingUserApi = inject(ExistingUserEmployeeApi);
+  private lookupSubscription: Subscription | null = null;
+  private readonly candidateResultLimit = 10; // matches the backend's PageRequest.of(0, 10)
 
+  readonly businessId = input.required<number>();
   readonly businessName = input.required<string>();
   readonly employees = input.required<ManagedEmployee[]>();
   readonly services = input.required<ManagedService[]>();
+  readonly servicesLoading = input(false);
+  readonly servicesLoadError = input<string | null>(null);
 
-  readonly employeeSaved = output<{ id: number | null; data: Omit<ManagedEmployee, 'id'> }>();
+  readonly page = input(1);
+  readonly pageSize = input(3);
+  readonly total = input(0);
+  readonly loading = input(false);
+  readonly loadError = input<string | null>(null);
+  readonly mutationPending = input(false);
+  readonly mutationError = input<string | null>(null);
+
+  readonly employeeSaved = output<EmployeeSaveEvent>();
   readonly employeeRemoved = output<number>();
+  readonly pageChanged = output<number>();
+  readonly pageSizeChanged = output<number>();
+  readonly modalOpened = output<void>();
+  readonly retryLoad = output<void>();
 
-  readonly page = signal(1);
-  readonly pageSize = signal(3);
-
-  readonly total = computed(() => this.employees().length);
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
   readonly safePage = computed(() => Math.min(this.page(), this.totalPages()));
-
-  readonly pagedEmployees = computed(() => {
-    const start = (this.safePage() - 1) * this.pageSize();
-    return this.employees().slice(start, start + this.pageSize());
-  });
-
-  readonly servicesById = computed(() => {
-    const map = new Map<number, ManagedService>();
-    for (const s of this.services()) {
-      map.set(s.id, s);
-    }
-    return map;
-  });
+  readonly pagedEmployees = computed(() => this.employees());
+  readonly servicesById = computed(
+    () => new Map(this.services().map((service) => [service.id, service])),
+  );
 
   readonly openMenuId = signal<number | null>(null);
-
-  /* ---------------- Edit / Add modal ---------------- */
-
   readonly formModalOpen = signal(false);
   readonly editingEmployee = signal<ManagedEmployee | null>(null);
   readonly submitted = signal(false);
-
+  readonly resolvingCandidate = signal(false);
   readonly selectedServiceIds = signal<number[]>([]);
   readonly draftPrices = signal<Record<number, number>>({});
   readonly isActiveDraft = signal(true);
+  readonly removeTarget = signal<ManagedEmployee | null>(null);
 
   readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
@@ -87,20 +97,29 @@ export class BusinessEmployeesComponent {
     phone: ['', [Validators.pattern(/^$|^[0-9+][0-9 .()-]{5,18}$/)]],
   });
 
-  /* ---------------- Remove confirmation modal ---------------- */
-
-  readonly removeTarget = signal<ManagedEmployee | null>(null);
+  constructor() {
+    effect(() => {
+      const message = this.mutationError();
+      if (message && (this.formModalOpen() || this.removeTarget() !== null)) {
+        this.notify(message);
+      }
+    });
+    effect(() => {
+      const message = this.loadError();
+      if (message) this.notify(message);
+    });
+  }
 
   employeeServiceNames(employee: ManagedEmployee): string[] {
-    const map = this.servicesById();
+    const services = this.servicesById();
     return employee.serviceIds
-      .map((id) => map.get(id)?.name)
+      .map((id) => services.get(id)?.name)
       .filter((name): name is string => Boolean(name));
   }
 
   toggleMenu(id: number, event: MouseEvent): void {
     event.stopPropagation();
-    this.openMenuId.update((curr) => (curr === id ? null : id));
+    this.openMenuId.update((current) => (current === id ? null : id));
   }
 
   closeMenu(): void {
@@ -108,43 +127,63 @@ export class BusinessEmployeesComponent {
   }
 
   openAddModal(): void {
+    this.modalOpened.emit();
     this.closeMenu();
+    this.cancelLookup();
     this.editingEmployee.set(null);
     this.submitted.set(false);
+    this.form.controls.name.enable({ emitEvent: false });
+    this.form.controls.phone.enable({ emitEvent: false });
     this.form.reset({ name: '', role: '', phone: '' });
     this.selectedServiceIds.set([]);
-    this.draftPrices.set(this.buildInitialPrices({}));
+    this.draftPrices.set(this.buildInitialPrices());
     this.isActiveDraft.set(true);
     this.formModalOpen.set(true);
   }
 
   openEditModal(employee: ManagedEmployee): void {
+    this.modalOpened.emit();
     this.closeMenu();
+    this.cancelLookup();
     this.editingEmployee.set(employee);
     this.submitted.set(false);
-    this.form.reset({
-      name: employee.name,
-      role: employee.role,
-      phone: employee.phone,
-    });
-    const validIds = employee.serviceIds.filter((id) => this.servicesById().has(id));
-    this.selectedServiceIds.set(validIds);
-    this.draftPrices.set(this.buildInitialPrices(employee.servicePrices));
+    this.form.controls.name.enable({ emitEvent: false });
+    this.form.controls.phone.enable({ emitEvent: false });
+    this.form.reset({ name: employee.name, role: employee.role, phone: employee.phone });
+    this.form.controls.name.disable({ emitEvent: false });
+    this.form.controls.phone.disable({ emitEvent: false });
+    this.selectedServiceIds.set(employee.serviceIds.filter((id) => this.servicesById().has(id)));
+    this.draftPrices.set(this.buildInitialPrices());
     this.isActiveDraft.set(employee.active);
     this.formModalOpen.set(true);
   }
 
-  closeFormModal(): void {
+  markCreated(employee: ManagedEmployee): void {
+    this.cancelLookup();
+    this.editingEmployee.set(employee);
+    this.form.controls.name.setValue(employee.name, { emitEvent: false });
+    this.form.controls.phone.setValue(employee.phone, { emitEvent: false });
+    this.form.controls.name.disable({ emitEvent: false });
+    this.form.controls.phone.disable({ emitEvent: false });
+  }
+
+  closeFormModal(force = false): void {
+    if (!force && this.mutationPending()) return;
+    this.cancelLookup();
     this.formModalOpen.set(false);
     this.editingEmployee.set(null);
   }
 
-  private buildInitialPrices(existing: Record<number, number>): Record<number, number> {
-    const result: Record<number, number> = {};
-    for (const s of this.services()) {
-      result[s.id] = existing[s.id] ?? s.price;
-    }
-    return result;
+  private cancelLookup(): void {
+    this.lookupSubscription?.unsubscribe();
+    this.lookupSubscription = null;
+    this.resolvingCandidate.set(false);
+  }
+
+  private buildInitialPrices(): Record<number, number> {
+    const prices: Record<number, number> = {};
+    for (const service of this.services()) prices[service.id] = service.price;
+    return prices;
   }
 
   isServiceSelected(serviceId: number): boolean {
@@ -152,8 +191,9 @@ export class BusinessEmployeesComponent {
   }
 
   toggleService(serviceId: number): void {
-    this.selectedServiceIds.update((list) =>
-      list.includes(serviceId) ? list.filter((id) => id !== serviceId) : [...list, serviceId],
+    if (this.mutationPending() || this.resolvingCandidate()) return;
+    this.selectedServiceIds.update((ids) =>
+      ids.includes(serviceId) ? ids.filter((id) => id !== serviceId) : [...ids, serviceId],
     );
   }
 
@@ -162,76 +202,157 @@ export class BusinessEmployeesComponent {
   }
 
   onPriceChange(serviceId: number, event: Event): void {
-    const raw = Number((event.target as HTMLInputElement).value);
-    const val = Number.isFinite(raw) && raw >= 0 ? raw : 0;
-    this.draftPrices.update((prices) => ({ ...prices, [serviceId]: val }));
+    const value = Number((event.target as HTMLInputElement).value);
+    this.draftPrices.update((prices) => ({
+      ...prices,
+      [serviceId]: Number.isFinite(value) && value >= 0 ? value : 0,
+    }));
   }
 
   toggleActive(): void {
-    this.isActiveDraft.update((v) => !v);
+    if (!this.mutationPending() && !this.resolvingCandidate()) {
+      this.isActiveDraft.update((active) => !active);
+    }
   }
 
   saveEmployee(): void {
+    if (this.mutationPending() || this.resolvingCandidate()) return;
     this.submitted.set(true);
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
 
-    const raw = this.form.getRawValue();
-    const chosenIds = this.selectedServiceIds();
-    const prices: Record<number, number> = {};
-    for (const id of chosenIds) {
-      const base = this.servicesById().get(id)?.price ?? 0;
-      prices[id] = this.draftPrices()[id] ?? base;
+    if (this.servicesLoading() || this.servicesLoadError()) {
+      this.notify('The services have not loaded. Please try again after they are available.');
+      return;
     }
 
-    this.employeeSaved.emit({
-      id: this.editingEmployee()?.id ?? null,
-      data: {
-        name: raw.name.trim(),
-        role: raw.role.trim(),
-        phone: raw.phone.trim(),
-        active: this.isActiveDraft(),
-        serviceIds: chosenIds,
-        servicePrices: prices,
-      },
+    const serviceIds = [...this.selectedServiceIds()];
+
+    const changedPrice = serviceIds.some((id) => {
+      const base = this.servicesById().get(id)?.price;
+      return base !== undefined && this.servicePrice(id, base) !== base;
     });
-    this.closeFormModal();
+    if (changedPrice) {
+      this.notify(
+        'Individual employee prices are not supported yet. Please restore the service prices or edit the base price in Services.',
+      );
+      return;
+    }
+
+    const raw = this.form.getRawValue();
+    const employmentRole = raw.role.trim();
+    const active = this.isActiveDraft();
+    const current = this.editingEmployee();
+
+    if (current) {
+      this.employeeSaved.emit({ id: current.id, employmentRole, active, serviceIds });
+      return;
+    }
+
+    const name = raw.name.trim().replace(/\s+/g, ' ');
+    const phone = raw.phone.trim();
+    const digits = phone.replace(/\D/g, '');
+    if (phone && digits.length < 7) {
+      this.notify(
+        'Enter at least 7 phone digits to identify the existing account, or leave phone blank.',
+      );
+      return;
+    }
+
+    const businessId = this.businessId();
+    if (businessId <= 0) {
+      this.notify('Invalid business ID.');
+      return;
+    }
+
+    this.resolvingCandidate.set(true);
+    this.lookupSubscription = this.existingUserApi
+      .searchCandidates(businessId, phone || name)
+      .subscribe({
+        next: (candidates) => {
+          this.lookupSubscription = null;
+          this.resolvingCandidate.set(false);
+          if (!this.formModalOpen() || this.editingEmployee()) return;
+          if (candidates.length >= this.candidateResultLimit) {
+            this.notify(
+              'Too many matching accounts. Please identify the user with a more specific phone number.',
+            );
+            return;
+          }
+          const exactName = this.normalizeName(name);
+          const matching = candidates.filter(
+            (candidate) => this.normalizeName(candidate.name) === exactName,
+          );
+          if (matching.length === 0) {
+            this.notify(
+              'No matching existing Setora account was found. Check the full name and phone number.',
+            );
+            return;
+          }
+          if (matching.length !== 1) {
+            this.notify(
+              "More than one Setora account has that name. Enter the person's phone number to identify the correct account.",
+            );
+            return;
+          }
+
+          const candidate = matching[0];
+
+          this.employeeSaved.emit({
+            id: null,
+            userId: candidate.userId,
+            employmentRole,
+            active,
+            serviceIds,
+          });
+        },
+        error: () => {
+          this.lookupSubscription = null;
+          this.resolvingCandidate.set(false);
+          if (this.formModalOpen()) {
+            this.notify('Could not search Setora accounts. Check your connection and try again.');
+          }
+        },
+      });
+  }
+
+  private normalizeName(name: string): string {
+    return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+  }
+
+  private notify(message: string): void {
+    if (typeof window !== 'undefined') window.alert(message);
   }
 
   openRemoveModal(employee: ManagedEmployee): void {
+    this.modalOpened.emit();
     this.closeMenu();
     this.removeTarget.set(employee);
   }
 
-  closeRemoveModal(): void {
+  closeRemoveModal(force = false): void {
+    if (!force && this.mutationPending()) return;
     this.removeTarget.set(null);
   }
 
   confirmRemove(): void {
+    if (this.mutationPending()) return;
     const target = this.removeTarget();
-    if (!target) return;
-    this.employeeRemoved.emit(target.id);
-    this.removeTarget.set(null);
-    const nextTotal = Math.max(0, this.total() - 1);
-    const nextMaxPage = Math.max(1, Math.ceil(nextTotal / this.pageSize()));
-    if (this.page() > nextMaxPage) {
-      this.page.set(nextMaxPage);
-    }
+    if (target) this.employeeRemoved.emit(target.id);
   }
 
   showError(field: 'name' | 'role' | 'phone'): boolean {
-    const c = this.form.controls[field];
-    return c.invalid && (c.touched || this.submitted());
+    const control = this.form.controls[field];
+    return control.invalid && (control.touched || this.submitted());
   }
 
-  setPage(p: number): void {
-    this.page.set(p);
+  setPage(page: number): void {
+    this.pageChanged.emit(page);
     this.closeMenu();
   }
 
   setPageSize(size: number): void {
-    this.pageSize.set(size);
-    this.page.set(1);
+    this.pageSizeChanged.emit(size);
     this.closeMenu();
   }
 
@@ -242,12 +363,8 @@ export class BusinessEmployeesComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.removeTarget()) {
-      this.closeRemoveModal();
-    } else if (this.formModalOpen()) {
-      this.closeFormModal();
-    } else if (this.openMenuId() !== null) {
-      this.closeMenu();
-    }
+    if (this.removeTarget()) this.closeRemoveModal();
+    else if (this.formModalOpen()) this.closeFormModal();
+    else if (this.openMenuId() !== null) this.closeMenu();
   }
 }
