@@ -1,0 +1,94 @@
+<section class="card">
+  <h2>{{ 'BUSINESS_DETAIL.CONTACT' | transloco }}</h2>
+
+  <div class="row">
+    <svg lucideMail [size]="18" class="icon" aria-hidden="true"></svg>
+    <div class="text">
+      <span class="label">{{ 'BUSINESS_DETAIL.EMAIL_BUSINESS' | transloco }}</span>
+      <span class="value">{{ business().email }}</span>
+    </div>
+  </div>
+
+  <div class="row">
+    <svg lucidePhone [size]="18" class="icon" aria-hidden="true"></svg>
+    <div class="text">
+      <span class="label">{{ 'BUSINESS_DETAIL.PHONE_BUSINESS' | transloco }}</span>
+      <span class="value">{{ business().phone ?? '—' }}</span>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>{{ 'BUSINESS_DETAIL.LOCATION' | transloco }}</h2>
+
+  <div class="row">
+    <svg lucideMapPin [size]="18" class="icon" aria-hidden="true"></svg>
+    <p class="address">{{ business().location.address }}</p>
+  </div>
+
+  @if (mapsReady() && coords(); as position) {
+    <div class="map-box">
+      <google-map width="100%" height="100%" [center]="position" [zoom]="16" [options]="mapOptions">
+        <map-marker [position]="position" [title]="business().name" [options]="markerOptions" />
+      </google-map>
+    </div>
+
+    <button
+      type="button"
+      class="expand-btn"
+      [attr.aria-expanded]="expanded()"
+      (click)="toggleExpanded()"
+    >
+      <svg lucideMaximize2 [size]="16" aria-hidden="true"></svg>
+      <span>{{ 'BUSINESS_DETAIL.EXPAND_MAP' | transloco }}</span>
+    </button>
+
+    <div class="coords">
+      <p>{{ 'BUSINESS_DETAIL.LATITUDE' | transloco }}: {{ position.lat.toFixed(3) }}° N</p>
+      <p>{{ 'BUSINESS_DETAIL.LONGITUDE' | transloco }}: {{ position.lng.toFixed(3) }}° E</p>
+    </div>
+  } @else {
+    <div class="map-placeholder" aria-hidden="true"></div>
+  }
+</section>
+
+@if (expanded() && mapsReady() && coords(); as position) {
+  <div class="map-modal-backdrop" (click)="toggleExpanded()">
+    <div class="map-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="map-modal-header">
+        <div>
+          <h3>{{ business().name }}</h3>
+          <p class="address">{{ business().location.address }}</p>
+        </div>
+        <button
+          type="button"
+          class="close-btn"
+          [attr.aria-label]="'BUSINESS_DETAIL.COLLAPSE_MAP' | transloco"
+          (click)="toggleExpanded()"
+        >
+          <svg lucideX [size]="20" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="map-modal-body">
+        <google-map
+          width="100%"
+          height="100%"
+          [center]="position"
+          [zoom]="16"
+          [options]="mapOptions"
+        >
+          <map-marker [position]="position" [title]="business().name" [options]="markerOptions" />
+        </google-map>
+      </div>
+
+      <div class="map-modal-footer">
+        <span>{{ position.lat.toFixed(3) }}° N · {{ position.lng.toFixed(3) }}° E</span>
+        <button type="button" class="expand-btn" (click)="toggleExpanded()">
+          <svg lucideMinimize2 [size]="16" aria-hidden="true"></svg>
+          <span>{{ 'BUSINESS_DETAIL.COLLAPSE_MAP' | transloco }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+}

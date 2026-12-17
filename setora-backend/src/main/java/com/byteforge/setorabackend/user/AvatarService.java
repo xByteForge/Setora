@@ -3,7 +3,10 @@ package com.byteforge.setorabackend.user;
 import com.byteforge.setorabackend.common.storage.FileStorageService;
 import com.byteforge.setorabackend.common.storage.ImageProcessor;
 import com.byteforge.setorabackend.common.storage.ImageProfile;
-import com.byteforge.setorabackend.error.exceptions.*;
+import com.byteforge.setorabackend.error.exceptions.AvatarStorageException;
+import com.byteforge.setorabackend.error.exceptions.FileStorageException;
+import com.byteforge.setorabackend.error.exceptions.InvalidAvatarException;
+import com.byteforge.setorabackend.error.exceptions.InvalidFileException;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,14 +17,14 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @Service
-public class AvatarService {
+class AvatarService {
 
     private final UserService userService;
     private final ImageProcessor imageProcessor;
     private final FileStorageService fileStorageService;
     private final String avatarFolder;
 
-    public AvatarService(
+    AvatarService(
             UserService userService,
             ImageProcessor imageProcessor,
             FileStorageService fileStorageService,
@@ -33,9 +36,6 @@ public class AvatarService {
     }
 
     public void storeAvatar(MultipartFile file, int userId) {
-        if (file == null || file.isEmpty()) {
-            throw new InvalidAvatarException("No file received");
-        }
         byte[] png;
         try {
             png = imageProcessor.process(file, ImageProfile.AVATAR);
@@ -71,7 +71,6 @@ public class AvatarService {
     }
 
     public String getAvatarPathByUser(int userId) {
-        if (userId <= 0) throw new InvalidInputException("User id must be positive");
         return userService.getAvatarPathByUser(userId);
     }
 
