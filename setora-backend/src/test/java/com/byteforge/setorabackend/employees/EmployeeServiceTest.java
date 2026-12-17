@@ -362,6 +362,63 @@ class EmployeeServiceTest {
 
     // endregion
 
+    @Test
+    void deletesUnavailableSlotWhenOwnedByEmployee() {
+        int slotId = 55;
+        Employee owner = new Employee();
+        owner.setId(employeeId);
+
+        UnavailableSlot slot = new UnavailableSlot();
+        slot.setId(slotId);
+        slot.setEmployee(owner);
+
+        when(unavailableSlotRepository.findById(slotId)).thenReturn(Optional.of(slot));
+
+        service.deleteUnavailableSlot(employeeId, slotId);
+
+        verify(unavailableSlotRepository).delete(slot);
+    }
+
+    @Test
+    void throwsNotFoundWhenDeletingMissingSlot() {
+        when(unavailableSlotRepository.findById(55)).thenReturn(Optional.empty());
+
+        EntityNotFoundException ex =
+                assertThrows(EntityNotFoundException.class, () -> service.deleteUnavailableSlot(employeeId, 55));
+
+        assertEquals("Unavailable slot not found", ex.getMessage());
+    }
+
+    @Test
+    void throwsNotFoundWhenDeletingSlotOfDifferentEmployee() {
+        int slotId = 55;
+        Employee otherEmployee = new Employee();
+        otherEmployee.setId(employeeId + 1);
+
+        UnavailableSlot slot = new UnavailableSlot();
+        slot.setId(slotId);
+        slot.setEmployee(otherEmployee);
+
+        when(unavailableSlotRepository.findById(slotId)).thenReturn(Optional.of(slot));
+
+        EntityNotFoundException ex =
+                assertThrows(EntityNotFoundException.class, () -> service.deleteUnavailableSlot(employeeId, slotId));
+
+        assertEquals("Unavailable slot not found for this employee", ex.getMessage());
+    }
+
+    @Test
+    void returnsAllActiveEmployeesByServiceId() {
+        Employee emp = createEmployee(10, 5, "Ana", "Pop", "Stylist");
+        when(employeeRepository.findAllByActiveTrueAndServiceItems_Id(100)).thenReturn(List.of(emp));
+
+        List<Employee> result = service.findAllEmployeesByServiceId(100);
+
+        assertEquals(1, result.size());
+        assertEquals(10, result.getFirst().getId());
+        verify(employeeRepository).findAllByActiveTrueAndServiceItems_Id(100);
+    }
+
     private ServiceItem serviceItem(int id, Business business, String name, boolean active) {
         ServiceItem item = new ServiceItem();
         item.setId(id);
