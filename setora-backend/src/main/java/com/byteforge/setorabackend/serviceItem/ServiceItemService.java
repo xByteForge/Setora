@@ -6,7 +6,6 @@ import com.byteforge.setorabackend.business.repository.BusinessRepository;
 import com.byteforge.setorabackend.common.PaginationParams;
 import com.byteforge.setorabackend.employees.repository.EmployeeRepository;
 import com.byteforge.setorabackend.error.exceptions.ConflictException;
-import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.serviceItem.dtos.SaveServiceRequestDto;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
 import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
@@ -34,9 +33,6 @@ public class ServiceItemService {
     private final ServiceItemMapper serviceItemMapper;
 
     public ServiceItem findById(int serviceId) {
-        if (serviceId <= 0) {
-            throw new InvalidInputException("Service id must be positive");
-        }
         return serviceItemRepository
                 .findById(serviceId)
                 .orElseThrow(() -> new EntityNotFoundException("Service not found"));
@@ -44,9 +40,6 @@ public class ServiceItemService {
 
     @Transactional(readOnly = true)
     public List<ServiceResponseDto> getServicesByBusinessId(int businessId) {
-        if (businessId <= 0) {
-            throw new InvalidInputException("Business id must be positive");
-        }
         return serviceItemRepository.findByBusinessId(businessId).stream()
                 .map(serviceItemMapper::toResponseDto)
                 .toList();

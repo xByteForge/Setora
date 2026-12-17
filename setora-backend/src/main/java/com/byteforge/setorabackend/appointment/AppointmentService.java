@@ -51,9 +51,6 @@ public class AppointmentService {
     private final ApplicationEventPublisher eventPublisher;
 
     public AppointmentsTodaySummaryDto getDailySummary(int businessId, LocalDate date) {
-        if (businessId <= 0) {
-            throw new InvalidInputException("Business id must be positive");
-        }
         Business business = businessService.findById(businessId);
 
         ZoneId zone = business.getTimezone();
@@ -78,10 +75,6 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public AppointmentResponseDto getAppointmentById(int id) {
-        if (id <= 0) {
-            throw new InvalidInputException("Id must be positive");
-        }
-
         Appointment appointment = appointmentRepository
                 .findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
@@ -91,7 +84,6 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponseDto cancelAppointment(int id, int actorId) {
-        if (id <= 0) throw new InvalidInputException("Appointment id must be positive");
         Appointment appointment = appointmentRepository
                 .findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
@@ -113,9 +105,6 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponseDto updateAppointment(int id, UpdateAppointmentRequestDto request, int actorId) {
-        if (id <= 0) {
-            throw new InvalidInputException("Id must be positive");
-        }
         Appointment appointment = appointmentRepository
                 .findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Appointment not found"));
@@ -201,50 +190,17 @@ public class AppointmentService {
 
         AppointmentAccess.requireCanBook(actorId, request.clientId(), employee);
 
-        User client = null;
-        String clientName = null;
-        String clientEmail = null;
-        String clientPhone = null;
-
-        if (request.clientId() != null) {
-            client = userService.findActiveUserById(request.clientId());
-        } else {
-            if (request.clientName() == null || request.clientName().isBlank()) {
-                throw new InvalidInputException("clientName is required when clientId is not provided");
-            }
-
-            if ((request.clientEmail() == null || request.clientEmail().isBlank())
-                    && (request.clientPhone() == null || request.clientPhone().isBlank())) {
-                throw new InvalidInputException(
-                        "At least one of clientEmail or clientPhone must be provided when clientId is not provided");
-            }
-
-            clientName = request.clientName().trim();
-
-            clientEmail =
-                    request.clientEmail() != null && !request.clientEmail().isBlank()
-                            ? request.clientEmail().trim().toLowerCase(Locale.ROOT)
-                            : null;
-
-            clientPhone =
-                    request.clientPhone() != null && !request.clientPhone().isBlank()
-                            ? request.clientPhone().trim()
-                            : null;
-        }
+        User client = userService.findActiveUserById(request.clientId());
 
         ZoneId timezone = business.getTimezone() != null ? business.getTimezone() : ZoneId.of("Europe/Bucharest");
 
         ZonedDateTime start = request.date().atTime(request.startTime()).atZone(timezone);
-
         ZonedDateTime end = start.plusMinutes(service.getDurationMinutes());
         DateTimeUtils.requireAppointmentDateAfterLocalBusinessTime(
                 timezone, request.date().atTime(request.startTime()));
 
         Appointment appointment = new Appointment();
         appointment.setClient(client);
-        appointment.setClientName(clientName);
-        appointment.setClientEmail(clientEmail);
-        appointment.setClientPhone(clientPhone);
 
         appointment.setEmployee(employee);
         appointment.setServiceItem(service);
@@ -288,15 +244,13 @@ public class AppointmentService {
         validateEmployeeService(employee, service);
         BusinessConsistency.requireEmployeeWorksForService(employee, service);
         BusinessConsistency.requireServiceInBusiness(service, request.businessId());
-
-        ZoneId timezone = business.getTimezone() != null ? business.getTimezone() : ZoneId.of("Europe/Bucharest");
         DateTimeUtils.requireAppointmentDateAfterLocalBusinessTime(
-                timezone, request.date().atTime(request.startTime()));
+                business.getTimezone(), request.startTime().atDate(request.date()));
 
         // phone/walk-in bookings are made by staff only
         AppointmentAccess.requireCanBook(actorId, null, employee);
 
-        Appointment appointment = AppointmentMapper.toEntity(request, employee, service, null, timezone);
+        Appointment appointment = AppointmentMapper.toEntity(request, employee, service, null, business.getTimezone());
 
         appointment.setClientName(request.clientName());
         appointment.setClientEmail(request.clientEmail());

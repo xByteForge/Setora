@@ -9,6 +9,7 @@ import { ResultsHeaderComponent } from './results-header/results-header.componen
 import { ActiveFiltersChipsComponent } from './active-filters-chips/active-filters-chips.component';
 import { FiltersPanelComponent } from './filters-panel/filters-panel.component';
 import { BusinessQuery } from '../../core/ui-models/business-query.model';
+import { UniversalSearchComponent } from '../../core/layout/universal-search/universal-search.component';
 
 @Component({
   selector: 'app-discover',
@@ -20,6 +21,7 @@ import { BusinessQuery } from '../../core/ui-models/business-query.model';
     ActiveFiltersChipsComponent,
     FiltersPanelComponent,
     TranslocoModule,
+    UniversalSearchComponent,
   ],
   templateUrl: './discover.component.html',
   styleUrl: './discover.component.css',
@@ -30,7 +32,7 @@ export class DiscoverComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly filtersOpen = signal(false);
-  readonly sortOptions = ['relevance', 'priceAsc', 'priceDesc', 'nameAsc'] as const;
+  readonly sortOptions = ['relevance', 'priceAsc', 'priceDesc', 'nameAsc', 'nameDesc'] as const;
 
   constructor() {
     // search-ul universal din topbar trimite textul prin ?q=
@@ -53,9 +55,8 @@ export class DiscoverComponent {
     });
   }
 
-  onView(id: number) {
-    // pagina de detalii a businessului nu exista inca
-    console.log('view business', id);
+  onView(id: number): void {
+    void this.router.navigate(['/business', id]);
   }
 
   setCity(value: string): void {

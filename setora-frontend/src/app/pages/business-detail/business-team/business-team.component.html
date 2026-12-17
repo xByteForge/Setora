@@ -1,0 +1,35 @@
+@if (members().length > 0) {
+  <section class="section">
+    <h2>{{ 'BUSINESS_DETAIL.TEAM' | transloco }}</h2>
+    <p class="sub">{{ 'BUSINESS_DETAIL.TEAM_SUBTITLE' | transloco }}</p>
+
+    <div class="grid">
+      @for (m of members(); track m.id) {
+        <article class="card">
+          <div class="head">
+            @if (m.avatarUrl) {
+              <img [src]="m.avatarUrl" alt="" class="avatar" />
+            } @else {
+              <span class="avatar avatar--init" aria-hidden="true">{{ initials(m.name) }}</span>
+            }
+            <div>
+              <h3>{{ m.name }}</h3>
+              <p class="role">{{ m.roleLabel }}</p>
+            </div>
+          </div>
+
+          <p class="bio">{{ m.bio }}</p>
+          @if (m.yearsOfExperience !== null) {
+            <p class="exp">
+              {{ 'BUSINESS_DETAIL.YEARS' | transloco: { years: m.yearsOfExperience } }}
+            </p>
+          }
+
+          <button type="button" class="secondary" (click)="viewServices.emit(m)">
+            {{ 'BUSINESS_DETAIL.VIEW_SERVICES' | transloco }}
+          </button>
+        </article>
+      }
+    </div>
+  </section>
+}

@@ -56,6 +56,13 @@
   }
 
   <div class="sidebar-footer">
+    <button type="button" class="theme-row" (click)="theme.toggleTheme()">
+      <span>{{ 'MENU.THEME' | transloco }}</span>
+      <strong>{{
+        (theme.currentTheme() === 'light' ? 'MENU.LIGHT' : 'MENU.DARK') | transloco
+      }}</strong>
+    </button>
+
     <a
       class="nav-link"
       [class.active]="isSettingsTabActive()"
@@ -68,11 +75,14 @@
       <span class="nav-label">{{ 'NAV.SETTINGS' | transloco }}</span>
     </a>
 
-    <button type="button" class="theme-row" (click)="theme.toggleTheme()">
-      <span>{{ 'MENU.THEME' | transloco }}</span>
-      <strong>{{
-        (theme.currentTheme() === 'light' ? 'MENU.LIGHT' : 'MENU.DARK') | transloco
-      }}</strong>
+    <button
+      type="button"
+      class="nav-link sidebar-logout"
+      (click)="requestLogout()"
+      [attr.aria-label]="'HEADER.LOGOUT' | transloco"
+    >
+      <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+      <span class="nav-label">{{ 'HEADER.LOGOUT' | transloco }}</span>
     </button>
 
     <a
@@ -81,7 +91,7 @@
       [attr.aria-current]="isProfileTabActive() ? 'page' : null"
       routerLink="/settings"
       [queryParams]="{ tab: 'profile' }"
-      [attr.aria-label]="userName() + ', ' + userRole()"
+      [attr.aria-label]="userName()"
       (click)="menu.close()"
     >
       <div class="avatar">
@@ -98,18 +108,17 @@
       </div>
       <div class="user-card__text">
         <span class="user-card__name">{{ userName() }}</span>
-        <span class="user-card__role">{{ userRole() }}</span>
       </div>
     </a>
-
-    <button
-      type="button"
-      class="nav-link sidebar-logout"
-      (click)="logout()"
-      [attr.aria-label]="'HEADER.LOGOUT' | transloco"
-    >
-      <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
-      <span class="nav-label">{{ 'HEADER.LOGOUT' | transloco }}</span>
-    </button>
   </div>
 </aside>
+
+<app-confirm-modal
+  [open]="confirmingLogout()"
+  titleKey="HEADER.LOGOUT_CONFIRM_TITLE"
+  messageKey="HEADER.LOGOUT_CONFIRM_MESSAGE"
+  confirmKey="HEADER.LOGOUT"
+  variant="danger"
+  (confirm)="confirmLogout()"
+  (dismiss)="cancelLogout()"
+/>

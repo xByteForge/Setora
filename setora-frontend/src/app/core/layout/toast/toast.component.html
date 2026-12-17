@@ -1,0 +1,6 @@
+@if (toast.toast(); as t) {
+  <div class="toast" role="status" aria-live="polite">
+    <svg lucideCheck [size]="18" aria-hidden="true"></svg>
+    <span>{{ t.key | transloco }}</span>
+  </div>
+}

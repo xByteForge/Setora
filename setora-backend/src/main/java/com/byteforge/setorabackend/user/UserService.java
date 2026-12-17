@@ -94,9 +94,6 @@ public class UserService {
 
     @Transactional
     public UserResponseDto updateUser(int id, UpdateUserRequestDto request) {
-        if (id <= 0) {
-            throw new InvalidInputException("Id must be positive");
-        }
         User user = findActiveUserById(id);
 
         user.setFirstName(request.firstName().trim());
@@ -115,9 +112,6 @@ public class UserService {
 
     // finds all non-deleted users
     public User findActiveUserById(int id) {
-        if (id <= 0) {
-            throw new InvalidInputException("Id must be positive");
-        }
         return userRepository
                 .findById(id)
                 .filter(user -> !user.isDeleted())
@@ -126,18 +120,12 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public UserResponseDto getUserById(int id) {
-        if (id <= 0) {
-            throw new InvalidInputException("Id must be positive");
-        }
         User user = findActiveUserById(id);
         return toResponseDto(user);
     }
 
     @Transactional
     public void deleteUser(int id) {
-        if (id <= 0) {
-            throw new InvalidInputException("Id must be positive");
-        }
         User user = findActiveUserById(id);
 
         user.setDeleted(true);
@@ -173,9 +161,6 @@ public class UserService {
 
     @Transactional
     public String updateAvatarPathByUserId(int userId, String filename) {
-        if (userId <= 0) {
-            throw new InvalidInputException("Id must be positive");
-        }
         User user = userRepository.findById(userId).orElseThrow();
         String oldPath = user.getAvatarPath();
         user.setAvatarPath(filename);
@@ -184,18 +169,12 @@ public class UserService {
     }
 
     public String getAvatarPathByUser(int userId) {
-        if (userId <= 0) {
-            throw new InvalidInputException("Id must be positive");
-        }
-        User user = userRepository.findById(userId).orElseThrow(() -> new EntityNotFoundException("User not found"));
+        User user = userRepository.findById(userId).orElseThrow();
         return user.getAvatarPath();
     }
 
     @Transactional(readOnly = true)
     public User findById(Integer userId) {
-        if (userId <= 0) {
-            throw new InvalidInputException("Id must be positive");
-        }
         return userRepository.findById(userId).orElseThrow(() -> new EntityNotFoundException("User not found."));
     }
 }

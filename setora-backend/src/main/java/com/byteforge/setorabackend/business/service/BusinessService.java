@@ -52,7 +52,6 @@ public class BusinessService {
     private final ApplicationEventPublisher eventPublisher;
 
     public Business findById(int businessId) {
-        if (businessId <= 0) throw new InvalidInputException("Business id must be positive");
         return businessRepository.findById(businessId).orElseThrow(() -> {
             log.warn("Business lookup failed: businessId={} not found", businessId);
             return new EntityNotFoundException("Business not found");
