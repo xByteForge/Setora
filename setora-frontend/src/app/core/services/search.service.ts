@@ -3,13 +3,16 @@ import { TranslocoService } from '@ngneat/transloco';
 import { CatalogService, CURRENCY } from './catalog.service';
 import { SearchGroup, SearchResult } from '../models/search-results.model';
 import { BusinessDiscoveryService } from './business-discovery.service';
+import { BusinessService } from './business.service';
 
 const MAX_PER_GROUP = 5;
 
-const PAGES = [
+const PAGES: { labelKey: string; url: string; requiresBusiness?: boolean }[] = [
   { labelKey: 'NAV.DISCOVER', url: '/discover' },
-  { labelKey: 'NAV.APPOINTMENTS', url: '/appointments' },
+  { labelKey: 'NAV.APPOINTMENTS', url: '/appointments', requiresBusiness: true },
   { labelKey: 'NAV.MY_BUSINESSES', url: '/my-businesses' },
+  { labelKey: 'NAV.ACTION_HISTORY', url: '/action-history' },
+  { labelKey: 'NAV.FINANCIALS', url: '/financials', requiresBusiness: true },
   { labelKey: 'NAV.SERVICES', url: '/services' },
   { labelKey: 'NAV.EMPLOYEES', url: '/employees' },
   { labelKey: 'NAV.CLIENTS', url: '/clients' },
@@ -23,6 +26,7 @@ type Matcher = (...fields: (string | null | undefined)[]) => boolean;
 @Injectable({ providedIn: 'root' })
 export class SearchService {
   private readonly discovery = inject(BusinessDiscoveryService);
+  private readonly businesses = inject(BusinessService);
   private readonly catalog = inject(CatalogService);
   private readonly transloco = inject(TranslocoService);
 
@@ -40,7 +44,9 @@ export class SearchService {
   }
 
   private searchPages(match: Matcher): SearchResult[] {
-    return PAGES.map((p) => ({ ...p, title: this.transloco.translate(p.labelKey) }))
+    const hasBusiness = this.businesses.hasOwnedBusinesses();
+    return PAGES.filter((p) => !p.requiresBusiness || hasBusiness)
+      .map((p) => ({ ...p, title: this.transloco.translate(p.labelKey) }))
       .filter((p) => match(p.title))
       .map((p) => ({
         id: `page:${p.url}`,

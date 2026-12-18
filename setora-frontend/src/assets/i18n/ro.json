@@ -11,7 +11,8 @@
     "BOOKINGS": "Rezervările mele",
     "MY_BUSINESSES": "Afacerile mele",
     "SAVED_BUSINESSES": "Afaceri salvate",
-    "ACTION_HISTORY": "Istoric activitate"
+    "ACTION_HISTORY": "Istoric activitate",
+    "FINANCIALS": "Financiar"
   },
   "HEADER": {
     "SEARCH": "Caută businessuri, servicii...",
@@ -768,6 +769,104 @@
       "CLIENT": "Client",
       "BUSINESS": "Business",
       "SLUG": "Slug"
+    }
+  },
+  "FINANCIALS": {
+    "TITLE": "Analiză financiară",
+    "SUBTITLE": "Analizează veniturile, cheltuielile, profitul net și tendințele financiare ale afacerilor tale.",
+    "REFRESH": "Reîmprospătează",
+    "ERROR": "Nu am putut încărca datele financiare. Încearcă din nou.",
+    "RETRY": "Încearcă din nou",
+    "NO_BUSINESSES_TITLE": "Nu ai nicio afacere înregistrată încă",
+    "NO_BUSINESSES_TEXT": "Înregistrează prima ta afacere pe Setora pentru a urmări veniturile, cheltuielile și tendințele financiare.",
+    "SYNC_NOTE": "Veniturile și tranzacțiile sunt calculate în timp real din programările confirmate. Cheltuielile sunt salvate local pe acest dispozitiv.",
+    "FILTERS": {
+      "ARIA_LABEL": "Filtre financiare",
+      "BUSINESS": "Afacere",
+      "ALL_BUSINESSES": "Toate afacerile",
+      "PERIOD": "Perioadă",
+      "INCLUDE_DEMO": "Include date demo"
+    },
+    "PERIODS": {
+      "LAST_30_DAYS": "Ultimele 30 zile",
+      "LAST_3_MONTHS": "Ultimele 3 luni",
+      "LAST_6_MONTHS": "Ultimele 6 luni",
+      "LAST_12_MONTHS": "Ultimele 12 luni"
+    },
+    "KPI": {
+      "SECTION_ARIA": "Indicatori financiari cheie",
+      "TOTAL_REVENUE": "Venituri totale",
+      "TOTAL_EXPENSES": "Cheltuieli totale",
+      "NET_PROFIT": "Profit net",
+      "AVERAGE_TRANSACTION": "Tranzacție medie",
+      "VS_PREVIOUS": "față de perioada anterioară",
+      "NO_PREVIOUS_DATA": "Fără date din perioada anterioară",
+      "MARGIN": "Marjă {{value}}",
+      "BOOKINGS_COUNT": "{{count}} programări"
+    },
+    "CHART": {
+      "TITLE": "Performanță financiară",
+      "SUBTITLE_MONTHLY": "Performanță lunară în RON.",
+      "SUBTITLE_PERIOD": "Performanță în perioada selectată, în RON.",
+      "REVENUE": "Venituri",
+      "EXPENSES": "Cheltuieli",
+      "PROFIT": "Profit",
+      "EMPTY": "Nu există activitate financiară înregistrată în perioada selectată.",
+      "ARIA_LABEL": "Grafic de performanță financiară cu venituri, cheltuieli și profit în RON",
+      "LEGEND_ARIA": "Afișează sau ascunde seriile din grafic"
+    },
+    "BREAKDOWN": {
+      "TITLE": "Structura veniturilor",
+      "SUBTITLE": "Pe baza programărilor confirmate.",
+      "TAB_SERVICES": "Servicii",
+      "TAB_SPECIALISTS": "Specialiști",
+      "TAB_PAYMENTS": "Plăți",
+      "EMPTY": "Nu există programări confirmate în perioada selectată.",
+      "CANCELLED_SUMMARY": "{{count}} programări anulate ({{amount}} venituri pierdute)"
+    },
+    "EXPENSES": {
+      "TITLE": "Cheltuieli",
+      "SUBTITLE": "Costuri operaționale înregistrate în această perioadă.",
+      "ADD_BUTTON": "Adaugă cheltuială",
+      "ADD_SHORT": "Adaugă",
+      "EMPTY": "Nu există cheltuieli înregistrate în această perioadă.",
+      "DELETE_ARIA": "Șterge cheltuiala",
+      "MODAL_TITLE": "Adaugă cheltuială",
+      "ADDED_TOAST": "Cheltuiala a fost adăugată.",
+      "DELETED_TOAST": "Cheltuiala a fost ștearsă.",
+      "CATEGORIES": {
+        "RENT": "Chirie",
+        "SUPPLIES": "Consumabile",
+        "SALARIES": "Salarii",
+        "UTILITIES": "Utilități",
+        "MARKETING": "Marketing",
+        "OTHER": "Altele"
+      },
+      "FORM": {
+        "BUSINESS": "Afacere",
+        "CATEGORY": "Categorie",
+        "AMOUNT": "Sumă (RON)",
+        "AMOUNT_ERROR": "Introdu o sumă mai mare decât 0.",
+        "DATE": "Data",
+        "DATE_ERROR": "Selectează o dată validă.",
+        "DESCRIPTION": "Descriere (opțional)",
+        "DESCRIPTION_PLACEHOLDER": "ex. Aprovizionare produse salon",
+        "CANCEL": "Anulează",
+        "SAVE": "Salvează cheltuiala"
+      }
+    },
+    "STARTER_EXPENSE": {
+      "RENT": "Chirie spațiu",
+      "SUPPLIES": "Consumabile profesionale",
+      "UTILITIES": "Utilități și întreținere",
+      "MARKETING": "Promovare și reclame"
+    },
+    "MOCK_SERVICES": {
+      "HAIRCUT_STYLING": "Tuns și coafat",
+      "RELAXING_MASSAGE": "Masaj de relaxare",
+      "FACIAL_TREATMENT": "Tratament facial",
+      "GEL_MANICURE": "Manichiură cu gel",
+      "COLOR_BALAYAGE": "Vopsit și balayage"
     }
   }
 }
