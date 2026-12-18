@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, roleGuard } from './core/guards/auth.guard';
+import { authGuard, guestGuard, hasBusinessGuard, roleGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'discover', pathMatch: 'full' },
@@ -84,6 +84,7 @@ export const routes: Routes = [
 
       {
         path: 'appointments',
+        canActivate: [hasBusinessGuard],
         data: { breadcrumb: 'NAV.APPOINTMENTS' },
         loadComponent: () =>
           import('./pages/appointments/appointments.component').then(
@@ -133,6 +134,13 @@ export const routes: Routes = [
           import('./pages/action-history/action-history.component').then(
             (m) => m.ActionHistoryComponent,
           ),
+      },
+      {
+        path: 'financials',
+        canActivate: [hasBusinessGuard],
+        data: { breadcrumb: 'NAV.FINANCIALS' },
+        loadComponent: () =>
+          import('./pages/financials/financials.component').then((m) => m.FinancialsComponent),
       },
 
       // Doar proprietarul (ADMIN)

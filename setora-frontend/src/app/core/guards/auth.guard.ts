@@ -1,6 +1,8 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../services/auth.service';
+import { BusinessService } from '../services/business.service';
 import { UserService } from '../services/user.service';
 import { UserRole } from '../models/enums/user-role.model';
 
@@ -37,4 +39,18 @@ export const roleGuard: CanActivateFn = async (route) => {
   if (role && allowed.includes(role)) return true;
 
   return router.createUrlTree(['/discover']);
+};
+
+export const hasBusinessGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const users = inject(UserService);
+  const businesses = inject(BusinessService);
+  const router = inject(Router);
+
+  await auth.ready;
+  if (!auth.isAuthenticated()) return router.createUrlTree(['/login']);
+
+  const uid = users.currentUser()?.id ?? null;
+  const hasOwned = await firstValueFrom(businesses.ensureOwnedStatus(uid));
+  return hasOwned ? true : router.createUrlTree(['/my-businesses']);
 };

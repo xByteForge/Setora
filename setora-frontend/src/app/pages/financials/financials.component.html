@@ -1,0 +1,456 @@
+<section class="financials" *transloco="let t">
+  <header class="page-head">
+    <div class="page-head__titles">
+      <h1>{{ t('FINANCIALS.TITLE') }}</h1>
+      <p class="subtitle">{{ t('FINANCIALS.SUBTITLE') }}</p>
+    </div>
+
+    @if (businesses().length > 0) {
+      <div class="page-head__actions">
+        <button
+          type="button"
+          class="btn-secondary btn-icon"
+          [disabled]="isLoading()"
+          [attr.aria-label]="t('FINANCIALS.REFRESH')"
+          [attr.title]="t('FINANCIALS.REFRESH')"
+          (click)="refresh()"
+        >
+          <svg lucideRefreshCw [size]="16" [class.spin]="isLoading()" aria-hidden="true"></svg>
+          <span class="btn-icon__label">{{ t('FINANCIALS.REFRESH') }}</span>
+        </button>
+
+        <button type="button" class="btn-primary" (click)="openExpenseModal()">
+          <svg lucidePlus [size]="16" aria-hidden="true"></svg>
+          <span>{{ t('FINANCIALS.EXPENSES.ADD_BUTTON') }}</span>
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (error()) {
+    <div class="card state-card state-card--error" role="alert">
+      <p>{{ t('FINANCIALS.ERROR') }}</p>
+      <button type="button" class="btn-secondary" (click)="refresh()">
+        {{ t('FINANCIALS.RETRY') }}
+      </button>
+    </div>
+  } @else if (loadingBusinesses()) {
+    <div class="kpi-grid" aria-busy="true">
+      @for (slot of [1, 2, 3, 4]; track slot) {
+        <div class="kpi-card skeleton-card">
+          <div class="skeleton skeleton--sm"></div>
+          <div class="skeleton skeleton--lg"></div>
+          <div class="skeleton skeleton--md"></div>
+        </div>
+      }
+    </div>
+  } @else if (businesses().length === 0) {
+    <section class="empty-cta">
+      <div class="empty-cta__text">
+        <h2>{{ t('FINANCIALS.NO_BUSINESSES_TITLE') }}</h2>
+        <p>{{ t('FINANCIALS.NO_BUSINESSES_TEXT') }}</p>
+      </div>
+      <a class="btn-primary" routerLink="/register-business">
+        {{ t('MY_BUSINESSES.REGISTER_BUTTON') }}
+      </a>
+    </section>
+  } @else {
+    <!-- Filters toolbar -->
+    <section class="card controls" [attr.aria-label]="t('FINANCIALS.FILTERS.ARIA_LABEL')">
+      <div class="control-group control-group--business">
+        <label for="financials-business-select">{{ t('FINANCIALS.FILTERS.BUSINESS') }}</label>
+        <select
+          id="financials-business-select"
+          class="select-input"
+          [value]="selectedBusinessId()"
+          (change)="onBusinessSelect($event)"
+        >
+          @if (businesses().length > 1) {
+            <option value="all">{{ t('FINANCIALS.FILTERS.ALL_BUSINESSES') }}</option>
+          }
+          @for (b of businesses(); track b.id) {
+            <option [value]="b.id">{{ b.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="control-group control-group--period">
+        <span class="control-label">{{ t('FINANCIALS.FILTERS.PERIOD') }}</span>
+        <div class="period-chips" role="group" [attr.aria-label]="t('FINANCIALS.FILTERS.PERIOD')">
+          @for (opt of periodOptions; track opt.value) {
+            <button
+              type="button"
+              class="chip"
+              [class.is-on]="period() === opt.value"
+              [attr.aria-pressed]="period() === opt.value"
+              (click)="setPeriod(opt.value)"
+            >
+              {{ t(opt.labelKey) }}
+            </button>
+          }
+          <button
+            type="button"
+            class="chip chip--demo"
+            [class.is-on]="includeDemoData()"
+            [attr.aria-pressed]="includeDemoData()"
+            (click)="toggleDemoData()"
+          >
+            {{ t('FINANCIALS.FILTERS.INCLUDE_DEMO') }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 KPI Cards (2x2 grid on desktop/tablet, 1-column on mobile) -->
+    @let kpis = dashboard().kpis;
+    <section
+      class="kpi-grid"
+      aria-live="polite"
+      [attr.aria-label]="t('FINANCIALS.KPI.SECTION_ARIA')"
+    >
+      <!-- 1. Total revenue -->
+      <article class="kpi-card">
+        <span class="kpi-card__label">{{ t('FINANCIALS.KPI.TOTAL_REVENUE') }}</span>
+        <p class="kpi-card__value kpi-card__value--revenue">
+          {{ formatCurrency(kpis.totalRevenue) }}
+        </p>
+        <p
+          class="kpi-card__trend"
+          [class.is-positive]="kpis.revenueDelta.hasPrevious && kpis.revenueDelta.isPositive"
+          [class.is-negative]="kpis.revenueDelta.hasPrevious && !kpis.revenueDelta.isPositive"
+        >
+          @if (kpis.revenueDelta.hasPrevious && kpis.revenueDelta.percent !== null) {
+            <span>
+              {{ deltaArrow(kpis.revenueDelta) }}
+              {{ formatPercent(kpis.revenueDelta.percent) }}
+              {{ t('FINANCIALS.KPI.VS_PREVIOUS') }}
+            </span>
+          } @else {
+            <span>{{ t('FINANCIALS.KPI.NO_PREVIOUS_DATA') }}</span>
+          }
+        </p>
+      </article>
+
+      <!-- 2. Total expenses -->
+      <article class="kpi-card">
+        <span class="kpi-card__label">{{ t('FINANCIALS.KPI.TOTAL_EXPENSES') }}</span>
+        <p class="kpi-card__value">
+          {{ formatCurrency(kpis.totalExpenses) }}
+        </p>
+        <p
+          class="kpi-card__trend"
+          [class.is-positive]="kpis.expensesDelta.hasPrevious && kpis.expensesDelta.isPositive"
+          [class.is-negative]="kpis.expensesDelta.hasPrevious && !kpis.expensesDelta.isPositive"
+        >
+          @if (kpis.expensesDelta.hasPrevious && kpis.expensesDelta.percent !== null) {
+            <span>
+              {{ deltaArrow(kpis.expensesDelta) }}
+              {{ formatPercent(kpis.expensesDelta.percent) }}
+              {{ t('FINANCIALS.KPI.VS_PREVIOUS') }}
+            </span>
+          } @else {
+            <span>{{ t('FINANCIALS.KPI.NO_PREVIOUS_DATA') }}</span>
+          }
+        </p>
+      </article>
+
+      <!-- 3. Net profit -->
+      <article class="kpi-card">
+        <div class="kpi-card__top">
+          <span class="kpi-card__label">{{ t('FINANCIALS.KPI.NET_PROFIT') }}</span>
+          @if (kpis.profitMargin !== null) {
+            <span class="kpi-badge" [class.kpi-badge--danger]="kpis.netProfit < 0">
+              {{ t('FINANCIALS.KPI.MARGIN', { value: formatPercent(kpis.profitMargin) }) }}
+            </span>
+          }
+        </div>
+        <p class="kpi-card__value" [class.kpi-card__value--danger]="kpis.netProfit < 0">
+          {{ formatCurrency(kpis.netProfit) }}
+        </p>
+        <p
+          class="kpi-card__trend"
+          [class.is-positive]="kpis.profitDelta.hasPrevious && kpis.profitDelta.isPositive"
+          [class.is-negative]="kpis.profitDelta.hasPrevious && !kpis.profitDelta.isPositive"
+        >
+          @if (kpis.profitDelta.hasPrevious && kpis.profitDelta.percent !== null) {
+            <span>
+              {{ deltaArrow(kpis.profitDelta) }}
+              {{ formatPercent(kpis.profitDelta.percent) }}
+              {{ t('FINANCIALS.KPI.VS_PREVIOUS') }}
+            </span>
+          } @else {
+            <span>{{ t('FINANCIALS.KPI.NO_PREVIOUS_DATA') }}</span>
+          }
+        </p>
+      </article>
+
+      <!-- 4. Average transaction -->
+      <article class="kpi-card">
+        <div class="kpi-card__top">
+          <span class="kpi-card__label">{{ t('FINANCIALS.KPI.AVERAGE_TRANSACTION') }}</span>
+          <span class="kpi-meta">
+            {{ t('FINANCIALS.KPI.BOOKINGS_COUNT', { count: kpis.confirmedBookings }) }}
+          </span>
+        </div>
+        <p class="kpi-card__value">
+          {{ formatCurrency(kpis.averageTransaction) }}
+        </p>
+        <p
+          class="kpi-card__trend"
+          [class.is-positive]="
+            kpis.avgTransactionDelta.hasPrevious && kpis.avgTransactionDelta.isPositive
+          "
+          [class.is-negative]="
+            kpis.avgTransactionDelta.hasPrevious && !kpis.avgTransactionDelta.isPositive
+          "
+        >
+          @if (kpis.avgTransactionDelta.hasPrevious && kpis.avgTransactionDelta.percent !== null) {
+            <span>
+              {{ deltaArrow(kpis.avgTransactionDelta) }}
+              {{ formatPercent(kpis.avgTransactionDelta.percent) }}
+              {{ t('FINANCIALS.KPI.VS_PREVIOUS') }}
+            </span>
+          } @else {
+            <span>{{ t('FINANCIALS.KPI.NO_PREVIOUS_DATA') }}</span>
+          }
+        </p>
+      </article>
+    </section>
+
+    <!-- Financial Performance Line Chart -->
+    <app-financial-performance-chart
+      [points]="dashboard().trend"
+      [granularity]="chartGranularity()"
+    />
+
+    <!-- Secondary Insights Row: Revenue Breakdown (Backend) + Expenses Log (Local) -->
+    <div class="insights-grid">
+      <!-- Revenue breakdown from real backend appointments -->
+      <section class="card panel">
+        <div class="panel__head">
+          <div>
+            <h2>{{ t('FINANCIALS.BREAKDOWN.TITLE') }}</h2>
+            <p class="panel__subtitle">{{ t('FINANCIALS.BREAKDOWN.SUBTITLE') }}</p>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" [attr.aria-label]="t('FINANCIALS.BREAKDOWN.TITLE')">
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            [class.is-active]="breakdownTab() === 'services'"
+            [attr.aria-selected]="breakdownTab() === 'services'"
+            (click)="setBreakdownTab('services')"
+          >
+            {{ t('FINANCIALS.BREAKDOWN.TAB_SERVICES') }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            [class.is-active]="breakdownTab() === 'employees'"
+            [attr.aria-selected]="breakdownTab() === 'employees'"
+            (click)="setBreakdownTab('employees')"
+          >
+            {{ t('FINANCIALS.BREAKDOWN.TAB_SPECIALISTS') }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            [class.is-active]="breakdownTab() === 'payments'"
+            [attr.aria-selected]="breakdownTab() === 'payments'"
+            (click)="setBreakdownTab('payments')"
+          >
+            {{ t('FINANCIALS.BREAKDOWN.TAB_PAYMENTS') }}
+          </button>
+        </div>
+
+        @if (activeBreakdownRows().length === 0) {
+          <p class="panel__empty">{{ t('FINANCIALS.BREAKDOWN.EMPTY') }}</p>
+        } @else {
+          <ul class="breakdown-list">
+            @for (row of activeBreakdownRows(); track row.id) {
+              <li class="breakdown-row">
+                <div class="breakdown-row__top">
+                  <span class="breakdown-row__name">
+                    {{
+                      breakdownTab() === 'payments'
+                        ? t(paymentMethodKey(row.label))
+                        : row.labelKey
+                          ? t(row.labelKey)
+                          : row.label
+                    }}
+                  </span>
+                  <span class="breakdown-row__amount">{{ formatCurrency(row.amount) }}</span>
+                </div>
+                <div class="bar-track" aria-hidden="true">
+                  <div class="bar-fill" [style.width.%]="row.sharePercent"></div>
+                </div>
+                <div class="breakdown-row__meta">
+                  <span>{{ t('FINANCIALS.KPI.BOOKINGS_COUNT', { count: row.count }) }}</span>
+                  <span>{{ formatPercent(row.sharePercent) }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (dashboard().kpis.cancelledBookings > 0) {
+          <div class="cancelled-note">
+            <span>
+              {{
+                t('FINANCIALS.BREAKDOWN.CANCELLED_SUMMARY', {
+                  count: dashboard().kpis.cancelledBookings,
+                  amount: formatCurrency(dashboard().kpis.cancelledValue),
+                })
+              }}
+            </span>
+          </div>
+        }
+      </section>
+
+      <!-- Expenses overview & entries -->
+      <section class="card panel">
+        <div class="panel__head">
+          <div>
+            <h2>{{ t('FINANCIALS.EXPENSES.TITLE') }}</h2>
+            <p class="panel__subtitle">{{ t('FINANCIALS.EXPENSES.SUBTITLE') }}</p>
+          </div>
+          <button type="button" class="btn-secondary btn-sm" (click)="openExpenseModal()">
+            <svg lucidePlus [size]="15" aria-hidden="true"></svg>
+            <span>{{ t('FINANCIALS.EXPENSES.ADD_SHORT') }}</span>
+          </button>
+        </div>
+
+        @if (dashboard().expensesByCategory.length > 0) {
+          <div class="category-pills">
+            @for (cat of dashboard().expensesByCategory; track cat.category) {
+              <div class="category-pill">
+                <span class="category-pill__name">
+                  {{ t('FINANCIALS.EXPENSES.CATEGORIES.' + cat.category) }}
+                </span>
+                <strong class="category-pill__amount">{{ formatCurrency(cat.amount) }}</strong>
+              </div>
+            }
+          </div>
+        }
+
+        @if (dashboard().periodExpenses.length === 0) {
+          <p class="panel__empty">{{ t('FINANCIALS.EXPENSES.EMPTY') }}</p>
+        } @else {
+          <ul class="expense-list">
+            @for (exp of dashboard().periodExpenses; track exp.id) {
+              <li class="expense-item">
+                <div class="expense-item__main">
+                  <div class="expense-item__head">
+                    <span class="expense-category-tag">
+                      {{ t('FINANCIALS.EXPENSES.CATEGORIES.' + exp.category) }}
+                    </span>
+                    <span class="expense-item__date">{{ formatShortDate(exp.date) }}</span>
+                  </div>
+                  <p class="expense-item__desc">
+                    {{
+                      exp.descriptionKey
+                        ? t(exp.descriptionKey)
+                        : exp.description || t('FINANCIALS.EXPENSES.CATEGORIES.' + exp.category)
+                    }}
+                  </p>
+                  @if (selectedBusinessId() === 'all' && businessNameOf(exp.businessId)) {
+                    <span class="expense-item__business">{{ businessNameOf(exp.businessId) }}</span>
+                  }
+                </div>
+
+                <div class="expense-item__right">
+                  <strong class="expense-item__amount">{{ formatCurrency(exp.amount) }}</strong>
+                  <button
+                    type="button"
+                    class="icon-delete"
+                    [attr.aria-label]="t('FINANCIALS.EXPENSES.DELETE_ARIA')"
+                    (click)="deleteExpense(exp)"
+                  >
+                    <svg lucideTrash2 [size]="15" aria-hidden="true"></svg>
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+
+        <p class="sync-note">{{ t('FINANCIALS.SYNC_NOTE') }}</p>
+      </section>
+    </div>
+  }
+
+  <!-- Add Expense Modal -->
+  @if (expenseModalOpen()) {
+    <app-modal [title]="t('FINANCIALS.EXPENSES.MODAL_TITLE')" (closed)="closeExpenseModal()">
+      <form class="expense-form" [formGroup]="expenseForm" (ngSubmit)="submitExpense()" novalidate>
+        <div class="field">
+          <label for="exp-business">{{ t('FINANCIALS.EXPENSES.FORM.BUSINESS') }}</label>
+          <select id="exp-business" class="select-input" formControlName="businessId">
+            @for (b of businesses(); track b.id) {
+              <option [ngValue]="b.id">{{ b.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="exp-category">{{ t('FINANCIALS.EXPENSES.FORM.CATEGORY') }}</label>
+            <select id="exp-category" class="select-input" formControlName="category">
+              @for (cat of expenseCategories; track cat) {
+                <option [value]="cat">{{ t('FINANCIALS.EXPENSES.CATEGORIES.' + cat) }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="exp-amount">{{ t('FINANCIALS.EXPENSES.FORM.AMOUNT') }}</label>
+            <input
+              id="exp-amount"
+              type="number"
+              min="1"
+              step="1"
+              class="text-input"
+              formControlName="amount"
+              placeholder="250"
+            />
+            @if (expenseForm.controls.amount.touched && expenseForm.controls.amount.invalid) {
+              <span class="field-error">{{ t('FINANCIALS.EXPENSES.FORM.AMOUNT_ERROR') }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="exp-date">{{ t('FINANCIALS.EXPENSES.FORM.DATE') }}</label>
+          <input id="exp-date" type="date" class="text-input" formControlName="date" />
+          @if (expenseForm.controls.date.touched && expenseForm.controls.date.invalid) {
+            <span class="field-error">{{ t('FINANCIALS.EXPENSES.FORM.DATE_ERROR') }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="exp-desc">{{ t('FINANCIALS.EXPENSES.FORM.DESCRIPTION') }}</label>
+          <input
+            id="exp-desc"
+            type="text"
+            class="text-input"
+            formControlName="description"
+            [placeholder]="t('FINANCIALS.EXPENSES.FORM.DESCRIPTION_PLACEHOLDER')"
+          />
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" (click)="closeExpenseModal()">
+            {{ t('FINANCIALS.EXPENSES.FORM.CANCEL') }}
+          </button>
+          <button type="submit" class="btn-primary">
+            {{ t('FINANCIALS.EXPENSES.FORM.SAVE') }}
+          </button>
+        </div>
+      </form>
+    </app-modal>
+  }
+</section>

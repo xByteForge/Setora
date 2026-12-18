@@ -15,6 +15,7 @@ import { ThemeService } from '../../services/theme.service';
 import { MobileMenuService } from '../../services/mobile-menu.service';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
+import { BusinessService } from '../../services/business.service';
 import { UserRole } from '../../models/enums/user-role.model';
 import { ConfirmModalComponent } from '../confirm-modal/confirm-modal.component';
 
@@ -25,6 +26,7 @@ interface NavItem {
   badge?: number;
   roles?: UserRole[];
   userScoped?: boolean;
+  requiresBusiness?: boolean;
 }
 
 @Component({
@@ -39,6 +41,7 @@ export class SidebarComponent {
   readonly menu = inject(MobileMenuService);
   readonly theme = inject(ThemeService);
   private readonly userService = inject(UserService);
+  private readonly businessService = inject(BusinessService);
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -79,6 +82,13 @@ export class SidebarComponent {
       this.userAvatarUrl();
       this.avatarFailed.set(false);
     });
+
+    effect((onCleanup) => {
+      const uid = this.currentUser()?.id ?? null;
+      const refreshTrigger = this.businessService.ownedRefreshTrigger();
+      const sub = this.businessService.ensureOwnedStatus(uid, refreshTrigger > 0).subscribe();
+      onCleanup(() => sub.unsubscribe());
+    });
   }
 
   readonly userName = computed(() => {
@@ -107,6 +117,7 @@ export class SidebarComponent {
       labelKey: 'NAV.APPOINTMENTS',
       iconClass: 'fa-regular fa-calendar',
       roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
+      requiresBusiness: true,
     },
     {
       path: '/my-businesses',
@@ -126,6 +137,13 @@ export class SidebarComponent {
       labelKey: 'NAV.ACTION_HISTORY',
       iconClass: 'fa-solid fa-clock-rotate-left',
       roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
+    },
+    {
+      path: '/financials',
+      labelKey: 'NAV.FINANCIALS',
+      iconClass: 'fa-solid fa-chart-line',
+      roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
+      requiresBusiness: true,
     },
 
     // Doar proprietarul (ADMIN)
@@ -164,9 +182,11 @@ export class SidebarComponent {
   readonly visibleNavItems = computed(() => {
     const role = this.userService.role();
     const uid = this.currentUser()?.id;
+    const hasBusiness = this.businessService.hasOwnedBusinesses();
     return this.navItems
       .filter((i) => !i.roles || (role !== null && i.roles.includes(role)))
       .filter((i) => !i.userScoped || uid != null)
+      .filter((i) => !i.requiresBusiness || hasBusiness)
       .map((i) => (i.userScoped ? { ...i, path: i.path.replace(':id', String(uid)) } : i));
   });
 
