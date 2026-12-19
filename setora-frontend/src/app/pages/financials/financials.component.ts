@@ -25,6 +25,7 @@ import { FinancialsService } from '../../core/services/financials.service';
 import { LanguageService } from '../../core/services/language.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BusinessListItem } from '../../core/ui-models/business-list-item.model';
+import { DeleteExpenseDialogComponent } from './delete-expense-dialog/delete-expense-dialog.component';
 import { FinancialPerformanceChartComponent } from './financial-performance-chart/financial-performance-chart.component';
 
 type BreakdownTab = 'services' | 'employees' | 'payments';
@@ -60,6 +61,7 @@ function todayIso(): string {
     LucideRefreshCw,
     LucideTrash2,
     ModalComponent,
+    DeleteExpenseDialogComponent,
     FinancialPerformanceChartComponent,
   ],
   templateUrl: './financials.component.html',
@@ -87,6 +89,7 @@ export class FinancialsComponent {
   readonly error = signal(false);
 
   readonly expenseModalOpen = signal(false);
+  readonly pendingDeleteExpense = signal<BusinessExpense | null>(null);
   private readonly refreshTick = signal(0);
 
   readonly expenseForm = this.fb.nonNullable.group({
@@ -293,9 +296,20 @@ export class FinancialsComponent {
     this.toast.show('FINANCIALS.EXPENSES.ADDED_TOAST');
   }
 
-  deleteExpense(expense: BusinessExpense): void {
-    this.financials.deleteExpense(expense);
-    this.toast.show('FINANCIALS.EXPENSES.DELETED_TOAST');
+  requestDeleteExpense(expense: BusinessExpense): void {
+    this.pendingDeleteExpense.set(expense);
+  }
+
+  cancelDeleteExpense(): void {
+    this.pendingDeleteExpense.set(null);
+  }
+
+  confirmDeleteExpense(): void {
+    const target = this.pendingDeleteExpense();
+    if (!target) return;
+    this.financials.deleteExpense(target);
+    this.pendingDeleteExpense.set(null);
+    this.toast.show('FINANCIALS.EXPENSES.DELETED_TOAST', 'danger');
   }
 
   businessNameOf(businessId: number): string {

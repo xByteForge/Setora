@@ -1,0 +1,56 @@
+<div class="backdrop" *transloco="let t" (click)="close()">
+  <div
+    class="dialog"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="delete-expense-title"
+    aria-describedby="delete-expense-desc"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="dialog-header">
+      <h2 id="delete-expense-title">{{ t('FINANCIALS.EXPENSES.DELETE_CONFIRM_TITLE') }}</h2>
+      <button
+        type="button"
+        class="close"
+        (click)="close()"
+        [attr.aria-label]="t('APPOINTMENTS.DETAILS.CLOSE')"
+      >
+        ×
+      </button>
+    </header>
+
+    <p id="delete-expense-desc" class="text">
+      {{ t('FINANCIALS.EXPENSES.DELETE_CONFIRM_QUESTION') }}
+    </p>
+
+    @let exp = expense();
+    <div class="summary">
+      <strong>
+        {{
+          exp.descriptionKey
+            ? t(exp.descriptionKey)
+            : exp.description || t('FINANCIALS.EXPENSES.CATEGORIES.' + exp.category)
+        }}
+      </strong>
+      <span>
+        {{ t('FINANCIALS.EXPENSES.CATEGORIES.' + exp.category) }} · {{ formattedAmount() }}
+      </span>
+      <span>{{ formattedDate() }}</span>
+      @if (businessName()) {
+        <span class="muted">{{ businessName() }}</span>
+      }
+    </div>
+
+    <p class="text">{{ t('FINANCIALS.EXPENSES.DELETE_CONFIRM_MESSAGE') }}</p>
+    <p class="muted small">{{ t('FINANCIALS.EXPENSES.DELETE_CONFIRM_NOTE') }}</p>
+
+    <footer class="actions">
+      <button type="button" class="btn secondary" (click)="close()">
+        {{ t('FINANCIALS.EXPENSES.DELETE_CONFIRM_KEEP') }}
+      </button>
+      <button type="button" class="btn danger" (click)="confirmed.emit()">
+        {{ t('FINANCIALS.EXPENSES.DELETE_CONFIRM_ACTION') }}
+      </button>
+    </footer>
+  </div>
+</div>

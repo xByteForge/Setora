@@ -368,7 +368,7 @@
                     type="button"
                     class="icon-delete"
                     [attr.aria-label]="t('FINANCIALS.EXPENSES.DELETE_ARIA')"
-                    (click)="deleteExpense(exp)"
+                    (click)="requestDeleteExpense(exp)"
                   >
                     <svg lucideTrash2 [size]="15" aria-hidden="true"></svg>
                   </button>
@@ -452,5 +452,14 @@
         </div>
       </form>
     </app-modal>
+  }
+
+  @if (pendingDeleteExpense(); as expenseToDelete) {
+    <app-delete-expense-dialog
+      [expense]="expenseToDelete"
+      [businessName]="businessNameOf(expenseToDelete.businessId)"
+      (confirmed)="confirmDeleteExpense()"
+      (closed)="cancelDeleteExpense()"
+    />
   }
 </section>

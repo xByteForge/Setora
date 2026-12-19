@@ -10,9 +10,15 @@
         }}
       </p>
     </div>
+  </div>
 
-    @if (activePoint(); as active) {
-      <div class="chart-readout" aria-live="polite">
+  @if (!hasAnyData()) {
+    <div class="chart-empty">
+      <p>{{ t('FINANCIALS.CHART.EMPTY') }}</p>
+    </div>
+  } @else {
+    <div class="chart-readout" [class.is-active]="activePoint() !== null" aria-live="polite">
+      @if (activePoint(); as active) {
         <span class="chart-readout__period">{{ active.fullLabel }}</span>
         <div class="chart-readout__metrics">
           @if (isSeriesVisible('revenue')) {
@@ -37,22 +43,22 @@
             </span>
           }
         </div>
-      </div>
-    }
-  </div>
-
-  @if (!hasAnyData()) {
-    <div class="chart-empty">
-      <p>{{ t('FINANCIALS.CHART.EMPTY') }}</p>
+      } @else {
+        <span class="chart-readout__hint">{{ t('FINANCIALS.CHART.HOVER_HINT') }}</span>
+      }
     </div>
-  } @else {
-    <div class="chart-stage" (mouseleave)="setActiveIndex(null)">
+
+    <div class="chart-stage" (mouseleave)="clearSelection()">
       <svg
+        #chartSvg
         class="chart-svg"
+        [class.chart-svg--scrollable]="isScrollable()"
         [attr.viewBox]="viewBox"
         preserveAspectRatio="xMidYMid meet"
         role="img"
         [attr.aria-label]="t('FINANCIALS.CHART.ARIA_LABEL')"
+        (pointermove)="onChartPointerMove($event)"
+        (touchmove)="onChartTouchMove($event)"
       >
         <!-- Horizontal gridlines and Y-axis labels -->
         @for (tick of chartModel().yTicks; track tick.value) {
@@ -79,7 +85,18 @@
           />
         }
 
-        <!-- Active vertical guide line -->
+        <!-- Selected column highlight band (shown only on click/tap) + hover vertical guide -->
+        @if (selectedBand(); as band) {
+          <rect
+            class="active-band"
+            [attr.x]="band.x"
+            [attr.y]="padTop - 4"
+            [attr.width]="band.width"
+            [attr.height]="plotBottom - padTop + 8"
+            rx="10"
+            ry="10"
+          />
+        }
         @if (activePoint(); as active) {
           <line
             class="guide-line"
@@ -164,11 +181,12 @@
               ' ' +
               formatCurrency(pt.data.profit)
             "
-            (mouseenter)="setActiveIndex(i)"
-            (focus)="setActiveIndex(i)"
-            (click)="setActiveIndex(activeIndex() === i ? null : i)"
-            (keydown.enter)="setActiveIndex(i)"
-            (keydown.space)="$event.preventDefault(); setActiveIndex(i)"
+            (mouseenter)="setHoveredIndex(i)"
+            (focus)="setHoveredIndex(i)"
+            (blur)="onPointBlur(i)"
+            (click)="toggleSelectedIndex(i)"
+            (keydown.enter)="toggleSelectedIndex(i)"
+            (keydown.space)="$event.preventDefault(); toggleSelectedIndex(i)"
           />
         }
       </svg>

@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  HostListener,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { TranslocoModule } from '@ngneat/transloco';
 import { FinancialTrendPoint } from '../../../core/models/financials.model';
 import { LanguageService } from '../../../core/services/language.service';
@@ -30,7 +40,7 @@ interface YTick {
 const CHART_WIDTH = 760;
 const CHART_HEIGHT = 280;
 const PAD_TOP = 18;
-const PAD_RIGHT = 24;
+const PAD_RIGHT = 44;
 const PAD_BOTTOM = 38;
 const PAD_LEFT = 78;
 
@@ -79,9 +89,11 @@ function computeNiceBounds(values: number[]): { min: number; max: number; step: 
 })
 export class FinancialPerformanceChartComponent {
   private readonly language = inject(LanguageService);
+  private readonly chartSvg = viewChild<ElementRef<SVGSVGElement>>('chartSvg');
 
   readonly points = input.required<FinancialTrendPoint[]>();
   readonly granularity = input<'month' | 'week'>('month');
+  readonly isScrollable = computed(() => this.points().length > 6);
 
   readonly seriesList = SERIES_LIST;
   readonly viewBox = `0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`;
@@ -93,7 +105,9 @@ export class FinancialPerformanceChartComponent {
   readonly plotBottom = CHART_HEIGHT - PAD_BOTTOM;
 
   readonly hiddenSeries = signal<ReadonlySet<SeriesKey>>(new Set());
-  readonly activeIndex = signal<number | null>(null);
+  readonly hoveredIndex = signal<number | null>(null);
+  readonly selectedIndex = signal<number | null>(null);
+  readonly activeIndex = computed(() => this.hoveredIndex() ?? this.selectedIndex());
 
   private readonly locale = computed(() =>
     this.language.currentLang() === 'ro' ? 'ro-RO' : 'en-US',
@@ -192,6 +206,22 @@ export class FinancialPerformanceChartComponent {
     return pts[idx];
   });
 
+  readonly selectedBand = computed<{ x: number; width: number } | null>(() => {
+    const idx = this.selectedIndex();
+    const pts = this.chartModel().plotPoints;
+    if (idx === null || idx < 0 || idx >= pts.length) return null;
+    const selected = pts[idx];
+
+    const hitWidth = this.chartModel().hitWidth;
+    const desiredWidth = Math.min(Math.max(hitWidth - 10, 44), 96);
+    const minX = PAD_LEFT - 12;
+    const maxRight = CHART_WIDTH - PAD_RIGHT + 12;
+
+    const rawX = selected.x - desiredWidth / 2;
+    const x = Math.max(minX, Math.min(rawX, maxRight - desiredWidth));
+    return { x, width: desiredWidth };
+  });
+
   isSeriesVisible(key: SeriesKey): boolean {
     return !this.hiddenSeries().has(key);
   }
@@ -208,8 +238,79 @@ export class FinancialPerformanceChartComponent {
     });
   }
 
-  setActiveIndex(index: number | null): void {
-    this.activeIndex.set(index);
+  setHoveredIndex(index: number | null): void {
+    this.hoveredIndex.set(index);
+    if (index === null || this.selectedIndex() !== index) {
+      this.selectedIndex.set(null);
+    }
+  }
+
+  clearSelection(): void {
+    this.hoveredIndex.set(null);
+    this.selectedIndex.set(null);
+  }
+
+  toggleSelectedIndex(index: number): void {
+    this.selectedIndex.update((cur) => (cur === index ? null : index));
+  }
+
+  onPointBlur(index: number): void {
+    if (this.hoveredIndex() === index) {
+      this.hoveredIndex.set(null);
+    }
+    if (this.selectedIndex() === index) {
+      this.selectedIndex.set(null);
+    }
+  }
+
+  onChartPointerMove(event: PointerEvent): void {
+    const idx = this.findNearestPointIndex(event.clientX);
+    if (idx !== null) {
+      this.setHoveredIndex(idx);
+    }
+  }
+
+  onChartTouchMove(event: TouchEvent): void {
+    const touch = event.touches[0];
+    if (!touch) return;
+    const idx = this.findNearestPointIndex(touch.clientX);
+    if (idx !== null) {
+      this.setHoveredIndex(idx);
+    }
+  }
+
+  private findNearestPointIndex(clientX: number): number | null {
+    const svg = this.chartSvg()?.nativeElement;
+    const pts = this.chartModel().plotPoints;
+    if (!svg || pts.length === 0) return null;
+
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0) return null;
+
+    const svgX = ((clientX - rect.left) / rect.width) * CHART_WIDTH;
+    let bestIndex = 0;
+    let bestDist = Math.abs(pts[0].x - svgX);
+
+    for (let i = 1; i < pts.length; i++) {
+      const dist = Math.abs(pts[i].x - svgX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIndex = i;
+      }
+    }
+
+    return bestIndex;
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  onDocumentPointerDown(event: Event): void {
+    if (this.selectedIndex() === null && this.hoveredIndex() === null) {
+      return;
+    }
+    const target = event.target;
+    if (!(target instanceof Element) || !target.closest('.chart-svg')) {
+      this.clearSelection();
+    }
   }
 
   formatCurrency(value: number): string {
