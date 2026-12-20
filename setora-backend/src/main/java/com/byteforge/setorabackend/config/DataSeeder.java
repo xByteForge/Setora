@@ -269,9 +269,6 @@ public class DataSeeder implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
 
-        // Enable PostgreSQL accent-insensitive search.
-        jdbcTemplate.execute("CREATE EXTENSION IF NOT EXISTS unaccent SCHEMA public");
-
         // Do not duplicate seed data on subsequent application starts.
         if (businessRepository.count() > 0) {
             log.info("Businesses already exist. Skipping data seeding.");
