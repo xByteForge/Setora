@@ -394,62 +394,62 @@ CREATE INDEX idx_notifications_recipient ON public.notifications USING btree (re
 -- Foreign Keys
 --
 
-ALTER TABLE ONLY public.refresh_tokens
-    ADD CONSTRAINT fk1lih5y2npsf8u5o3vhdb9y0os FOREIGN KEY (user_id) REFERENCES public.users(id);
-
-ALTER TABLE ONLY public.employee_services
-    ADD CONSTRAINT fk5fxstj7rhi7cfcqvb6kwdpuvi FOREIGN KEY (employee_id) REFERENCES public.employees(id);
-
-ALTER TABLE ONLY public.appointments
-    ADD CONSTRAINT fk5iltr7k9pows18hk8nc101vc1 FOREIGN KEY (service_id) REFERENCES public.services(id);
-
 ALTER TABLE ONLY public.employees
-    ADD CONSTRAINT fk69x3vjuy1t5p18a5llb8h2fjx FOREIGN KEY (user_id) REFERENCES public.users(id);
-
-ALTER TABLE ONLY public.businesses
-    ADD CONSTRAINT fk6ut8ysr3ho6adei9cgi099opu FOREIGN KEY (category_id) REFERENCES public.categories(id);
+    ADD CONSTRAINT fk_employees_business FOREIGN KEY (business_id) REFERENCES public.businesses(id);
 
 ALTER TABLE ONLY public.services
-    ADD CONSTRAINT fk9htmf3b0pfrtfr35mduky2qrb FOREIGN KEY (service_type_id) REFERENCES public.service_types(id);
-
-ALTER TABLE ONLY public.unavailable_slots
-    ADD CONSTRAINT fka0km3v1peykiavjh24aig3nr8 FOREIGN KEY (employee_id) REFERENCES public.employees(id);
-
-ALTER TABLE ONLY public.reviews
-    ADD CONSTRAINT fkcgy7qjc1r99dp117y9en6lxye FOREIGN KEY (user_id) REFERENCES public.users(id);
-
-ALTER TABLE ONLY public.businesses
-    ADD CONSTRAINT fkdh1y7wew1fqwy531d5ojohod5 FOREIGN KEY (owner_id) REFERENCES public.users(id);
-
-ALTER TABLE ONLY public.reviews
-    ADD CONSTRAINT fkfhaj6kqx2pjpn6eambt0pa1nm FOREIGN KEY (appointment_id) REFERENCES public.appointments(id);
+    ADD CONSTRAINT fk_services_business FOREIGN KEY (business_id) REFERENCES public.businesses(id);
 
 ALTER TABLE ONLY public.preferred_businesses
-    ADD CONSTRAINT fkfkft3j6ltiu9l3aa1hkrd8jec FOREIGN KEY (business_id) REFERENCES public.businesses(id);
-
-ALTER TABLE ONLY public.appointments
-    ADD CONSTRAINT fkgdcpcx3yc2abu5oyb2078lc24 FOREIGN KEY (client_id) REFERENCES public.users(id);
-
-ALTER TABLE ONLY public.service_types
-    ADD CONSTRAINT fkgnc1ao1ec57lbj9yk5eum9n89 FOREIGN KEY (category_id) REFERENCES public.categories(id);
+    ADD CONSTRAINT fk_preferred_businesses_business FOREIGN KEY (business_id) REFERENCES public.businesses(id);
 
 ALTER TABLE ONLY public.employee_services
-    ADD CONSTRAINT fkir7yayn945jmuk1v6ssjx8b31 FOREIGN KEY (service_id) REFERENCES public.services(id);
-
-ALTER TABLE ONLY public.preferred_businesses
-    ADD CONSTRAINT fkl6vnpngoxmht1mwxayhfdfvnp FOREIGN KEY (user_id) REFERENCES public.users(id);
-
-ALTER TABLE ONLY public.employees
-    ADD CONSTRAINT fklswo30rjwvi9cyuu185iaql18 FOREIGN KEY (business_id) REFERENCES public.businesses(id);
+    ADD CONSTRAINT fk_employee_services_employee FOREIGN KEY (employee_id) REFERENCES public.employees(id);
 
 ALTER TABLE ONLY public.work_schedules
-    ADD CONSTRAINT fkm18l3ivofctt3xg8i44nwowsk FOREIGN KEY (employee_id) REFERENCES public.employees(id);
+    ADD CONSTRAINT fk_work_schedules_employee FOREIGN KEY (employee_id) REFERENCES public.employees(id);
+
+ALTER TABLE ONLY public.unavailable_slots
+    ADD CONSTRAINT fk_unavailable_slots_employee FOREIGN KEY (employee_id) REFERENCES public.employees(id);
 
 ALTER TABLE ONLY public.appointments
-    ADD CONSTRAINT fkn9hov7hdkmkdpveiujpmq4sgh FOREIGN KEY (employee_id) REFERENCES public.employees(id);
+    ADD CONSTRAINT fk_appointments_employee FOREIGN KEY (employee_id) REFERENCES public.employees(id);
+
+ALTER TABLE ONLY public.employee_services
+    ADD CONSTRAINT fk_employee_services_service FOREIGN KEY (service_id) REFERENCES public.services(id);
+
+ALTER TABLE ONLY public.appointments
+    ADD CONSTRAINT fk_appointments_service FOREIGN KEY (service_id) REFERENCES public.services(id);
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT fk_reviews_appointment FOREIGN KEY (appointment_id) REFERENCES public.appointments(id);
+
+ALTER TABLE ONLY public.refresh_tokens
+    ADD CONSTRAINT fk_refresh_tokens_user FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+ALTER TABLE ONLY public.preferred_businesses
+    ADD CONSTRAINT fk_preferred_businesses_user FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+ALTER TABLE ONLY public.businesses
+    ADD CONSTRAINT fk_businesses_category FOREIGN KEY (category_id) REFERENCES public.categories(id);
+
+ALTER TABLE ONLY public.service_types
+    ADD CONSTRAINT fk_service_types_category FOREIGN KEY (category_id) REFERENCES public.categories(id);
 
 ALTER TABLE ONLY public.services
-    ADD CONSTRAINT fkryfh22ccvq43d77rj8d6nfrk8 FOREIGN KEY (business_id) REFERENCES public.businesses(id);
+    ADD CONSTRAINT fk_services_service_type FOREIGN KEY (service_type_id) REFERENCES public.service_types(id);
+
+ALTER TABLE ONLY public.businesses
+    ADD CONSTRAINT fk_businesses_owner FOREIGN KEY (owner_id) REFERENCES public.users(id);
+
+ALTER TABLE ONLY public.employees
+    ADD CONSTRAINT fk_employees_user FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT fk_reviews_user FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+ALTER TABLE ONLY public.appointments
+    ADD CONSTRAINT fk_appointments_client FOREIGN KEY (client_id) REFERENCES public.users(id);
 
 --rollback DROP TABLE IF EXISTS public.work_schedules CASCADE;
 --rollback DROP TABLE IF EXISTS public.unavailable_slots CASCADE;
