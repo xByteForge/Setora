@@ -1,0 +1,210 @@
+<section class="chart-card" *transloco="let t">
+  <div class="chart-card__head">
+    <div class="chart-card__titles">
+      <h2>{{ t('FINANCIALS.CHART.TITLE') }}</h2>
+      <p>
+        {{
+          granularity() === 'week'
+            ? t('FINANCIALS.CHART.SUBTITLE_PERIOD')
+            : t('FINANCIALS.CHART.SUBTITLE_MONTHLY')
+        }}
+      </p>
+    </div>
+  </div>
+
+  @if (!hasAnyData()) {
+    <div class="chart-empty">
+      <p>{{ t('FINANCIALS.CHART.EMPTY') }}</p>
+    </div>
+  } @else {
+    <div class="chart-readout" [class.is-active]="activePoint() !== null" aria-live="polite">
+      @if (activePoint(); as active) {
+        <span class="chart-readout__period">{{ active.fullLabel }}</span>
+        <div class="chart-readout__metrics">
+          @if (isSeriesVisible('revenue')) {
+            <span class="chart-readout__item">
+              <span class="dot dot--revenue" aria-hidden="true"></span>
+              {{ t('FINANCIALS.CHART.REVENUE') }}:
+              <strong>{{ formatCurrency(active.data.revenue) }}</strong>
+            </span>
+          }
+          @if (isSeriesVisible('expenses')) {
+            <span class="chart-readout__item">
+              <span class="dot dot--expenses" aria-hidden="true"></span>
+              {{ t('FINANCIALS.CHART.EXPENSES') }}:
+              <strong>{{ formatCurrency(active.data.expenses) }}</strong>
+            </span>
+          }
+          @if (isSeriesVisible('profit')) {
+            <span class="chart-readout__item">
+              <span class="dot dot--profit" aria-hidden="true"></span>
+              {{ t('FINANCIALS.CHART.PROFIT') }}:
+              <strong>{{ formatCurrency(active.data.profit) }}</strong>
+            </span>
+          }
+        </div>
+      } @else {
+        <span class="chart-readout__hint">{{ t('FINANCIALS.CHART.HOVER_HINT') }}</span>
+      }
+    </div>
+
+    <div class="chart-stage" (mouseleave)="clearSelection()">
+      <svg
+        #chartSvg
+        class="chart-svg"
+        [class.chart-svg--scrollable]="isScrollable()"
+        [attr.viewBox]="viewBox"
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        [attr.aria-label]="t('FINANCIALS.CHART.ARIA_LABEL')"
+        (pointermove)="onChartPointerMove($event)"
+        (touchmove)="onChartTouchMove($event)"
+      >
+        <!-- Horizontal gridlines and Y-axis labels -->
+        @for (tick of chartModel().yTicks; track tick.value) {
+          <line
+            class="grid-line"
+            [attr.x1]="padLeft"
+            [attr.x2]="chartWidth - padRight"
+            [attr.y1]="tick.y"
+            [attr.y2]="tick.y"
+          />
+          <text class="axis-label axis-label--y" [attr.x]="padLeft - 12" [attr.y]="tick.y + 4">
+            {{ tick.label }}
+          </text>
+        }
+
+        <!-- Zero baseline if negative profit exists -->
+        @if (chartModel().zeroY !== null) {
+          <line
+            class="zero-line"
+            [attr.x1]="padLeft"
+            [attr.x2]="chartWidth - padRight"
+            [attr.y1]="chartModel().zeroY"
+            [attr.y2]="chartModel().zeroY"
+          />
+        }
+
+        <!-- Selected column highlight band (shown only on click/tap) + hover vertical guide -->
+        @if (selectedBand(); as band) {
+          <rect
+            class="active-band"
+            [attr.x]="band.x"
+            [attr.y]="padTop - 4"
+            [attr.width]="band.width"
+            [attr.height]="plotBottom - padTop + 8"
+            rx="10"
+            ry="10"
+          />
+        }
+        @if (activePoint(); as active) {
+          <line
+            class="guide-line"
+            [attr.x1]="active.x"
+            [attr.x2]="active.x"
+            [attr.y1]="padTop"
+            [attr.y2]="plotBottom"
+          />
+        }
+
+        <!-- Series lines -->
+        @if (isSeriesVisible('revenue')) {
+          <path class="series-line series-line--revenue" [attr.d]="chartModel().revenuePath" />
+        }
+        @if (isSeriesVisible('expenses')) {
+          <path class="series-line series-line--expenses" [attr.d]="chartModel().expensesPath" />
+        }
+        @if (isSeriesVisible('profit')) {
+          <path class="series-line series-line--profit" [attr.d]="chartModel().profitPath" />
+        }
+
+        <!-- Data points + X-axis labels -->
+        @for (pt of chartModel().plotPoints; track pt.data.key; let i = $index) {
+          @if (isSeriesVisible('revenue')) {
+            <circle
+              class="series-dot series-dot--revenue"
+              [class.is-active]="activeIndex() === i"
+              [attr.cx]="pt.x"
+              [attr.cy]="pt.yRevenue"
+              [attr.r]="activeIndex() === i ? 6 : 4.5"
+            />
+          }
+          @if (isSeriesVisible('expenses')) {
+            <circle
+              class="series-dot series-dot--expenses"
+              [class.is-active]="activeIndex() === i"
+              [attr.cx]="pt.x"
+              [attr.cy]="pt.yExpenses"
+              [attr.r]="activeIndex() === i ? 6 : 4.5"
+            />
+          }
+          @if (isSeriesVisible('profit')) {
+            <circle
+              class="series-dot series-dot--profit"
+              [class.is-active]="activeIndex() === i"
+              [attr.cx]="pt.x"
+              [attr.cy]="pt.yProfit"
+              [attr.r]="activeIndex() === i ? 6 : 4.5"
+            />
+          }
+
+          <text
+            class="axis-label axis-label--x"
+            [class.is-active]="activeIndex() === i"
+            [attr.x]="pt.x"
+            [attr.y]="chartHeight - 10"
+          >
+            {{ pt.label }}
+          </text>
+
+          <!-- Interactive column hit target -->
+          <rect
+            class="hit-zone"
+            [attr.x]="pt.x - chartModel().hitWidth / 2"
+            [attr.y]="padTop"
+            [attr.width]="chartModel().hitWidth"
+            [attr.height]="plotBottom - padTop"
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="
+              pt.fullLabel +
+              ': ' +
+              t('FINANCIALS.CHART.REVENUE') +
+              ' ' +
+              formatCurrency(pt.data.revenue) +
+              ', ' +
+              t('FINANCIALS.CHART.EXPENSES') +
+              ' ' +
+              formatCurrency(pt.data.expenses) +
+              ', ' +
+              t('FINANCIALS.CHART.PROFIT') +
+              ' ' +
+              formatCurrency(pt.data.profit)
+            "
+            (mouseenter)="setHoveredIndex(i)"
+            (focus)="setHoveredIndex(i)"
+            (blur)="onPointBlur(i)"
+            (click)="toggleSelectedIndex(i)"
+            (keydown.enter)="toggleSelectedIndex(i)"
+            (keydown.space)="$event.preventDefault(); toggleSelectedIndex(i)"
+          />
+        }
+      </svg>
+    </div>
+
+    <div class="chart-legend" role="group" [attr.aria-label]="t('FINANCIALS.CHART.LEGEND_ARIA')">
+      @for (s of seriesList; track s.key) {
+        <button
+          type="button"
+          class="legend-item"
+          [class.is-hidden]="!isSeriesVisible(s.key)"
+          [attr.aria-pressed]="isSeriesVisible(s.key)"
+          (click)="toggleSeries(s.key)"
+        >
+          <span class="dot" [style.background-color]="s.color" aria-hidden="true"></span>
+          <span>{{ t(s.labelKey) }}</span>
+        </button>
+      }
+    </div>
+  }
+</section>

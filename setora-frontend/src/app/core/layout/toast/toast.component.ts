@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslocoModule } from '@ngneat/transloco';
-import { LucideCheck } from '@lucide/angular';
+import { LucideCheck, LucideTrash2, LucideX } from '@lucide/angular';
 import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-toast',
   standalone: true,
-  imports: [TranslocoModule, LucideCheck],
+  imports: [TranslocoModule, LucideCheck, LucideTrash2, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './toast.component.html',
   styleUrl: './toast.component.css',

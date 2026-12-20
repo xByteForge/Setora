@@ -1,6 +1,31 @@
-@if (toast.toast(); as t) {
-  <div class="toast" role="status" aria-live="polite">
-    <svg lucideCheck [size]="22" aria-hidden="true"></svg>
-    <span>{{ t.key | transloco }}</span>
+@if (toast.toasts().length > 0) {
+  <div class="toast-stack" aria-live="polite">
+    @for (t of toast.toasts(); track t.id) {
+      <div
+        class="toast"
+        [class.toast--success]="t.variant === 'success'"
+        [class.toast--danger]="t.variant === 'danger'"
+        [attr.role]="t.variant === 'danger' ? 'alert' : 'status'"
+      >
+        <span class="toast__icon" aria-hidden="true">
+          @if (t.variant === 'danger') {
+            <svg lucideTrash2 [size]="16"></svg>
+          } @else {
+            <svg lucideCheck [size]="16"></svg>
+          }
+        </span>
+
+        <span class="toast__message">{{ t.key | transloco }}</span>
+
+        <button
+          type="button"
+          class="toast__close"
+          [attr.aria-label]="'APPOINTMENTS.DETAILS.CLOSE' | transloco"
+          (click)="toast.dismiss(t.id)"
+        >
+          <svg lucideX [size]="15" aria-hidden="true"></svg>
+        </button>
+      </div>
+    }
   </div>
 }

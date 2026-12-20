@@ -11,7 +11,8 @@
     "BOOKINGS": "My bookings",
     "MY_BUSINESSES": "My Businesses",
     "SAVED_BUSINESSES": "Saved Businesses",
-    "ACTION_HISTORY": "Activity history"
+    "ACTION_HISTORY": "Activity history",
+    "FINANCIALS": "Financials"
   },
   "HINT": {
     "PHONE_BOOKINGS": "Phone bookings can be added directly to the calendar.",
@@ -768,6 +769,111 @@
       "CLIENT": "Client",
       "BUSINESS": "Business",
       "SLUG": "Slug"
+    }
+  },
+  "FINANCIALS": {
+    "TITLE": "Financial analytics",
+    "SUBTITLE": "Analyse revenue, expenses, net profit, and financial trends across your businesses.",
+    "REFRESH": "Refresh",
+    "ERROR": "We couldn't load your financial data. Please try again.",
+    "RETRY": "Try again",
+    "NO_BUSINESSES_TITLE": "No businesses registered yet",
+    "NO_BUSINESSES_TEXT": "Register your first business on Setora to start tracking revenue, expenses, and financial trends.",
+    "SYNC_NOTE": "Revenue and transaction metrics are calculated live from your confirmed bookings. Expenses are stored locally on this device.",
+    "FILTERS": {
+      "ARIA_LABEL": "Financial filters",
+      "BUSINESS": "Business",
+      "ALL_BUSINESSES": "All businesses",
+      "PERIOD": "Time period",
+      "INCLUDE_DEMO": "Include demo data"
+    },
+    "PERIODS": {
+      "LAST_30_DAYS": "Last 30 days",
+      "LAST_3_MONTHS": "Last 3 months",
+      "LAST_6_MONTHS": "Last 6 months",
+      "LAST_12_MONTHS": "Last 12 months"
+    },
+    "KPI": {
+      "SECTION_ARIA": "Key financial metrics",
+      "TOTAL_REVENUE": "Total revenue",
+      "TOTAL_EXPENSES": "Total expenses",
+      "NET_PROFIT": "Net profit",
+      "AVERAGE_TRANSACTION": "Average transaction",
+      "VS_PREVIOUS": "vs. previous period",
+      "NO_PREVIOUS_DATA": "No previous period data",
+      "MARGIN": "{{value}} margin",
+      "BOOKINGS_COUNT": "{{count}} bookings"
+    },
+    "CHART": {
+      "TITLE": "Financial performance",
+      "SUBTITLE_MONTHLY": "Monthly performance in RON.",
+      "SUBTITLE_PERIOD": "Performance over the selected period in RON.",
+      "REVENUE": "Revenue",
+      "EXPENSES": "Expenses",
+      "PROFIT": "Profit",
+      "EMPTY": "No financial activity recorded in the selected period yet.",
+      "HOVER_HINT": "Hover or tap a point on the chart to inspect exact figures.",
+      "ARIA_LABEL": "Financial performance trend chart showing revenue, expenses, and profit in RON",
+      "LEGEND_ARIA": "Toggle chart series"
+    },
+    "BREAKDOWN": {
+      "TITLE": "Revenue breakdown",
+      "SUBTITLE": "Based on confirmed appointments.",
+      "TAB_SERVICES": "Services",
+      "TAB_SPECIALISTS": "Specialists",
+      "TAB_PAYMENTS": "Payments",
+      "EMPTY": "No confirmed bookings in the selected period.",
+      "CANCELLED_SUMMARY": "{{count}} cancelled bookings ({{amount}} lost revenue)"
+    },
+    "EXPENSES": {
+      "TITLE": "Expenses",
+      "SUBTITLE": "Operating costs recorded for this period.",
+      "ADD_BUTTON": "Add expense",
+      "ADD_SHORT": "Add",
+      "EMPTY": "No expenses recorded in this period.",
+      "DELETE_ARIA": "Delete expense",
+      "DELETE_CONFIRM_TITLE": "Delete expense?",
+      "DELETE_CONFIRM_QUESTION": "Are you sure you want to delete this expense?",
+      "DELETE_CONFIRM_MESSAGE": "This expense will be removed from your financial summary and net profit will be recalculated.",
+      "DELETE_CONFIRM_NOTE": "This action cannot be undone.",
+      "DELETE_CONFIRM_KEEP": "Keep expense",
+      "DELETE_CONFIRM_ACTION": "Yes, delete",
+      "MODAL_TITLE": "Add expense",
+      "ADDED_TOAST": "Expense added.",
+      "DELETED_TOAST": "Expense removed.",
+      "CATEGORIES": {
+        "RENT": "Rent",
+        "SUPPLIES": "Supplies",
+        "SALARIES": "Salaries",
+        "UTILITIES": "Utilities",
+        "MARKETING": "Marketing",
+        "OTHER": "Other"
+      },
+      "FORM": {
+        "BUSINESS": "Business",
+        "CATEGORY": "Category",
+        "AMOUNT": "Amount (RON)",
+        "AMOUNT_ERROR": "Enter an amount greater than 0.",
+        "DATE": "Date",
+        "DATE_ERROR": "Select a valid date.",
+        "DESCRIPTION": "Description (optional)",
+        "DESCRIPTION_PLACEHOLDER": "e.g. Hair styling products restock",
+        "CANCEL": "Cancel",
+        "SAVE": "Save expense"
+      }
+    },
+    "STARTER_EXPENSE": {
+      "RENT": "Studio rent",
+      "SUPPLIES": "Professional supplies",
+      "UTILITIES": "Utilities & maintenance",
+      "MARKETING": "Social media & ads"
+    },
+    "MOCK_SERVICES": {
+      "HAIRCUT_STYLING": "Haircut & Styling",
+      "RELAXING_MASSAGE": "Relaxing Massage",
+      "FACIAL_TREATMENT": "Facial Treatment",
+      "GEL_MANICURE": "Gel Manicure",
+      "COLOR_BALAYAGE": "Color & Balayage"
     }
   }
 }
