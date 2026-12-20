@@ -18,6 +18,8 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 // period when an employee cannot take appointments (lunch break, blocked time, time off)
 // either a one-off slot on a specific date or a recurring slot on a day of the week
@@ -37,6 +39,7 @@ public class UnavailableSlot {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "employee_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Employee employee;
 
     @Enumerated(EnumType.STRING)

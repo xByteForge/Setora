@@ -16,6 +16,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 @Table(name = "reviews", check = @CheckConstraint(name = "chk_review_rating", constraint = "rating BETWEEN 1 AND 5"))
@@ -48,5 +50,6 @@ public class Review {
     // unique: at most one review per appointment
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "appointment_id", nullable = false, unique = true)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Appointment appointment;
 }

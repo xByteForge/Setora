@@ -18,6 +18,8 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.DayOfWeek;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 // working hours of an employee in a day of the week
 @Entity
@@ -34,6 +36,7 @@ public class WorkSchedule {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "employee_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Employee employee;
 
     @Enumerated(EnumType.STRING)
