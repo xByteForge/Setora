@@ -23,7 +23,7 @@ export const guestGuard: CanActivateFn = async () => {
   await auth.ready;
   if (!auth.isAuthenticated()) return true;
 
-  return router.createUrlTree(['/']);
+  return router.createUrlTree(['/discover']);
 };
 
 export const roleGuard: CanActivateFn = async (route) => {

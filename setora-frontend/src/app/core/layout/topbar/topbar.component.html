@@ -4,7 +4,7 @@
   }
 
   @if (hideSidebar()) {
-    <a routerLink="/discover" class="brand" aria-label="SETORA">
+    <a [routerLink]="auth.isAuthenticated() ? '/discover' : '/'" class="brand" aria-label="SETORA">
       <span class="brand-plaque">
         <img src="assets/logo.jpg" alt="" class="brand-logo" />
       </span>
@@ -35,6 +35,14 @@
     </nav>
   }
 
+  @if (isLanding()) {
+    <nav class="landing-nav hide-mobile" [attr.aria-label]="t('LANDING.NAV.ARIA')">
+      <a href="#platforma">{{ t('LANDING.NAV.PLATFORM') }}</a>
+      <a href="#cum-functioneaza">{{ t('LANDING.NAV.HOW_IT_WORKS') }}</a>
+      <a href="#planuri">{{ t('LANDING.NAV.PLANS') }}</a>
+    </nav>
+  }
+
   <div class="actions">
     @if (backUrl() !== null) {
       @if (backUrl()) {
@@ -50,7 +58,9 @@
       }
     }
 
-    <app-universal-search class="hide-mobile" />
+    @if (auth.isAuthenticated()) {
+      <app-universal-search class="hide-mobile" />
+    }
 
     <button
       type="button"
@@ -67,17 +77,19 @@
       }
     </button>
 
-    <button
-      type="button"
-      class="icon-btn hide-mobile"
-      (click)="notificationsClicked.emit()"
-      [attr.aria-label]="t('HEADER.NOTIFICATIONS')"
-    >
-      <svg lucideBell [size]="20" aria-hidden="true"></svg>
-      @if (unreadCount() > 0) {
-        <span class="dot" aria-hidden="true"></span>
-      }
-    </button>
+    @if (auth.isAuthenticated()) {
+      <button
+        type="button"
+        class="icon-btn hide-mobile"
+        (click)="notificationsClicked.emit()"
+        [attr.aria-label]="t('HEADER.NOTIFICATIONS')"
+      >
+        <svg lucideBell [size]="20" aria-hidden="true"></svg>
+        @if (unreadCount() > 0) {
+          <span class="dot" aria-hidden="true"></span>
+        }
+      </button>
+    }
 
     <div class="lang">
       <button
@@ -101,25 +113,36 @@
       }
     </div>
 
-    <button
-      type="button"
-      class="icon-btn hide-mobile"
-      (click)="logoutConfirmOpen.set(true)"
-      [attr.aria-label]="t('HEADER.LOGOUT')"
-      [attr.title]="t('HEADER.LOGOUT')"
-    >
-      <svg lucideLogOut [size]="20" aria-hidden="true"></svg>
-    </button>
+    @if (auth.isAuthenticated()) {
+      <button
+        type="button"
+        class="icon-btn hide-mobile"
+        (click)="logoutConfirmOpen.set(true)"
+        [attr.aria-label]="t('HEADER.LOGOUT')"
+        [attr.title]="t('HEADER.LOGOUT')"
+      >
+        <svg lucideLogOut [size]="20" aria-hidden="true"></svg>
+      </button>
 
-    <app-confirm-modal
-      [open]="logoutConfirmOpen()"
-      titleKey="HEADER.LOGOUT_CONFIRM_TITLE"
-      messageKey="HEADER.LOGOUT_CONFIRM_MESSAGE"
-      confirmKey="HEADER.LOGOUT"
-      variant="danger"
-      (confirm)="confirmLogout()"
-      (dismiss)="logoutConfirmOpen.set(false)"
-    />
+      <app-confirm-modal
+        [open]="logoutConfirmOpen()"
+        titleKey="HEADER.LOGOUT_CONFIRM_TITLE"
+        messageKey="HEADER.LOGOUT_CONFIRM_MESSAGE"
+        confirmKey="HEADER.LOGOUT"
+        variant="danger"
+        (confirm)="confirmLogout()"
+        (dismiss)="logoutConfirmOpen.set(false)"
+      />
+    } @else if (isLanding()) {
+      <a routerLink="/login" class="auth-link hide-mobile">
+        {{ t('LANDING.NAV.LOGIN') }}
+      </a>
+      <a routerLink="/register" class="auth-cta">
+        <span class="auth-cta__desktop">{{ t('LANDING.NAV.REGISTER') }}</span>
+        <span class="auth-cta__mobile">{{ t('LANDING.NAV.START') }}</span>
+        <svg lucideArrowRight [size]="16" class="auth-cta__icon" aria-hidden="true"></svg>
+      </a>
+    }
 
     @if (!hideSidebar()) {
       <button

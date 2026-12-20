@@ -2,7 +2,17 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard, hasBusinessGuard, roleGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'discover', pathMatch: 'full' },
+  {
+    path: '',
+    pathMatch: 'full',
+    canActivate: [guestGuard],
+    data: {
+      hideSidebar: true,
+      isLanding: true,
+    },
+    loadComponent: () =>
+      import('./pages/landing/landing.component').then((m) => m.LandingComponent),
+  },
 
   // Doar pentru utilizatorii nelogați
   {
@@ -186,5 +196,5 @@ export const routes: Routes = [
     ],
   },
 
-  { path: '**', redirectTo: 'discover' },
+  { path: '**', redirectTo: '' },
 ];

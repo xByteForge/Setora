@@ -40,6 +40,7 @@ export class App {
   );
 
   protected readonly hideSidebar = computed(() => Boolean(this.routeData()['hideSidebar']));
+  protected readonly isLanding = computed(() => Boolean(this.routeData()['isLanding']));
   protected readonly topbarBackUrl = computed(
     () => (this.routeData()['topbarBackUrl'] as string | undefined) ?? null,
   );
