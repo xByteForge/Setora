@@ -55,4 +55,6 @@ public interface AppointmentRepository
 """)
     List<Appointment> findByEmployee_IdOnDate(
             @Param("employeeId") int employeeId, @Param("start") Instant start, @Param("end") Instant end);
+
+    boolean existsByServiceItem_Id(int serviceItemId);
 }

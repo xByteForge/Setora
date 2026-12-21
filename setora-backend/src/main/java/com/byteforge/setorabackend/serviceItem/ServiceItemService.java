@@ -1,8 +1,12 @@
 package com.byteforge.setorabackend.serviceItem;
 
+import com.byteforge.setorabackend.appointment.AppointmentRepository;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.repository.BusinessRepository;
 import com.byteforge.setorabackend.common.PaginationParams;
+import com.byteforge.setorabackend.employees.repository.EmployeeRepository;
+import com.byteforge.setorabackend.error.exceptions.ConflictException;
+import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.serviceItem.dtos.SaveServiceRequestDto;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
 import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
@@ -10,6 +14,7 @@ import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -23,10 +28,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class ServiceItemService {
     private final ServiceItemRepository serviceItemRepository;
     private final BusinessRepository businessRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final EmployeeRepository employeeRepository;
 
     private final ServiceItemMapper serviceItemMapper;
 
     public ServiceItem findById(int serviceId) {
+        if (serviceId <= 0) {
+            throw new InvalidInputException("Service id must be positive");
+        }
         return serviceItemRepository
                 .findById(serviceId)
                 .orElseThrow(() -> new EntityNotFoundException("Service not found"));
@@ -34,6 +44,9 @@ public class ServiceItemService {
 
     @Transactional(readOnly = true)
     public List<ServiceResponseDto> getServicesByBusinessId(int businessId) {
+        if (businessId <= 0) {
+            throw new InvalidInputException("Business id must be positive");
+        }
         return serviceItemRepository.findByBusinessId(businessId).stream()
                 .map(serviceItemMapper::toResponseDto)
                 .toList();
@@ -127,7 +140,18 @@ public class ServiceItemService {
 
         ServiceItem service = findServiceForBusiness(businessId, serviceId);
 
-        serviceItemRepository.delete(service);
+        if (appointmentRepository.existsByServiceItem_Id(serviceId))
+            throw new ConflictException("Cannot delete a service with appointment history");
+
+        if (employeeRepository.existsByServiceItemsId(serviceId))
+            throw new ConflictException("Cannot delete a service assigned to employees");
+
+        try {
+            serviceItemRepository.delete(service);
+            serviceItemRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException("Service is still referenced by other records", e);
+        }
 
         log.info("Service deleted: serviceId={}, businessId={}", serviceId, businessId);
     }
