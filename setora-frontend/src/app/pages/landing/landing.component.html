@@ -47,7 +47,7 @@
                   <img src="assets/logo.jpg" alt="" class="mock-logo" />
                   <span>SETORA</span>
                 </div>
-                <span class="mock-chip">Menu</span>
+                <span class="mock-chip">{{ t('LANDING.HERO.MOCK_MENU') }}</span>
               </div>
 
               <div class="mock-light-card__studio">
@@ -120,7 +120,7 @@
               <div class="mini-calendar__days">
                 @for (day of days; track day.num) {
                   <span class="mini-day" [class.is-active]="day.active">
-                    <small>{{ day.label }}</small>
+                    <small>{{ t(day.labelKey) }}</small>
                     <strong>{{ day.num }}</strong>
                   </span>
                 }
@@ -289,82 +289,145 @@
   <!-- PLANS -->
   <section id="planuri" class="section">
     <div class="container">
-      <p class="eyebrow">{{ t('LANDING.PLANS.EYEBROW') }}</p>
-      <h2 class="section-title">{{ t('LANDING.PLANS.TITLE') }}</h2>
-      <p class="section-subtitle">{{ t('LANDING.PLANS.SUBTITLE') }}</p>
+      <div class="plans-header">
+        <div>
+          <p class="eyebrow">{{ t('LANDING.PLANS.EYEBROW') }}</p>
+          <h2 class="section-title">{{ t('LANDING.PLANS.TITLE') }}</h2>
+          <p class="section-subtitle">{{ t('LANDING.PLANS.SUBTITLE') }}</p>
+        </div>
+
+        <div
+          class="billing-toggle"
+          role="group"
+          [attr.aria-label]="t('SETTINGS.SUBSCRIPTION.MODAL.BILLING_CYCLE')"
+        >
+          <button
+            type="button"
+            class="billing-toggle__btn"
+            [class.is-active]="billingCycle() === 'monthly'"
+            [attr.aria-pressed]="billingCycle() === 'monthly'"
+            (click)="setBillingCycle('monthly')"
+          >
+            {{ t('SETTINGS.SUBSCRIPTION.CYCLE.MONTHLY') }}
+          </button>
+          <button
+            type="button"
+            class="billing-toggle__btn"
+            [class.is-active]="billingCycle() === 'yearly'"
+            [attr.aria-pressed]="billingCycle() === 'yearly'"
+            (click)="setBillingCycle('yearly')"
+          >
+            <span>{{ t('SETTINGS.SUBSCRIPTION.CYCLE.YEARLY') }}</span>
+            <span class="billing-toggle__badge">{{
+              t('SETTINGS.SUBSCRIPTION.MODAL.SAVE_YEARLY')
+            }}</span>
+          </button>
+        </div>
+      </div>
 
       <div class="plans-grid">
-        <article class="plan-card">
-          <div class="plan-card__head">
-            <h3 class="plan-card__name">{{ t('LANDING.PLANS.FREE_NAME') }}</h3>
-            <p class="plan-card__desc">{{ t('LANDING.PLANS.FREE_DESC') }}</p>
-          </div>
+        @for (plan of plans; track plan.id) {
+          <article class="plan-card" [class.plan-card--dark]="plan.popular">
+            <div class="plan-card__head">
+              <div class="plan-card__title-row">
+                <h3 class="plan-card__name">{{ t(plan.nameKey) }}</h3>
+                @if (plan.popular) {
+                  <span class="plan-card__badge">{{
+                    t('SETTINGS.SUBSCRIPTION.MODAL.POPULAR_BADGE')
+                  }}</span>
+                }
+              </div>
+              <p class="plan-card__desc">{{ t(plan.descriptionKey) }}</p>
+            </div>
 
-          <div class="plan-card__pricing">
-            <span class="plan-card__price">{{ t('LANDING.PLANS.FREE_PRICE') }}</span>
-            <span class="plan-card__note">{{ t('LANDING.PLANS.FREE_NOTE') }}</span>
-          </div>
+            <div class="plan-card__pricing">
+              <div class="plan-card__price-row">
+                <span class="plan-card__price">
+                  {{ formatPrice(planPrice(plan), plan.currency) }}
+                </span>
+                <span class="plan-card__interval">
+                  /
+                  {{
+                    plan.id !== 'free' && billingCycle() === 'yearly'
+                      ? t('SETTINGS.SUBSCRIPTION.CYCLE.PER_YEAR')
+                      : t('SETTINGS.SUBSCRIPTION.CYCLE.PER_MONTH')
+                  }}
+                </span>
+              </div>
+              <span class="plan-card__note">
+                @if (plan.id === 'free') {
+                  {{ t('LANDING.PLANS.FREE_NOTE') }}
+                } @else if (billingCycle() === 'yearly') {
+                  {{ t('LANDING.PLANS.BILLED_YEARLY') }}
+                } @else {
+                  {{ t('LANDING.PLANS.BILLED_MONTHLY') }}
+                }
+              </span>
+            </div>
 
-          <p class="plan-card__label">{{ t('LANDING.PLANS.FREE_LABEL') }}</p>
-          <ul class="check-list">
-            <li>
-              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
-              <span>{{ t('LANDING.PLANS.FREE_ITEM1') }}</span>
-            </li>
-            <li>
-              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
-              <span>{{ t('LANDING.PLANS.FREE_ITEM2') }}</span>
-            </li>
-            <li>
-              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
-              <span>{{ t('LANDING.PLANS.FREE_ITEM3') }}</span>
-            </li>
-            <li>
-              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
-              <span>{{ t('LANDING.PLANS.FREE_ITEM4') }}</span>
-            </li>
-          </ul>
+            <p class="plan-card__label">{{ t('LANDING.PLANS.INCLUDED_LABEL') }}</p>
+            <ul class="check-list" [class.check-list--dark]="plan.popular">
+              <li>
+                <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+                <span>
+                  {{
+                    plan.limits.businesses === 1
+                      ? t('SETTINGS.SUBSCRIPTION.MODAL.LIMIT_BUSINESS_ONE')
+                      : t('SETTINGS.SUBSCRIPTION.MODAL.LIMIT_BUSINESSES', {
+                          count: formatNumber(plan.limits.businesses),
+                        })
+                  }}
+                </span>
+              </li>
+              <li>
+                <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+                <span>
+                  {{
+                    t('SETTINGS.SUBSCRIPTION.MODAL.LIMIT_EMPLOYEES', {
+                      count: formatNumber(plan.limits.employees),
+                    })
+                  }}
+                </span>
+              </li>
+              <li>
+                <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+                <span>
+                  {{
+                    t('SETTINGS.SUBSCRIPTION.MODAL.LIMIT_SERVICES', {
+                      count: formatNumber(plan.limits.activeServices),
+                    })
+                  }}
+                </span>
+              </li>
+              <li>
+                <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+                <span>
+                  {{
+                    t('SETTINGS.SUBSCRIPTION.MODAL.LIMIT_BOOKINGS', {
+                      count: formatNumber(plan.limits.monthlyBookings),
+                    })
+                  }}
+                </span>
+              </li>
+            </ul>
 
-          <a routerLink="/register" class="btn btn--outline btn--full">
-            {{ t('LANDING.PLANS.FREE_CTA') }}
-          </a>
-        </article>
-
-        <article class="plan-card plan-card--dark">
-          <div class="plan-card__head">
-            <h3 class="plan-card__name">{{ t('LANDING.PLANS.PREMIUM_NAME') }}</h3>
-            <p class="plan-card__desc">{{ t('LANDING.PLANS.PREMIUM_DESC') }}</p>
-          </div>
-
-          <div class="plan-card__pricing">
-            <span class="plan-card__price">{{ t('LANDING.PLANS.PREMIUM_PRICE') }}</span>
-            <span class="plan-card__note">{{ t('LANDING.PLANS.PREMIUM_NOTE') }}</span>
-          </div>
-
-          <p class="plan-card__label">{{ t('LANDING.PLANS.PREMIUM_LABEL') }}</p>
-          <ul class="check-list check-list--dark">
-            <li>
-              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
-              <span>{{ t('LANDING.PLANS.PREMIUM_ITEM1') }}</span>
-            </li>
-            <li>
-              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
-              <span>{{ t('LANDING.PLANS.PREMIUM_ITEM2') }}</span>
-            </li>
-            <li>
-              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
-              <span>{{ t('LANDING.PLANS.PREMIUM_ITEM3') }}</span>
-            </li>
-            <li>
-              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
-              <span>{{ t('LANDING.PLANS.PREMIUM_ITEM4') }}</span>
-            </li>
-          </ul>
-
-          <a routerLink="/register" class="btn btn--mint btn--full">
-            {{ t('LANDING.PLANS.PREMIUM_CTA') }}
-          </a>
-        </article>
+            <a
+              [routerLink]="auth.isAuthenticated() ? '/settings' : '/register'"
+              [queryParams]="auth.isAuthenticated() ? { tab: 'profile' } : null"
+              class="btn btn--full"
+              [class.btn--mint]="plan.popular"
+              [class.btn--outline]="!plan.popular"
+            >
+              @if (auth.isAuthenticated()) {
+                {{ t('LANDING.PLANS.MANAGE_CTA') }}
+              } @else if (plan.id === 'free') {
+                {{ t('LANDING.PLANS.FREE_CTA') }}
+              } @else {
+                {{ t('LANDING.PLANS.CHOOSE_PLAN_CTA', { plan: t(plan.nameKey) }) }}
+              }
+            </a>
+          </article>
+        }
       </div>
     </div>
   </section>

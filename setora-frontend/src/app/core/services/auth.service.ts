@@ -15,6 +15,7 @@ import {
 } from 'rxjs';
 import { AuthApi } from '../api/auth.api';
 import { AuthResponse, LoginRequest, RegisterRequest } from '../ui-models/auth.model';
+import { SubscriptionService } from './subscription.service';
 import { UserService } from './user.service';
 
 interface Session {
@@ -35,6 +36,7 @@ const PUBLIC_PREFIXES = ['/login', '/register'];
 export class AuthService {
   private readonly authApi = inject(AuthApi);
   private readonly users = inject(UserService);
+  private readonly subscriptions = inject(SubscriptionService);
   private readonly router = inject(Router);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -180,6 +182,7 @@ export class AuthService {
     this.clearTimer();
     this.session.set(null);
     this.users.reset();
+    this.subscriptions.reset();
     this.removeStored();
   }
 
