@@ -26,14 +26,11 @@
   </div>
 
   <div class="sidebar-header">
-    <div class="logo-plaque">
-      <img src="assets/logo.jpg" alt="SETORA" class="logo" />
-    </div>
-  </div>
-
-  <div class="business-info">
-    <p class="business-name">{{ businessName }}</p>
-    <p class="business-subtitle">{{ businessSubtitle }}</p>
+    <a routerLink="/landing" class="logo-link" aria-label="SETORA" (click)="menu.close()">
+      <div class="logo-plaque">
+        <img src="assets/logo.jpg" alt="SETORA" class="logo" />
+      </div>
+    </a>
   </div>
 
   <nav class="sidebar-nav">

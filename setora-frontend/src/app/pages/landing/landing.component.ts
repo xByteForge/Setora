@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@ngneat/transloco';
+import { AuthService } from '../../core/services/auth.service';
 import {
   LucideArrowRight,
   LucideCheck,
@@ -32,6 +33,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LandingComponent {
+  readonly auth = inject(AuthService);
   readonly openFaq = signal<number | null>(0);
   readonly legalModal = signal<'terms' | 'privacy' | null>(null);
 

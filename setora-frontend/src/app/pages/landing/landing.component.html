@@ -8,7 +8,7 @@
         <p class="hero__subtitle">{{ t('LANDING.HERO.SUBTITLE') }}</p>
 
         <div class="hero__actions">
-          <a routerLink="/login" class="btn btn--mint">
+          <a [routerLink]="auth.isAuthenticated() ? '/discover' : '/login'" class="btn btn--mint">
             <span>{{ t('LANDING.HERO.CTA_DISCOVER') }}</span>
             <svg lucideArrowRight [size]="16" aria-hidden="true"></svg>
           </a>
@@ -227,8 +227,8 @@
         </ul>
 
         <a
-          routerLink="/login"
-          [queryParams]="{ returnUrl: '/register-business' }"
+          [routerLink]="auth.isAuthenticated() ? '/my-businesses' : '/login'"
+          [queryParams]="auth.isAuthenticated() ? null : { returnUrl: '/register-business' }"
           class="btn btn--mint"
         >
           {{ t('LANDING.BUSINESS.CTA') }}
@@ -416,7 +416,7 @@
         <a routerLink="/register" class="btn btn--mint">
           {{ t('LANDING.FINAL_CTA.CTA_REGISTER') }}
         </a>
-        <a routerLink="/login" class="btn btn--outline">
+        <a [routerLink]="auth.isAuthenticated() ? '/discover' : '/login'" class="btn btn--outline">
           {{ t('LANDING.FINAL_CTA.CTA_DISCOVER') }}
         </a>
       </div>
@@ -440,8 +440,10 @@
         <div class="footer__col">
           <h4>{{ t('LANDING.FOOTER.PLATFORM_TITLE') }}</h4>
           <a routerLink="/login">{{ t('LANDING.FOOTER.DISCOVER') }}</a>
-          <a href="#cum-functioneaza">{{ t('LANDING.FOOTER.HOW_IT_WORKS') }}</a>
-          <a href="#planuri">{{ t('LANDING.FOOTER.PLANS') }}</a>
+          <a [routerLink]="[]" fragment="cum-functioneaza">{{
+            t('LANDING.FOOTER.HOW_IT_WORKS')
+          }}</a>
+          <a [routerLink]="[]" fragment="planuri">{{ t('LANDING.FOOTER.PLANS') }}</a>
         </div>
         <div class="footer__col">
           <h4>{{ t('LANDING.FOOTER.ACCOUNT_TITLE') }}</h4>

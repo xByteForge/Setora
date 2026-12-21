@@ -4,7 +4,7 @@
   }
 
   @if (hideSidebar()) {
-    <a [routerLink]="auth.isAuthenticated() ? '/discover' : '/'" class="brand" aria-label="SETORA">
+    <a [routerLink]="auth.isAuthenticated() ? '/landing' : '/'" class="brand" aria-label="SETORA">
       <span class="brand-plaque">
         <img src="assets/logo.jpg" alt="" class="brand-logo" />
       </span>
@@ -37,9 +37,9 @@
 
   @if (isLanding()) {
     <nav class="landing-nav hide-mobile" [attr.aria-label]="t('LANDING.NAV.ARIA')">
-      <a href="#platforma">{{ t('LANDING.NAV.PLATFORM') }}</a>
-      <a href="#cum-functioneaza">{{ t('LANDING.NAV.HOW_IT_WORKS') }}</a>
-      <a href="#planuri">{{ t('LANDING.NAV.PLANS') }}</a>
+      <a [routerLink]="[]" fragment="platforma">{{ t('LANDING.NAV.PLATFORM') }}</a>
+      <a [routerLink]="[]" fragment="cum-functioneaza">{{ t('LANDING.NAV.HOW_IT_WORKS') }}</a>
+      <a [routerLink]="[]" fragment="planuri">{{ t('LANDING.NAV.PLANS') }}</a>
     </nav>
   }
 
@@ -56,6 +56,13 @@
           <span>{{ t(backLabelKey() ?? 'BUSINESS_REGISTRATION.BACK') }}</span>
         </button>
       }
+    }
+
+    @if (isLanding() && auth.isAuthenticated()) {
+      <a routerLink="/discover" class="auth-cta">
+        <span>{{ t('NAV.DISCOVER') }}</span>
+        <svg lucideArrowRight [size]="16" aria-hidden="true"></svg>
+      </a>
     }
 
     @if (auth.isAuthenticated()) {

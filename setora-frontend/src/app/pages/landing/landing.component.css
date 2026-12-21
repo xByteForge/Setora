@@ -1142,6 +1142,7 @@
 
 .legal-dialog {
   width: min(480px, 100%);
+  box-sizing: border-box;
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--border-color);
@@ -1258,6 +1259,15 @@
 
   .footer__cols {
     gap: 36px;
+  }
+
+  .legal-dialog {
+    width: min(340px, calc(100% - 24px));
+    min-height: 240px;
+    padding: 28px 22px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 }
 

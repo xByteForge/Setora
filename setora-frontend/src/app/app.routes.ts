@@ -13,6 +13,15 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/landing/landing.component').then((m) => m.LandingComponent),
   },
+  {
+    path: 'landing',
+    data: {
+      hideSidebar: true,
+      isLanding: true,
+    },
+    loadComponent: () =>
+      import('./pages/landing/landing.component').then((m) => m.LandingComponent),
+  },
 
   // Doar pentru utilizatorii nelogați
   {

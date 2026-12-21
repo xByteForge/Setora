@@ -71,9 +71,6 @@ export class SidebarComponent {
   readonly avatarFailed = signal(false);
   readonly showAvatarImage = computed(() => !!this.userAvatarUrl() && !this.avatarFailed());
 
-  businessName = 'Studio Armonia';
-  businessSubtitle = 'Spațiu business · București';
-
   readonly currentUser = this.userService.currentUser;
   readonly userAvatarUrl = this.userService.avatarUrl;
 
