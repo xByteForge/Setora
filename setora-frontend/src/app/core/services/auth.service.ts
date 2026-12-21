@@ -76,7 +76,7 @@ export class AuthService {
         .subscribe();
     }
 
-    void this.router.navigate(['/login']);
+    void this.router.navigate(['/']);
   }
 
   refreshAccessToken(): Observable<string> {

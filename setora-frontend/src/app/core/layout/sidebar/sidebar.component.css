@@ -22,6 +22,17 @@
   padding: 0 8px 8px;
 }
 
+.sidebar .logo-link {
+  display: inline-block;
+  border-radius: 12px;
+  text-decoration: none;
+}
+
+.sidebar .logo-link:focus-visible {
+  outline: 2px solid var(--focus, #087f6d);
+  outline-offset: 2px;
+}
+
 .sidebar .logo-plaque {
   background-color: #ffffff;
   border-radius: 12px;

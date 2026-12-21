@@ -133,7 +133,7 @@ export class RegisterComponent {
         password: v.password,
       })
       .subscribe({
-        next: () => void this.router.navigateByUrl('/'),
+        next: () => void this.router.navigateByUrl('/discover'),
         error: (err: ApiError) => {
           this.loading.set(false);
           if (err.status === 409) {

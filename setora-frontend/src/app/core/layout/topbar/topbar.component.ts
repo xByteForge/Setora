@@ -16,6 +16,7 @@ import { filter, map, startWith } from 'rxjs';
 import { TranslocoDirective, TranslocoService } from '@ngneat/transloco';
 import {
   LucideArrowLeft,
+  LucideArrowRight,
   LucideBell,
   LucideChevronRight,
   LucideLogOut,
@@ -45,6 +46,7 @@ export interface Breadcrumb {
     RouterLink,
     TranslocoDirective,
     LucideArrowLeft,
+    LucideArrowRight,
     LucideSun,
     LucideMoon,
     LucideBell,
@@ -67,6 +69,7 @@ export class TopbarComponent {
   readonly auth = inject(AuthService);
 
   readonly hideSidebar = input(false);
+  readonly isLanding = input(false);
 
   readonly backUrl = input<string | null>(null);
   readonly backLabelKey = input<string | null>(null);

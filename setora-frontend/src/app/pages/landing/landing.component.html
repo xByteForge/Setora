@@ -1,0 +1,495 @@
+<div class="landing" *transloco="let t">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow">{{ t('LANDING.HERO.EYEBROW') }}</p>
+        <h1 class="hero__title">{{ t('LANDING.HERO.TITLE') }}</h1>
+        <p class="hero__subtitle">{{ t('LANDING.HERO.SUBTITLE') }}</p>
+
+        <div class="hero__actions">
+          <a [routerLink]="auth.isAuthenticated() ? '/discover' : '/login'" class="btn btn--mint">
+            <span>{{ t('LANDING.HERO.CTA_DISCOVER') }}</span>
+            <svg lucideArrowRight [size]="16" aria-hidden="true"></svg>
+          </a>
+          <a routerLink="/register" class="btn btn--outline">
+            {{ t('LANDING.HERO.CTA_REGISTER') }}
+          </a>
+        </div>
+
+        <p class="hero__note">{{ t('LANDING.HERO.NOTE') }}</p>
+      </div>
+
+      <div class="hero__visual">
+        <div class="preview-stage" aria-hidden="true">
+          <span class="preview-stage__eyebrow">{{ t('LANDING.HERO.MOCK_EYEBROW') }}</span>
+
+          <div class="preview-stage__stack">
+            <div class="mock-dark-panel">
+              <div class="mock-dark-panel__brand">
+                <img src="assets/logo.jpg" alt="" class="mock-logo" />
+                <span>SETORA</span>
+              </div>
+              <div class="mock-dark-panel__lines">
+                <span class="mock-line mock-line--lg"></span>
+                <span class="mock-line mock-line--md"></span>
+              </div>
+              <div class="mock-dark-panel__search">
+                <span class="mock-pill mock-pill--accent"></span>
+                <span class="mock-pill"></span>
+                <span class="mock-pill"></span>
+              </div>
+            </div>
+
+            <div class="mock-light-card">
+              <div class="mock-light-card__head">
+                <div class="mock-light-card__brand">
+                  <img src="assets/logo.jpg" alt="" class="mock-logo" />
+                  <span>SETORA</span>
+                </div>
+                <span class="mock-chip">Menu</span>
+              </div>
+
+              <div class="mock-light-card__studio">
+                <strong>{{ t('LANDING.HERO.MOCK_STUDIO') }}</strong>
+                <span>{{ t('LANDING.HERO.MOCK_META') }}</span>
+              </div>
+
+              <div class="mock-light-card__photo">
+                <img src="assets/mock/aura-beauty.jpg" alt="" />
+              </div>
+            </div>
+
+            <div class="mock-slot-card">
+              <span class="mock-slot-card__eyebrow">{{ t('LANDING.HERO.MOCK_SLOT_EYEBROW') }}</span>
+              <strong class="mock-slot-card__title">{{ t('LANDING.HERO.MOCK_SERVICE') }}</strong>
+              <span class="mock-slot-card__meta">{{ t('LANDING.HERO.MOCK_DETAIL') }}</span>
+              <div class="mock-slot-card__times">
+                <span>10:00</span>
+                <span class="is-selected">11:30</span>
+                <span>14:00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="preview-caption">{{ t('LANDING.HERO.PREVIEW_CAPTION') }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATEGORIES STRIP -->
+  <section class="categories">
+    <div class="container">
+      <p class="eyebrow">{{ t('LANDING.CATEGORIES.EYEBROW') }}</p>
+      <ul class="categories__list">
+        <li>{{ t('LANDING.CATEGORIES.BEAUTY') }}</li>
+        <li>{{ t('LANDING.CATEGORIES.BARBER') }}</li>
+        <li>{{ t('LANDING.CATEGORIES.HEALTH') }}</li>
+        <li>{{ t('LANDING.CATEGORIES.PHYSIO') }}</li>
+        <li>{{ t('LANDING.CATEGORIES.FITNESS') }}</li>
+        <li>{{ t('LANDING.CATEGORIES.SPA') }}</li>
+        <li>{{ t('LANDING.CATEGORIES.AUTO') }}</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- FEATURES BENTO -->
+  <section id="platforma" class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">{{ t('LANDING.FEATURES.EYEBROW') }}</p>
+          <h2 class="section-title">{{ t('LANDING.FEATURES.TITLE') }}</h2>
+        </div>
+        <p class="section-head__aside">{{ t('LANDING.FEATURES.SUBTITLE') }}</p>
+      </div>
+
+      <div class="bento-grid">
+        <article class="bento-card">
+          <div class="bento-card__media bento-card__media--photo">
+            <img src="assets/mock/atelier-gentleman.jpg" alt="" />
+          </div>
+          <h3 class="bento-card__title">{{ t('LANDING.FEATURES.CARD1_TITLE') }}</h3>
+          <p class="bento-card__text">{{ t('LANDING.FEATURES.CARD1_TEXT') }}</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-card__media bento-card__media--ui">
+            <div class="mini-calendar" aria-hidden="true">
+              <span class="mini-calendar__label">{{ t('LANDING.FEATURES.CARD2_MOCK_LABEL') }}</span>
+              <div class="mini-calendar__days">
+                @for (day of days; track day.num) {
+                  <span class="mini-day" [class.is-active]="day.active">
+                    <small>{{ day.label }}</small>
+                    <strong>{{ day.num }}</strong>
+                  </span>
+                }
+              </div>
+              <div class="mini-calendar__times">
+                <span>10:00</span>
+                <span class="is-active">11:30</span>
+                <span>14:00</span>
+              </div>
+            </div>
+          </div>
+          <h3 class="bento-card__title">{{ t('LANDING.FEATURES.CARD2_TITLE') }}</h3>
+          <p class="bento-card__text">{{ t('LANDING.FEATURES.CARD2_TEXT') }}</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-card__media bento-card__media--ui">
+            <div class="mini-place" aria-hidden="true">
+              <img src="assets/mock/flow-pilates.jpg" alt="" class="mini-place__thumb" />
+              <div class="mini-place__info">
+                <strong>{{ t('LANDING.FEATURES.CARD3_MOCK_NAME') }}</strong>
+                <span>
+                  <svg lucideMapPin [size]="12" aria-hidden="true"></svg>
+                  {{ t('LANDING.FEATURES.CARD3_MOCK_META') }}
+                </span>
+              </div>
+              <span class="mini-place__heart">
+                <svg lucideHeart [size]="16" aria-hidden="true"></svg>
+              </span>
+            </div>
+          </div>
+          <h3 class="bento-card__title">{{ t('LANDING.FEATURES.CARD3_TITLE') }}</h3>
+          <p class="bento-card__text">{{ t('LANDING.FEATURES.CARD3_TEXT') }}</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-card__media bento-card__media--ui">
+            <div class="mini-review" aria-hidden="true">
+              <div class="mini-review__avatar">AI</div>
+              <div class="mini-review__body">
+                <strong>{{ t('LANDING.FEATURES.CARD4_MOCK_NAME') }}</strong>
+                <div class="mini-review__stars">
+                  @for (s of [1, 2, 3, 4, 5]; track s) {
+                    <svg lucideStar [size]="14" aria-hidden="true"></svg>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+          <h3 class="bento-card__title">{{ t('LANDING.FEATURES.CARD4_TITLE') }}</h3>
+          <p class="bento-card__text">{{ t('LANDING.FEATURES.CARD4_TEXT') }}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="cum-functioneaza" class="section section--bordered">
+    <div class="container">
+      <p class="eyebrow">{{ t('LANDING.STEPS.EYEBROW') }}</p>
+      <h2 class="section-title">{{ t('LANDING.STEPS.TITLE') }}</h2>
+
+      <div class="steps-grid">
+        <article class="step">
+          <span class="step__num">01</span>
+          <h3 class="step__title">{{ t('LANDING.STEPS.STEP1_TITLE') }}</h3>
+          <p class="step__text">{{ t('LANDING.STEPS.STEP1_TEXT') }}</p>
+        </article>
+        <article class="step">
+          <span class="step__num">02</span>
+          <h3 class="step__title">{{ t('LANDING.STEPS.STEP2_TITLE') }}</h3>
+          <p class="step__text">{{ t('LANDING.STEPS.STEP2_TEXT') }}</p>
+        </article>
+        <article class="step">
+          <span class="step__num">03</span>
+          <h3 class="step__title">{{ t('LANDING.STEPS.STEP3_TITLE') }}</h3>
+          <p class="step__text">{{ t('LANDING.STEPS.STEP3_TEXT') }}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOR BUSINESSES DARK BAND -->
+  <section class="business-band">
+    <div class="container business-band__grid">
+      <div class="business-band__copy">
+        <p class="eyebrow eyebrow--mint">{{ t('LANDING.BUSINESS.EYEBROW') }}</p>
+        <h2 class="business-band__title">{{ t('LANDING.BUSINESS.TITLE') }}</h2>
+        <p class="business-band__subtitle">{{ t('LANDING.BUSINESS.SUBTITLE') }}</p>
+
+        <ul class="check-list check-list--dark">
+          <li>
+            <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+            <span>{{ t('LANDING.BUSINESS.BULLET1') }}</span>
+          </li>
+          <li>
+            <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+            <span>{{ t('LANDING.BUSINESS.BULLET2') }}</span>
+          </li>
+          <li>
+            <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+            <span>{{ t('LANDING.BUSINESS.BULLET3') }}</span>
+          </li>
+        </ul>
+
+        <a
+          [routerLink]="auth.isAuthenticated() ? '/my-businesses' : '/login'"
+          [queryParams]="auth.isAuthenticated() ? null : { returnUrl: '/register-business' }"
+          class="btn btn--mint"
+        >
+          {{ t('LANDING.BUSINESS.CTA') }}
+        </a>
+      </div>
+
+      <div class="agenda-card" aria-hidden="true">
+        <div class="agenda-card__head">
+          <strong>{{ t('LANDING.BUSINESS.MOCK_TITLE') }}</strong>
+          <span>{{ t('LANDING.BUSINESS.MOCK_TODAY') }}</span>
+        </div>
+
+        <div class="agenda-card__cols">
+          <div class="agenda-col">
+            <div class="agenda-col__person">
+              <span class="agenda-avatar">A</span>
+              <span>Ana</span>
+            </div>
+            <div class="agenda-slot">
+              <small>09:00</small>
+              <strong>{{ t('LANDING.BUSINESS.MOCK_ANA_SERVICE') }}</strong>
+              <span>{{ t('LANDING.BUSINESS.MOCK_ANA_DURATION') }}</span>
+              <em>{{ t('LANDING.BUSINESS.MOCK_STATUS') }}</em>
+            </div>
+          </div>
+
+          <div class="agenda-col">
+            <div class="agenda-col__person">
+              <span class="agenda-avatar agenda-avatar--mint">I</span>
+              <span>Irina</span>
+            </div>
+            <div class="agenda-slot agenda-slot--highlight">
+              <small>09:30</small>
+              <strong>{{ t('LANDING.BUSINESS.MOCK_IRINA_SERVICE') }}</strong>
+              <span>{{ t('LANDING.BUSINESS.MOCK_IRINA_DURATION') }}</span>
+            </div>
+          </div>
+
+          <div class="agenda-col">
+            <div class="agenda-col__person">
+              <span class="agenda-avatar">M</span>
+              <span>Mihai</span>
+            </div>
+            <div class="agenda-slot">
+              <small>10:30</small>
+              <strong>{{ t('LANDING.BUSINESS.MOCK_MIHAI_SERVICE') }}</strong>
+              <span>{{ t('LANDING.BUSINESS.MOCK_MIHAI_DURATION') }}</span>
+              <em>{{ t('LANDING.BUSINESS.MOCK_STATUS') }}</em>
+            </div>
+          </div>
+        </div>
+
+        <p class="agenda-card__caption">{{ t('LANDING.BUSINESS.MOCK_CAPTION') }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLANS -->
+  <section id="planuri" class="section">
+    <div class="container">
+      <p class="eyebrow">{{ t('LANDING.PLANS.EYEBROW') }}</p>
+      <h2 class="section-title">{{ t('LANDING.PLANS.TITLE') }}</h2>
+      <p class="section-subtitle">{{ t('LANDING.PLANS.SUBTITLE') }}</p>
+
+      <div class="plans-grid">
+        <article class="plan-card">
+          <div class="plan-card__head">
+            <h3 class="plan-card__name">{{ t('LANDING.PLANS.FREE_NAME') }}</h3>
+            <p class="plan-card__desc">{{ t('LANDING.PLANS.FREE_DESC') }}</p>
+          </div>
+
+          <div class="plan-card__pricing">
+            <span class="plan-card__price">{{ t('LANDING.PLANS.FREE_PRICE') }}</span>
+            <span class="plan-card__note">{{ t('LANDING.PLANS.FREE_NOTE') }}</span>
+          </div>
+
+          <p class="plan-card__label">{{ t('LANDING.PLANS.FREE_LABEL') }}</p>
+          <ul class="check-list">
+            <li>
+              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+              <span>{{ t('LANDING.PLANS.FREE_ITEM1') }}</span>
+            </li>
+            <li>
+              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+              <span>{{ t('LANDING.PLANS.FREE_ITEM2') }}</span>
+            </li>
+            <li>
+              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+              <span>{{ t('LANDING.PLANS.FREE_ITEM3') }}</span>
+            </li>
+            <li>
+              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+              <span>{{ t('LANDING.PLANS.FREE_ITEM4') }}</span>
+            </li>
+          </ul>
+
+          <a routerLink="/register" class="btn btn--outline btn--full">
+            {{ t('LANDING.PLANS.FREE_CTA') }}
+          </a>
+        </article>
+
+        <article class="plan-card plan-card--dark">
+          <div class="plan-card__head">
+            <h3 class="plan-card__name">{{ t('LANDING.PLANS.PREMIUM_NAME') }}</h3>
+            <p class="plan-card__desc">{{ t('LANDING.PLANS.PREMIUM_DESC') }}</p>
+          </div>
+
+          <div class="plan-card__pricing">
+            <span class="plan-card__price">{{ t('LANDING.PLANS.PREMIUM_PRICE') }}</span>
+            <span class="plan-card__note">{{ t('LANDING.PLANS.PREMIUM_NOTE') }}</span>
+          </div>
+
+          <p class="plan-card__label">{{ t('LANDING.PLANS.PREMIUM_LABEL') }}</p>
+          <ul class="check-list check-list--dark">
+            <li>
+              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+              <span>{{ t('LANDING.PLANS.PREMIUM_ITEM1') }}</span>
+            </li>
+            <li>
+              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+              <span>{{ t('LANDING.PLANS.PREMIUM_ITEM2') }}</span>
+            </li>
+            <li>
+              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+              <span>{{ t('LANDING.PLANS.PREMIUM_ITEM3') }}</span>
+            </li>
+            <li>
+              <svg lucideCheck [size]="16" aria-hidden="true"></svg>
+              <span>{{ t('LANDING.PLANS.PREMIUM_ITEM4') }}</span>
+            </li>
+          </ul>
+
+          <a routerLink="/register" class="btn btn--mint btn--full">
+            {{ t('LANDING.PLANS.PREMIUM_CTA') }}
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section section--bordered">
+    <div class="container faq-grid">
+      <div>
+        <p class="eyebrow">{{ t('LANDING.FAQ.EYEBROW') }}</p>
+        <h2 class="section-title">{{ t('LANDING.FAQ.TITLE') }}</h2>
+      </div>
+
+      <div class="faq-list">
+        @for (item of faqKeys; track item.q; let i = $index) {
+          <div class="faq-item">
+            <button
+              type="button"
+              class="faq-item__trigger"
+              [attr.aria-expanded]="openFaq() === i"
+              [attr.aria-controls]="'faq-panel-' + i"
+              (click)="toggleFaq(i)"
+            >
+              <span>{{ t(item.q) }}</span>
+              @if (openFaq() === i) {
+                <svg lucideMinus [size]="18" aria-hidden="true"></svg>
+              } @else {
+                <svg lucidePlus [size]="18" aria-hidden="true"></svg>
+              }
+            </button>
+            @if (openFaq() === i) {
+              <div class="faq-item__panel" [id]="'faq-panel-' + i">
+                <p>{{ t(item.a) }}</p>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="final-cta">
+    <div class="container final-cta__inner">
+      <p class="eyebrow">{{ t('LANDING.FINAL_CTA.EYEBROW') }}</p>
+      <h2 class="final-cta__title">{{ t('LANDING.FINAL_CTA.TITLE') }}</h2>
+      <p class="final-cta__subtitle">{{ t('LANDING.FINAL_CTA.SUBTITLE') }}</p>
+
+      <div class="final-cta__actions">
+        <a routerLink="/register" class="btn btn--mint">
+          {{ t('LANDING.FINAL_CTA.CTA_REGISTER') }}
+        </a>
+        <a [routerLink]="auth.isAuthenticated() ? '/discover' : '/login'" class="btn btn--outline">
+          {{ t('LANDING.FINAL_CTA.CTA_DISCOVER') }}
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <div class="footer__brand-row">
+          <span class="footer__logo-plaque">
+            <img src="assets/logo.jpg" alt="" class="footer__logo" />
+          </span>
+          <strong>SETORA</strong>
+        </div>
+        <p>{{ t('LANDING.FOOTER.TAGLINE') }}</p>
+      </div>
+
+      <div class="footer__cols">
+        <div class="footer__col">
+          <h4>{{ t('LANDING.FOOTER.PLATFORM_TITLE') }}</h4>
+          <a routerLink="/login">{{ t('LANDING.FOOTER.DISCOVER') }}</a>
+          <a [routerLink]="[]" fragment="cum-functioneaza">{{
+            t('LANDING.FOOTER.HOW_IT_WORKS')
+          }}</a>
+          <a [routerLink]="[]" fragment="planuri">{{ t('LANDING.FOOTER.PLANS') }}</a>
+        </div>
+        <div class="footer__col">
+          <h4>{{ t('LANDING.FOOTER.ACCOUNT_TITLE') }}</h4>
+          <a routerLink="/login">{{ t('LANDING.FOOTER.LOGIN') }}</a>
+          <a routerLink="/register">{{ t('LANDING.FOOTER.REGISTER') }}</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>{{ t('LANDING.FOOTER.COPYRIGHT') }}</span>
+      <div class="footer__legal">
+        <button type="button" class="footer__legal-btn" (click)="legalModal.set('terms')">
+          {{ t('LANDING.FOOTER.TERMS') }}
+        </button>
+        <button type="button" class="footer__legal-btn" (click)="legalModal.set('privacy')">
+          {{ t('LANDING.FOOTER.PRIVACY') }}
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  @if (legalModal(); as mode) {
+    <div class="legal-backdrop" (click)="legalModal.set(null)">
+      <div
+        class="legal-dialog"
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="t(mode === 'terms' ? 'LANDING.FOOTER.TERMS' : 'LANDING.FOOTER.PRIVACY')"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="legal-dialog__head">
+          <h3>{{ t(mode === 'terms' ? 'LANDING.FOOTER.TERMS' : 'LANDING.FOOTER.PRIVACY') }}</h3>
+          <button
+            type="button"
+            class="legal-dialog__close"
+            (click)="legalModal.set(null)"
+            [attr.aria-label]="t('LANDING.FOOTER.CLOSE')"
+          >
+            <svg lucideX [size]="18" aria-hidden="true"></svg>
+          </button>
+        </div>
+        <p class="legal-dialog__body">
+          {{ t(mode === 'terms' ? 'LANDING.FOOTER.TERMS_BODY' : 'LANDING.FOOTER.PRIVACY_BODY') }}
+        </p>
+      </div>
+    </div>
+  }
+</div>
