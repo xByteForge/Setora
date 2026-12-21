@@ -18,8 +18,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Integer> {
 
     List<Employee> findByBusinessId(int businessId);
 
-    boolean existsByServiceItemsId(int serviceId); // for cascade check
-
     boolean existsByUserIdAndBusinessId(int userId, int businessId); // a user can be employed at only one job
 
     Page<Employee> findByBusinessId(int businessId, Pageable pageable);

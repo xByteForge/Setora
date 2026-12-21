@@ -30,7 +30,6 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -388,19 +387,7 @@ public class EmployeeService {
 
         Employee employee = findEmployeeForBusiness(businessId, employeeId);
 
-        if (appointmentRepository.existsByEmployeeId(employeeId))
-            throw new ConflictException("Cannot delete an employee with appointment history");
-
-        try {
-            unavailableSlotRepository.deleteAll(unavailableSlotRepository.findByEmployeeId(employeeId));
-            workScheduleRepository.deleteAll(workScheduleRepository.findByEmployeeId(employeeId));
-
-            employee.getServiceItems().clear();
-            employeeRepository.delete(employee);
-            employeeRepository.flush();
-        } catch (DataIntegrityViolationException e) {
-            throw new ConflictException("Employee is still referenced by other records", e);
-        }
+        employeeRepository.delete(employee);
 
         log.info("Employee deleted: employeeId={}, businessId={}", employeeId, businessId);
     }
