@@ -6,8 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -17,9 +20,13 @@ import com.byteforge.setorabackend.appointment.AppointmentStatus;
 import com.byteforge.setorabackend.appointment.PaymentMethod;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.model.Category;
+import com.byteforge.setorabackend.business.repository.BusinessRepository;
 import com.byteforge.setorabackend.common.DateTimeInterval;
 import com.byteforge.setorabackend.common.TimeInterval;
+import com.byteforge.setorabackend.common.event.ActionType;
+import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos.*;
+import com.byteforge.setorabackend.employees.model.CreateEmployeeRequestDto;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.model.EmployeeResponseDto;
 import com.byteforge.setorabackend.employees.model.UnavailableSlot;
@@ -36,6 +43,7 @@ import com.byteforge.setorabackend.serviceItem.ServiceType;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
 import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
 import com.byteforge.setorabackend.user.User;
+import com.byteforge.setorabackend.user.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -52,6 +60,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceTest {
@@ -67,12 +76,23 @@ class EmployeeServiceTest {
     @Mock
     private AppointmentRepository appointmentRepository;
 
+    @Mock
+    private BusinessRepository businessRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     @Spy
     private ServiceItemMapper serviceItemMapper =
             new ServiceItemMapper(); // passed automatically in the EmployeeService constructor
 
     @InjectMocks
     private EmployeeService service;
+
+    private static final int ACTOR_ID = 30;
 
     private final int employeeId = new Random().nextInt(1000);
     // business timezone is not set in these tests, so the service uses UTC
@@ -89,7 +109,8 @@ class EmployeeServiceTest {
                 .thenReturn(List.of());
 
         // Actualizat pentru a folosi noul DTO (CreateSlotResponse)
-        CreateSlotResponse response = service.createUnavailableSlot(employeeId, oneOffRequest(nextWeek, 12, 13));
+        CreateSlotResponse response =
+                service.createUnavailableSlot(employeeId, oneOffRequest(nextWeek, 12, 13), ACTOR_ID);
 
         // Actualizat pentru a verifica valorile din interiorul .slot()
         assertEquals(employeeId, response.slot().employeeId());
@@ -108,19 +129,14 @@ class EmployeeServiceTest {
 
         // Creăm un mock pentru o programare care se va suprapune cu slotul (12:00 - 13:00)
         int appId = new Random().nextInt(1000);
-        Appointment overlappingApp = mock(Appointment.class);
-        when(overlappingApp.getId()).thenReturn(appId);
-
         // Simulăm un interval orar de la 12:30 la 13:30 (suprapunere de 30 de minute)
-        DateTimeInterval mockInterval = mock(DateTimeInterval.class);
-        when(mockInterval.getStart()).thenReturn(nextWeek.atTime(12, 30).toInstant(ZoneOffset.UTC));
-        when(mockInterval.getEnd()).thenReturn(nextWeek.atTime(13, 30).toInstant(ZoneOffset.UTC));
-        when(overlappingApp.getInterval()).thenReturn(mockInterval);
+        Appointment overlappingApp = spy(appointmentAt(appId, LocalTime.of(12, 30), LocalTime.of(13, 30)));
 
         when(appointmentRepository.findByEmployeeIdAndStatusNot(eq(employeeId), eq(AppointmentStatus.CANCELLED)))
                 .thenReturn(List.of(overlappingApp));
 
-        CreateSlotResponse response = service.createUnavailableSlot(employeeId, oneOffRequest(nextWeek, 12, 13));
+        CreateSlotResponse response =
+                service.createUnavailableSlot(employeeId, oneOffRequest(nextWeek, 12, 13), ACTOR_ID);
 
         // Verificăm dacă programarea a fost mutată pe statusul CANCELLED
         verify(overlappingApp).setStatus(AppointmentStatus.CANCELLED);
@@ -135,14 +151,14 @@ class EmployeeServiceTest {
     void rejectsEndBeforeStart() {
         InvalidInputException e = assertThrows(
                 InvalidInputException.class,
-                () -> service.createUnavailableSlot(employeeId, oneOffRequest(nextWeek, 13, 12)));
+                () -> service.createUnavailableSlot(employeeId, oneOffRequest(nextWeek, 13, 12), ACTOR_ID));
     }
 
     @Test
     void rejectsDateAndDayOfWeekTogether() {
         UnavailableSlotRequest request = new UnavailableSlotRequest(
                 UnavailableType.BREAK, null, nextWeek, DayOfWeek.MONDAY, LocalTime.of(12, 0), LocalTime.of(13, 0));
-        assertThrows(InvalidInputException.class, () -> service.createUnavailableSlot(employeeId, request));
+        assertThrows(InvalidInputException.class, () -> service.createUnavailableSlot(employeeId, request, ACTOR_ID));
     }
 
     @Test
@@ -151,7 +167,7 @@ class EmployeeServiceTest {
         assertThrows(
                 InvalidInputException.class,
                 () -> service.createUnavailableSlot(
-                        employeeId, oneOffRequest(LocalDate.now(ZoneOffset.UTC).minusDays(1), 12, 13)));
+                        employeeId, oneOffRequest(LocalDate.now(ZoneOffset.UTC).minusDays(1), 12, 13), ACTOR_ID));
     }
 
     @Test
@@ -161,7 +177,8 @@ class EmployeeServiceTest {
 
         UnavailableSlotRequest overlapping = new UnavailableSlotRequest(
                 UnavailableType.BLOCKED, null, nextWeek, null, LocalTime.of(12, 30), LocalTime.of(13, 30));
-        assertThrows(InvalidStateException.class, () -> service.createUnavailableSlot(employeeId, overlapping));
+        assertThrows(
+                InvalidStateException.class, () -> service.createUnavailableSlot(employeeId, overlapping, ACTOR_ID));
     }
 
     @Test
@@ -173,7 +190,8 @@ class EmployeeServiceTest {
         when(appointmentRepository.findByEmployeeIdAndStatusNot(eq(employeeId), eq(AppointmentStatus.CANCELLED)))
                 .thenReturn(List.of());
 
-        CreateSlotResponse response = service.createUnavailableSlot(employeeId, oneOffRequest(nextWeek, 13, 14));
+        CreateSlotResponse response =
+                service.createUnavailableSlot(employeeId, oneOffRequest(nextWeek, 13, 14), ACTOR_ID);
 
         assertEquals(LocalTime.of(13, 0), response.slot().start());
     }
@@ -190,7 +208,7 @@ class EmployeeServiceTest {
                 nextWeek.getDayOfWeek(),
                 LocalTime.of(12, 30),
                 LocalTime.of(13, 30));
-        assertThrows(InvalidStateException.class, () -> service.createUnavailableSlot(employeeId, recurring));
+        assertThrows(InvalidStateException.class, () -> service.createUnavailableSlot(employeeId, recurring, ACTOR_ID));
     }
 
     @Test
@@ -419,6 +437,65 @@ class EmployeeServiceTest {
         verify(employeeRepository).findAllByActiveTrueAndServiceItems_Id(100);
     }
 
+    // region notification events
+
+    @Test
+    void createEmployee_validRequest_publishesEmployeeAddedEvent() {
+        int businessId = 5;
+        stubOwnedBusiness(businessId, ACTOR_ID);
+        User user = createEmployee(10, businessId, "Ana", "Pop", "Stylist").getUser();
+        when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
+        when(employeeRepository.saveAndFlush(any(Employee.class))).thenAnswer(call -> call.getArgument(0));
+
+        service.createEmployee(businessId, ACTOR_ID, new CreateEmployeeRequestDto(user.getId(), "Stylist"));
+
+        verifyPublished(ActionType.EMPLOYEE_ADDED, ACTOR_ID);
+    }
+
+    @Test
+    void deleteEmployee_ownedEmployee_publishesEmployeeRemovedEvent() {
+        int businessId = 5;
+        stubOwnedBusiness(businessId, ACTOR_ID);
+        Employee employee = createEmployee(10, businessId, "Ana", "Pop", "Stylist");
+        when(employeeRepository.findByIdAndBusinessId(10, businessId)).thenReturn(Optional.of(employee));
+
+        service.deleteEmployee(businessId, 10, ACTOR_ID);
+
+        verifyPublished(ActionType.EMPLOYEE_REMOVED, ACTOR_ID);
+    }
+
+    @Test
+    void createUnavailableSlot_affectsAppointments_publishesAppointmentCancelledEvents() {
+        stubLockedEmployee();
+        when(unavailableSlotRepository.findByEmployeeId(employeeId)).thenReturn(List.of());
+        when(unavailableSlotRepository.save(any(UnavailableSlot.class))).thenAnswer(call -> call.getArgument(0));
+        when(appointmentRepository.findByEmployeeIdAndStatusNot(eq(employeeId), eq(AppointmentStatus.CANCELLED)))
+                .thenReturn(List.of(
+                        appointmentAt(1, LocalTime.of(12, 0), LocalTime.of(12, 30)),
+                        appointmentAt(2, LocalTime.of(12, 30), LocalTime.of(13, 0))));
+
+        service.createUnavailableSlot(employeeId, oneOffRequest(nextWeek, 12, 13), ACTOR_ID);
+
+        verify(eventPublisher, times(2))
+                .publishEvent(argThat(
+                        (DomainEvent e) -> e.type() == ActionType.APPOINTMENT_CANCELLED && e.actorId() == ACTOR_ID));
+    }
+
+    @Test
+    void createUnavailableSlot_noAffectedAppointments_publishesNoEvent() {
+        stubLockedEmployee();
+        when(unavailableSlotRepository.findByEmployeeId(employeeId)).thenReturn(List.of());
+        when(unavailableSlotRepository.save(any(UnavailableSlot.class))).thenAnswer(call -> call.getArgument(0));
+        when(appointmentRepository.findByEmployeeIdAndStatusNot(eq(employeeId), eq(AppointmentStatus.CANCELLED)))
+                .thenReturn(List.of(appointmentAt(1, LocalTime.of(15, 0), LocalTime.of(16, 0))));
+
+        service.createUnavailableSlot(employeeId, oneOffRequest(nextWeek, 12, 13), ACTOR_ID);
+
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
+    }
+
+    // endregion
+
     private ServiceItem serviceItem(int id, Business business, String name, boolean active) {
         ServiceItem item = new ServiceItem();
         item.setId(id);
@@ -485,6 +562,40 @@ class EmployeeServiceTest {
         slot.setSpecificDate(date);
         slot.setInterval(new TimeInterval(LocalTime.of(fromHour, 0), LocalTime.of(toHour, 0)));
         return slot;
+    }
+
+    private void stubOwnedBusiness(int businessId, int ownerId) {
+        User owner = new User();
+        owner.setId(ownerId);
+        Business business = new Business();
+        business.setId(businessId);
+        business.setOwner(owner);
+        when(businessRepository.findById(businessId)).thenReturn(Optional.of(business));
+    }
+
+    // a real appointment next week (UTC) with the relations the event snapshot reads
+    private Appointment appointmentAt(int id, LocalTime start, LocalTime end) {
+        Business business = new Business();
+        business.setName("Studio Test");
+        business.setTimezone(ZoneOffset.UTC);
+
+        Employee employee = createEmployee(employeeId, 5, "Ana", "Pop", "Stylist");
+        employee.setBusiness(business);
+
+        Appointment appointment = new Appointment();
+        appointment.setId(id);
+        appointment.setEmployee(employee);
+        appointment.setServiceItem(serviceItem(1, business, "Haircut", true));
+        appointment.setClientName("Maria Popescu");
+        appointment.setStatus(AppointmentStatus.CONFIRMED);
+        appointment.setInterval(new DateTimeInterval(
+                nextWeek.atTime(start).toInstant(ZoneOffset.UTC),
+                nextWeek.atTime(end).toInstant(ZoneOffset.UTC)));
+        return appointment;
+    }
+
+    private void verifyPublished(ActionType type, int actorId) {
+        verify(eventPublisher).publishEvent(argThat((DomainEvent e) -> e.type() == type && e.actorId() == actorId));
     }
 
     private WorkSchedule workDay(DayOfWeek day) {

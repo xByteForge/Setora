@@ -5,3 +5,5 @@ databaseChangeLog:
       file: db/changelog/changes/002-add-on-delete-cascade.sql
   - include:
       file: db/changelog/changes/003-add-fk-indexes.sql
+  - include:
+      file: db/changelog/changes/004-new-notification-kinds.sql

@@ -3,10 +3,14 @@ package com.byteforge.setorabackend.employees.service;
 import com.byteforge.setorabackend.appointment.Appointment;
 import com.byteforge.setorabackend.appointment.AppointmentRepository;
 import com.byteforge.setorabackend.appointment.AppointmentStatus;
+import com.byteforge.setorabackend.appointment.events.AppointmentSnapshot;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.repository.BusinessRepository;
 import com.byteforge.setorabackend.common.PaginationParams;
 import com.byteforge.setorabackend.common.TimeInterval;
+import com.byteforge.setorabackend.common.event.ActionType;
+import com.byteforge.setorabackend.common.event.DomainEvent;
+import com.byteforge.setorabackend.employees.events.EmployeeSnapshot;
 import com.byteforge.setorabackend.employees.model.*;
 import com.byteforge.setorabackend.employees.model.AvailabilityDtos.*;
 import com.byteforge.setorabackend.employees.repository.*;
@@ -30,6 +34,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -52,6 +57,7 @@ public class EmployeeService {
     private final UserService userService;
     private final UserRepository userRepository;
     private final ServiceItemRepository serviceItemRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public WorkingHours getWorkingHours(int employeeId) {
@@ -95,7 +101,7 @@ public class EmployeeService {
     }
 
     @Transactional
-    public CreateSlotResponse createUnavailableSlot(Integer employeeId, UnavailableSlotRequest request) {
+    public CreateSlotResponse createUnavailableSlot(Integer employeeId, UnavailableSlotRequest request, int actorId) {
         if (employeeId == null || request == null || request.type() == null) {
             throw badRequest("employeeId and type are required");
         }
@@ -145,6 +151,12 @@ public class EmployeeService {
 
         if (!affectedAppointments.isEmpty()) {
             appointmentRepository.saveAll(affectedAppointments);
+        }
+
+        // the clients of the cancelled appointments are notified like for any other cancellation
+        for (Appointment app : affectedAppointments) {
+            eventPublisher.publishEvent(
+                    DomainEvent.of(ActionType.APPOINTMENT_CANCELLED, actorId, AppointmentSnapshot.from(app)));
         }
 
         return new CreateSlotResponse(toResponse(savedSlot), cancelledIds);
@@ -351,6 +363,8 @@ public class EmployeeService {
         employee.setActive(true);
 
         Employee saved = employeeRepository.saveAndFlush(employee);
+        eventPublisher.publishEvent(
+                DomainEvent.of(ActionType.EMPLOYEE_ADDED, currentUserId, EmployeeSnapshot.from(saved)));
 
         log.info("Employee created: employeeId={}, businessId={}, userId={}", saved.getId(), businessId, user.getId());
         return EmployeeResponseDto.from(saved);
@@ -387,7 +401,10 @@ public class EmployeeService {
 
         Employee employee = findEmployeeForBusiness(businessId, employeeId);
 
+        // snapshot taken before the delete, while the employee and its relations are still loaded
+        EmployeeSnapshot snapshot = EmployeeSnapshot.from(employee);
         employeeRepository.delete(employee);
+        eventPublisher.publishEvent(DomainEvent.of(ActionType.EMPLOYEE_REMOVED, currentUserId, snapshot));
 
         log.info("Employee deleted: employeeId={}, businessId={}", employeeId, businessId);
     }

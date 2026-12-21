@@ -10,10 +10,11 @@ public enum ActionType {
     APPOINTMENT_CANCELLED("Appointment cancelled"),
     BUSINESS_CREATED("Business created"),
     BUSINESS_DELETED("Business deleted"),
-    EMPLOYEE_ADDED("Employee added"), // TODO not implemented yet
-    EMPLOYEE_REMOVED("Employee removed"), // TODO not implemented yet
+    EMPLOYEE_ADDED("Employee added"),
+    EMPLOYEE_REMOVED("Employee removed"),
     REVIEW_CREATED("Review sent"),
-    REVIEW_DELETED("Review deleted");
+    REVIEW_DELETED("Review deleted"),
+    REFUND_ISSUED("Refund issued"); // published by the payment feature once it exists
 
     private final String title;
 
