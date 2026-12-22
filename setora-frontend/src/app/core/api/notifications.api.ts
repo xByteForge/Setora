@@ -16,21 +16,26 @@ export class NotificationApi {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
 
-  /** GET /api/notifications?page=&size= */
-  getPage(page: number, size: number): Observable<NotificationPage> {
-    const params = new HttpParams().set('page', page).set('size', size);
-    return this.http
-      .get<PagedModelResponse>(`${this.base}/notifications`, { params })
-      .pipe(
-        map((res) => ({
-          content: res.content,
-          number: res.page.number,
-          size: res.page.size,
-          totalElements: res.page.totalElements,
-          totalPages: res.page.totalPages,
-        })),
-      );
+  /** GET /api/notifications?page=&size=&unreadOnly= */
+/** GET /api/notifications?page=&size=&unreadOnly= */
+getPage(page: number, size: number, unreadOnly = false): Observable<NotificationPage> {
+  let params = new HttpParams().set('page', page).set('size', size);
+  if (unreadOnly) {
+    params = params.set('unreadOnly', true);
   }
+
+  return this.http
+    .get<PagedModelResponse>(`${this.base}/notifications`, { params })
+    .pipe(
+      map((res) => ({
+        content: res.content,
+        number: res.page.number,
+        size: res.page.size,
+        totalElements: res.page.totalElements,
+        totalPages: res.page.totalPages,
+      })),
+    );
+}
 
   /** GET /api/notifications/unread-count */
   getUnreadCount(): Observable<number> {
@@ -47,7 +52,7 @@ export class NotificationApi {
     return this.http.get<NotificationPreference[]>(`${this.base}/notifications/preferences`);
   }
 
-  /** PUT /api/notifications/preferences. Trimite lista completă, returnează lista salvată. */
+  /** PUT /api/notifications/preferences */
   updatePreferences(prefs: NotificationPreference[]): Observable<NotificationPreference[]> {
     return this.http.put<NotificationPreference[]>(`${this.base}/notifications/preferences`, prefs);
   }

@@ -9,8 +9,10 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
-import { NotificationApi } from '../../core/api/notifications.api';
+import { LucideCheck } from '@lucide/angular';
+import { finalize } from 'rxjs';
 import { NotificationIconComponent } from '../../core/layout/notification-icon/notification-icon.component';
+import { NotificationApi } from '../../core/api/notifications.api';
 import { NotificationService } from '../../core/services/notifcations.service';
 import { NotificationItem, NotificationPage, PAGE_SIZE } from '../../core/ui-models/notifications.model';
 
@@ -50,7 +52,7 @@ function groupByDay(items: NotificationItem[], now = new Date()): DayGroup[] {
 @Component({
   selector: 'app-notifications',
   standalone: true,
-  imports: [TranslocoModule, DatePipe, NotificationIconComponent],
+  imports: [TranslocoModule, DatePipe, LucideCheck, NotificationIconComponent],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +67,8 @@ export class NotificationsComponent {
   readonly loading = signal(true);
   readonly loadingMore = signal(false);
   readonly failed = signal(false);
+  readonly updatingId = signal<number | null>(null);
+  readonly markFailed = signal(false);
 
   readonly groups = computed(() => groupByDay(this.items()));
 
@@ -75,6 +79,25 @@ export class NotificationsComponent {
 
   constructor() {
     this.fetch(0);
+  }
+
+  markRead(item: NotificationItem): void {
+    if (item.read || this.updatingId() !== null) return;
+
+    this.updatingId.set(item.id);
+    this.markFailed.set(false);
+
+    this.notifications
+      .markRead(item)
+      .pipe(
+        finalize(() => this.updatingId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (updated) =>
+          this.items.update((list) => list.map((n) => (n.id === updated.id ? updated : n))),
+        error: () => this.markFailed.set(true),
+      });
   }
 
   loadMore(): void {
@@ -100,11 +123,6 @@ export class NotificationsComponent {
           this.items.update((list) => (page === 0 ? res.content : [...list, ...res.content]));
           this.loading.set(false);
           this.loadingMore.set(false);
-
-          // Itemele rămân evidențiate pe durata vizitei, pentru că starea locală nu se schimbă.
-          if (page === 0) {
-            this.notifications.markVisibleRead(res.content);
-          }
         },
         error: () => {
           this.failed.set(true);

@@ -12,6 +12,10 @@
     <p class="state">{{ 'NOTIFICATIONS.EMPTY' | transloco }}</p>
   }
 
+  @if (markFailed()) {
+    <p class="state state--error" role="alert">{{ 'NOTIFICATIONS.MARK_ERROR' | transloco }}</p>
+  }
+
   <div class="timeline">
     @for (group of groups(); track group.key) {
       <div class="day">
@@ -34,17 +38,34 @@
             <div class="badge">
               <app-notification-icon [kind]="n.kind" />
             </div>
+
             <div class="body">
-              <p class="msg">{{ n.title }}</p>
+              <header class="item-head">
+                <span class="eyebrow">{{ n.title }}</span>
+                <time class="time" [attr.datetime]="n.createdAt">
+                  {{ n.createdAt | date: 'HH:mm' }}
+                </time>
+              </header>
+
               @if (n.body) {
                 <p class="desc">{{ n.body }}</p>
               }
-              <time class="time" [attr.datetime]="n.createdAt">
-                {{ n.createdAt | date: 'HH:mm' }}
-              </time>
-              @if (!n.read) {
-                <span class="dot" aria-hidden="true"></span>
-              }
+
+              <footer class="item-foot">
+                @if (n.read) {
+                  <span class="read-label">{{ 'NOTIFICATIONS.READ' | transloco }}</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="mark"
+                    [disabled]="updatingId() === n.id"
+                    (click)="markRead(n)"
+                  >
+                    <svg lucideCheck [size]="14" aria-hidden="true"></svg>
+                    <span>{{ 'NOTIFICATIONS.MARK_READ' | transloco }}</span>
+                  </button>
+                }
+              </footer>
             </div>
           </article>
         }

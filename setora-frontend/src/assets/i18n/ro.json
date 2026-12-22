@@ -1049,6 +1049,9 @@
     "APPOINTMENT_CANCELLED_BY_BUSINESS": "{{business}} ți-a anulat programarea",
     "EMPLOYEE_ADDED_TO_BUSINESS": "{{actor}} te-a adăugat la {{business}}",
     "REFUND_RECEIVED": "Ai primit o rambursare de {{detail}} de la {{business}}"
-  }
+  },
+"MARK_READ": "Marchează ca citită",
+"READ": "Citită",
+"MARK_ERROR": "Nu am putut marca notificarea ca citită. Încearcă din nou."
 }
 }

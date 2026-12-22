@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { forkJoin, Subscription } from 'rxjs';
+import { forkJoin, map, Observable, Subscription, tap } from 'rxjs';
 import { NotificationApi } from '../api/notifications.api';
 import { badgeLabel, NotificationItem, PREVIEW_SIZE } from '../ui-models/notifications.model';
 
@@ -12,44 +12,41 @@ export class NotificationService {
   readonly unreadCount = signal(0);
   readonly badge = computed(() => badgeLabel(this.unreadCount()));
 
+  /** Doar notificările necitite, pentru clopoțel. */
   readonly preview = signal<NotificationItem[]>([]);
   readonly previewLoading = signal(false);
 
-  /** Punctul de intrare pentru date. Real-time îl va apela la fiecare notificare primită. */
+  /** Reîncarcă numărul de necitite și cele mai recente necitite. Real-time îl va apela la fiecare notificare. */
   refresh(): void {
     this.sub?.unsubscribe();
     this.previewLoading.set(true);
 
     this.sub = forkJoin({
       unread: this.api.getUnreadCount(),
-      page: this.api.getPage(0, PREVIEW_SIZE),
+      page: this.api.getPage(0, PREVIEW_SIZE, true),
     }).subscribe({
       next: ({ unread, page }) => {
         this.unreadCount.set(unread);
-        this.preview.set(page.content.slice(0, PREVIEW_SIZE));
+        // Filtrăm și pe client, în caz că backend-ul ignoră unreadOnly.
+        this.preview.set(page.content.filter((n) => !n.read).slice(0, PREVIEW_SIZE));
         this.previewLoading.set(false);
       },
       error: () => this.previewLoading.set(false),
     });
   }
 
-  /** Marchează o notificare citită. Contorul scade doar după confirmarea serverului. */
-  markRead(item: NotificationItem): void {
-    if (item.read) return;
-
-    this.api.markRead(item.id).subscribe({
-      next: () => {
+  /**
+   * Marchează o notificare ca citită. Contorul și lista din clopoțel se actualizează
+   * doar după răspunsul serverului. Returnează notificarea marcată, ca pagina să-și actualizeze lista.
+   */
+  markRead(item: NotificationItem): Observable<NotificationItem> {
+    return this.api.markRead(item.id).pipe(
+      map(() => ({ ...item, read: true })),
+      tap(() => {
         this.unreadCount.update((n) => Math.max(0, n - 1));
-        this.preview.update((list) =>
-          list.map((n) => (n.id === item.id ? { ...n, read: true } : n)),
-        );
-      },
-    });
-  }
-
-  /** Marchează necitite toate itemele date (de ex. cele din pagina deschisă). */
-  markVisibleRead(items: NotificationItem[]): void {
-    items.filter((n) => !n.read).forEach((n) => this.markRead(n));
+        this.preview.update((list) => list.filter((n) => n.id !== item.id));
+      }),
+    );
   }
 
   /** La logout: nimic din notificările utilizatorului anterior nu rămâne afișat. */

@@ -8,18 +8,28 @@
   } @else {
     <ul class="list">
       @for (n of notifications.preview(); track n.id) {
-        <li class="row" [class.unread]="!n.read">
+        <li class="row">
           <app-notification-icon [kind]="n.kind" />
+
           <div class="text">
             <p class="msg">{{ n.title }}</p>
-            <p class="body">{{ n.body }}</p>
+            @if (n.body) {
+              <p class="body">{{ n.body }}</p>
+            }
             <time class="time" [attr.datetime]="n.createdAt">
               {{ n.createdAt | date: 'd MMM, HH:mm' }}
             </time>
           </div>
-          @if (!n.read) {
-            <span class="dot" aria-hidden="true"></span>
-          }
+
+          <button
+            type="button"
+            class="mark"
+            (click)="markRead(n)"
+            [attr.aria-label]="'NOTIFICATIONS.MARK_READ' | transloco"
+            [attr.title]="'NOTIFICATIONS.MARK_READ' | transloco"
+          >
+            <svg lucideCheck [size]="14" aria-hidden="true"></svg>
+          </button>
         </li>
       }
     </ul>

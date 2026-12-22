@@ -1049,6 +1049,9 @@
     "APPOINTMENT_CANCELLED_BY_BUSINESS": "{{business}} cancelled your appointment",
     "EMPLOYEE_ADDED_TO_BUSINESS": "{{actor}} added you to {{business}}",
     "REFUND_RECEIVED": "You received a refund of {{detail}} from {{business}}"
-  }
+  },
+"MARK_READ": "Mark as read",
+"READ": "Read",
+"MARK_ERROR": "We couldn't mark that notification as read. Please try again."
 }
 }
