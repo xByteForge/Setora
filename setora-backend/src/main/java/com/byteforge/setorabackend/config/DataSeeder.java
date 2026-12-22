@@ -53,6 +53,7 @@ import com.byteforge.setorabackend.serviceItem.ServiceType;
 import com.byteforge.setorabackend.serviceItem.ServiceTypeRepository;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserRepository;
+import com.byteforge.setorabackend.user.UserRole;
 import com.byteforge.setorabackend.user.UserService;
 import com.byteforge.setorabackend.user.dtos.CreateUserRequestDto;
 import com.byteforge.setorabackend.user.dtos.UserResponseDto;
@@ -592,6 +593,7 @@ public class DataSeeder implements CommandLineRunner {
         int streetNumber = 10 + (index % BUSINESSES_PER_LOCATION) * 3;
 
         business.setOwner(owner);
+        owner.setRole(UserRole.ADMIN);
         business.setCategory(category);
         business.setName(name);
         business.setEmail("contact" + businessNumber + "@setora.test");

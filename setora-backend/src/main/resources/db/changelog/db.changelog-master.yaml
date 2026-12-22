@@ -9,3 +9,5 @@ databaseChangeLog:
       file: db/changelog/changes/004-new-notification-kinds.sql
   - include:
       file: db/changelog/changes/005-business-transfers.sql
+  - include:
+      file: db/changelog/changes/006-business-owners-admin.sql

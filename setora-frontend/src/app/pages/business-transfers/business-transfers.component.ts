@@ -42,12 +42,8 @@ export class BusinessTransfersComponent {
   readonly actionErrorKey = signal<string | null>(null);
   readonly doneKey = signal<string | null>(null);
 
-  readonly isReceiver = computed(
-    () => this.transfer()?.toUserId === this.users.currentUser()?.id,
-  );
-  readonly isSender = computed(
-    () => this.transfer()?.fromUserId === this.users.currentUser()?.id,
-  );
+  readonly isReceiver = computed(() => this.transfer()?.toUserId === this.users.currentUser()?.id);
+  readonly isSender = computed(() => this.transfer()?.fromUserId === this.users.currentUser()?.id);
   readonly isPending = computed(() => this.transfer()?.status === 'PENDING');
 
   private transferId = NaN;
@@ -79,7 +75,11 @@ export class BusinessTransfersComponent {
     this.run('cancel', this.api.cancel(this.transferId), 'BUSINESS_TRANSFERS.DONE_CANCELLED');
   }
 
-  private run(action: TransferAction, request$: Observable<BusinessTransfer>, doneKey: string): void {
+  private run(
+    action: TransferAction,
+    request$: Observable<BusinessTransfer>,
+    doneKey: string,
+  ): void {
     if (this.updating() !== null) return;
 
     this.updating.set(action);

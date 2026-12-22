@@ -794,15 +794,15 @@
       "APPOINTMENT_CANCELLED": "Programare anulată",
       "REVIEW_CREATED": "Recenzie trimisă",
       "REFUND_RECEIVED": "Rambursare primită",
-      "BUSINESS_CREATED": "Business înregistrat",
-      "BUSINESS_DELETED": "Business șters",
+      "BUSINESS_CREATED": "Afacere înregistrată",
+      "BUSINESS_DELETED": "Afacere ștearsă",
       "EMPLOYEE_ADDED": "Angajat adăugat",
       "EMPLOYEE_REMOVED": "Angajat eliminat",
-      "BUSINESS_TRANSFER": "Transfer de business",
-      "BUSINESS_TRANSFER_REQUESTED": "Transfer de business solicitat",
-      "BUSINESS_TRANSFER_ACCEPTED": "Transfer de business acceptat",
-      "BUSINESS_TRANSFER_DECLINED": "Transfer de business refuzat",
-      "BUSINESS_TRANSFER_CANCELLED": "Transfer de business anulat"
+      "BUSINESS_TRANSFER": "Transfer de afacere",
+      "BUSINESS_TRANSFER_REQUESTED": "Transfer de afacere solicitat",
+      "BUSINESS_TRANSFER_ACCEPTED": "Transfer de afacere acceptat",
+      "BUSINESS_TRANSFER_DECLINED": "Transfer de afacere refuzat",
+      "BUSINESS_TRANSFER_CANCELLED": "Transfer de afacere anulat"
     },
     "DETAILS": {
       "DATE": "Data",

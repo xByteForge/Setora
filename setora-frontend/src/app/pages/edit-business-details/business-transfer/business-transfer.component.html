@@ -44,7 +44,8 @@
             }}
           </p>
           <p class="transfer-meta">
-            {{ t('EDIT_BUSINESS.TRANSFER.SENT_AT') }} {{ transfer.createdAt | date: 'd MMM y, HH:mm' }}
+            {{ t('EDIT_BUSINESS.TRANSFER.SENT_AT') }}
+            {{ transfer.createdAt | date: 'd MMM y, HH:mm' }}
           </p>
 
           @if (errorKey(); as key) {

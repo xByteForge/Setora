@@ -113,7 +113,8 @@ public class NotificationMessageFactory {
                                 .formatted(transfer.fromUserName(), transfer.businessName());
                     default -> throw new IllegalArgumentException("Unsupported action for a transfer: " + type);
                 };
-        return intro + "\nBusiness: %s\nOwner: %s\nNew owner: %s"
-                .formatted(transfer.businessName(), transfer.fromUserName(), transfer.toUserName());
+        return intro
+                + "\nBusiness: %s\nOwner: %s\nNew owner: %s"
+                        .formatted(transfer.businessName(), transfer.fromUserName(), transfer.toUserName());
     }
 }

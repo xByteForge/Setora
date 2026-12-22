@@ -22,6 +22,7 @@ import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.ServiceType;
 import com.byteforge.setorabackend.user.User;
+import com.byteforge.setorabackend.user.UserRole;
 import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
@@ -524,6 +525,41 @@ class BusinessServiceTest {
 
         verify(eventPublisher)
                 .publishEvent(argThat((DomainEvent e) -> e.type() == ActionType.BUSINESS_CREATED && e.actorId() == 10));
+    }
+
+    @Test
+    void createBusiness_whenValid_makesOwnerAdmin() {
+        CreateBusinessRequestDto request = createValidRequest();
+        User owner = new User();
+        owner.setId(10);
+        Business mappedEntity = new Business();
+
+        when(userService.findById(10)).thenReturn(owner);
+        when(categoryService.findById(1)).thenReturn(new Category());
+        when(businessPhotoService.storeAll(any(), eq(0))).thenReturn(new UploadedGallery(List.of(), List.of(), null));
+        when(businessMapper.toEntity(eq(request), eq(owner), any(), any(), any(), any()))
+                .thenReturn(mappedEntity);
+        when(businessRepository.saveAndFlush(mappedEntity)).thenReturn(createBusiness(42, "Studio Verde"));
+
+        businessService.createBusiness(10, request, List.of());
+
+        assertThat(owner.getRole()).isEqualTo(UserRole.ADMIN);
+    }
+
+    @Test
+    void createBusiness_whenSaveFails_keepsOwnerRole() {
+        CreateBusinessRequestDto request = createValidRequest();
+        User owner = new User();
+        owner.setId(10);
+
+        when(userService.findById(10)).thenReturn(owner);
+        when(businessPhotoService.storeAll(any(), eq(0))).thenReturn(new UploadedGallery(List.of(), List.of(), null));
+        when(businessRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
+
+        assertThatThrownBy(() -> businessService.createBusiness(10, request, List.of()))
+                .isInstanceOf(DataConflictException.class);
+
+        assertThat(owner.getRole()).isEqualTo(UserRole.CLIENT);
     }
 
     @Test

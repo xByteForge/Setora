@@ -15,6 +15,7 @@ import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.serviceItem.ServiceItem;
 import com.byteforge.setorabackend.user.User;
+import com.byteforge.setorabackend.user.UserRole;
 import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
@@ -162,6 +163,8 @@ public class BusinessService {
                     dto, owner, category, timezone, gallery.photoUrls(), gallery.thumbnailUrl());
 
             Business saved = businessRepository.saveAndFlush(business);
+            // ADMIN means business owner
+            owner.setRole(UserRole.ADMIN);
             log.info(
                     "Successfully created business id={} slug='{}' for ownerId={}",
                     saved.getId(),

@@ -22,9 +22,15 @@
 
       <p class="desc">
         @if (isReceiver()) {
-          {{ 'BUSINESS_TRANSFERS.RECEIVER_TEXT' | transloco: { name: item.fromUserName, business: item.businessName } }}
+          {{
+            'BUSINESS_TRANSFERS.RECEIVER_TEXT'
+              | transloco: { name: item.fromUserName, business: item.businessName }
+          }}
         } @else {
-          {{ 'BUSINESS_TRANSFERS.SENDER_TEXT' | transloco: { name: item.toUserName, business: item.businessName } }}
+          {{
+            'BUSINESS_TRANSFERS.SENDER_TEXT'
+              | transloco: { name: item.toUserName, business: item.businessName }
+          }}
         }
       </p>
 
