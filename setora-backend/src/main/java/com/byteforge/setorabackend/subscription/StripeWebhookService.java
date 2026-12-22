@@ -11,8 +11,11 @@ import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
 import com.stripe.model.Invoice;
 import com.stripe.net.Webhook;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
@@ -31,6 +34,8 @@ public class StripeWebhookService {
     private final SubscriptionTransactionRepository transactionRepository;
     private final ObjectMapper objectMapper;
     private final StripeClient stripeClient;
+    private final JdbcTemplate jdbcTemplate;
+    private final EntityManager entityManager;
 
     @Transactional
     public void handleWebhook(String payload, String signature)
@@ -43,8 +48,25 @@ public class StripeWebhookService {
         );
 
         try {
+            int inserted = jdbcTemplate.update(
+                    """
+                    INSERT INTO stripe_webhook_events (event_id, event_type)
+                    VALUES (?, ?)
+                    ON CONFLICT (event_id) DO NOTHING
+                    """,
+                    event.getId(),
+                    event.getType()
+            );
+
+            if (inserted == 0) {
+                log.info("Ignoring duplicate Stripe event: {}", event.getId());
+                return;
+            }
+
             JsonNode root = objectMapper.readTree(payload);
             JsonNode object = root.path("data").path("object");
+
+            Instant eventCreatedAt = Instant.ofEpochSecond(event.getCreated());
 
             log.info("Received Stripe event: {}", event.getType());
 
@@ -55,7 +77,7 @@ public class StripeWebhookService {
                 case "customer.subscription.created",
                      "customer.subscription.updated",
                      "customer.subscription.deleted" ->
-                        handleSubscriptionEvent(object, event.getType());
+                        handleSubscriptionEvent(object, event.getType(), eventCreatedAt);
 
                 case "invoice.created",
                      "invoice.finalized",
@@ -110,8 +132,11 @@ public class StripeWebhookService {
         log.info("Linked Checkout Session to Setora user {}", userId);
     }
 
-    private void handleSubscriptionEvent(JsonNode stripeSubscription, String eventType)
-            throws Exception {
+    private void handleSubscriptionEvent(
+            JsonNode stripeSubscription,
+            String eventType,
+            Instant eventCreatedAt
+    ) throws Exception {
 
         JsonNode metadata = stripeSubscription.path("metadata");
 
@@ -132,6 +157,19 @@ public class StripeWebhookService {
         if (subscription == null) {
             log.warn("Could not identify Setora user for Stripe subscription {}",
                     stripeSubscription.path("id").asText());
+            return;
+        }
+
+        entityManager.refresh(subscription, LockModeType.PESSIMISTIC_WRITE);
+
+        Instant latestEvent = subscription.getLatestStripeEventCreatedAt();
+
+        if (latestEvent != null && eventCreatedAt.isBefore(latestEvent)) {
+            log.info(
+                    "Ignoring outdated Stripe subscription event {} for subscription {}",
+                    eventType,
+                    stripeSubscription.path("id").asText()
+            );
             return;
         }
 
@@ -169,6 +207,7 @@ public class StripeWebhookService {
             subscription.setPaymentMethodLast4(null);
             subscription.setPaymentMethodExpMonth(null);
             subscription.setPaymentMethodExpYear(null);
+
         } else {
             String plan = metadata.path("plan").asText(null);
             String billingCycle = metadata.path("billing_cycle").asText(null);
@@ -212,17 +251,21 @@ public class StripeWebhookService {
                 );
             }
 
-            // Synchronize the default payment method.
             syncPaymentMethod(
                     subscription,
                     stripeSubscription.path("default_payment_method")
             );
         }
 
+        subscription.setLatestStripeEventCreatedAt(eventCreatedAt);
         subscriptionRepository.save(subscription);
 
-        log.info("Synchronized Stripe subscription {} for Setora user {} with status {}",
-                stripeSubscriptionId, subscription.getUserId(), status);
+        log.info(
+                "Synchronized Stripe subscription {} for Setora user {} with status {}",
+                stripeSubscriptionId,
+                subscription.getUserId(),
+                status
+        );
     }
 
     private void handleInvoicePaymentPaid(JsonNode payment) throws Exception {
@@ -283,7 +326,6 @@ public class StripeWebhookService {
             default -> invoice.path("status").asText("draft");
         };
 
-        // Don't let an older event downgrade an already-paid invoice.
         if ("paid".equals(transaction.getStatus()) && !"paid".equals(status)) {
             log.info("Ignoring outdated invoice event {} for paid invoice {}", eventType, invoiceId);
             return;
@@ -388,9 +430,10 @@ public class StripeWebhookService {
         return timestamp > 0 ? Instant.ofEpochSecond(timestamp) : null;
     }
 
-
-    private void syncPaymentMethod(Subscription subscription, JsonNode defaultPaymentMethod)
-            throws Exception {
+    private void syncPaymentMethod(
+            Subscription subscription,
+            JsonNode defaultPaymentMethod
+    ) throws Exception {
 
         String paymentMethodId = getStripeId(defaultPaymentMethod);
 
@@ -412,15 +455,10 @@ public class StripeWebhookService {
 
         subscription.setPaymentMethodBrand(card.path("brand").asText(null));
         subscription.setPaymentMethodLast4(card.path("last4").asText(null));
-        subscription.setPaymentMethodExpMonth(
-                card.path("exp_month").asInt()
-        );
-        subscription.setPaymentMethodExpYear(
-                card.path("exp_year").asInt()
-        );
+        subscription.setPaymentMethodExpMonth(card.path("exp_month").asInt());
+        subscription.setPaymentMethodExpYear(card.path("exp_year").asInt());
 
         log.info("Synchronized payment method for Setora user {}",
                 subscription.getUserId());
     }
-
 }

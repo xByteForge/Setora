@@ -7,3 +7,5 @@ databaseChangeLog:
       file: db/changelog/changes/003-add-fk-indexes.sql
   - include:
       file: db/changelog/changes/004-create-subscriptions.sql
+  - include:
+      file: db/changelog/changes/005-stripe-webhook-reliability.sql

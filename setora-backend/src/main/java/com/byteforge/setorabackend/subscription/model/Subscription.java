@@ -73,4 +73,7 @@ public class Subscription {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Column(name = "latest_stripe_event_created_at")
+    private Instant latestStripeEventCreatedAt;
 }

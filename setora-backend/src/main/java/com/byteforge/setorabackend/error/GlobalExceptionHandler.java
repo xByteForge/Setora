@@ -48,6 +48,11 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.CONFLICT, "INVALID_STATE", ex.getMessage(), "");
     }
 
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<@NonNull ApiErrorResponse> handleIllegalState(IllegalStateException ex) {
+        return error(HttpStatus.CONFLICT, "INVALID_STATE", ex.getMessage(), "");
+    }
+
     @ExceptionHandler(InvalidAvatarException.class)
     public ResponseEntity<@NonNull ApiErrorResponse> handleInvalidAvatarException(InvalidAvatarException ex) {
         return error(HttpStatus.BAD_REQUEST, "INVALID_AVATAR", ex.getMessage(), "");
