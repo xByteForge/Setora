@@ -12,12 +12,13 @@ export type ActionIconName =
 
 export type ActionTone = 'ok' | 'danger' | 'info' | 'warn' | 'neutral';
 
+/** Tipurile din backend (ActionType). Trebuie să rămână identice cu enum-ul Java. */
 export type ActionType =
   | 'APPOINTMENT_CREATED'
   | 'APPOINTMENT_UPDATED'
   | 'APPOINTMENT_CANCELLED'
   | 'REVIEW_CREATED'
-  | 'REFUND_RECEIVED'
+  | 'REFUND_ISSUED'
   | 'BUSINESS_CREATED'
   | 'BUSINESS_DELETED'
   | 'EMPLOYEE_ADDED'
@@ -46,7 +47,7 @@ export const TYPE_STYLE: Record<ActionType, ResolvedStyle & { labelKey: string }
     labelKey: 'ACTION_HISTORY.TYPES.APPOINTMENT_CANCELLED',
   },
   REVIEW_CREATED: { icon: 'star', tone: 'warn', labelKey: 'ACTION_HISTORY.TYPES.REVIEW_CREATED' },
-  REFUND_RECEIVED: { icon: 'undo', tone: 'info', labelKey: 'ACTION_HISTORY.TYPES.REFUND_RECEIVED' },
+  REFUND_ISSUED: { icon: 'undo', tone: 'info', labelKey: 'ACTION_HISTORY.TYPES.REFUND_RECEIVED' },
   BUSINESS_CREATED: {
     icon: 'store-plus',
     tone: 'ok',
@@ -69,12 +70,13 @@ export const TYPE_STYLE: Record<ActionType, ResolvedStyle & { labelKey: string }
   },
 };
 
+/** Tipurile afișate ca filtre, în ordinea din design. */
 export const FILTER_TYPES: ActionType[] = [
   'APPOINTMENT_CREATED',
   'APPOINTMENT_UPDATED',
   'APPOINTMENT_CANCELLED',
   'REVIEW_CREATED',
-  'REFUND_RECEIVED',
+  'REFUND_ISSUED',
   'BUSINESS_CREATED',
   'BUSINESS_DELETED',
   'EMPLOYEE_ADDED',

@@ -85,18 +85,26 @@
     </button>
 
     @if (auth.isAuthenticated()) {
-      <button
-        type="button"
-        class="icon-btn hide-mobile"
-        (click)="notificationsClicked.emit()"
-        [attr.aria-label]="t('HEADER.NOTIFICATIONS')"
-      >
-        <svg lucideBell [size]="20" aria-hidden="true"></svg>
-        @if (unreadCount() > 0) {
-          <span class="dot" aria-hidden="true"></span>
-        }
-      </button>
+  <div class="notif">
+    <button
+      type="button"
+      class="icon-btn"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="previewOpen()"
+      [attr.aria-label]="t('HEADER.NOTIFICATIONS')"
+      (click)="togglePreview()"
+    >
+      <svg lucideBell [size]="20" aria-hidden="true"></svg>
+      @if (notifications.badge(); as label) {
+        <span class="badge" aria-hidden="true">{{ label }}</span>
+      }
+    </button>
+
+    @if (previewOpen()) {
+      <app-notification-preview (closed)="previewOpen.set(false)" />
     }
+  </div>
+}
 
     <div class="lang">
       <button

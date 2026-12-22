@@ -1,0 +1,53 @@
+.intro h1 {
+  margin: 0;
+  font-size: 32px;
+}
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+}
+.state {
+  color: var(--text-secondary);
+}
+.state--error {
+  color: var(--status-cancelled);
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  position: relative;
+}
+.body {
+  position: relative;
+}
+.item.unread .body {
+  border-color: var(--brand-mint);
+  background: var(--mint-wash);
+}
+.dot {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand-mint);
+}
+.msg {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.time {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.desc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
