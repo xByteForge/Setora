@@ -1,12 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@ngneat/transloco';
 import { LucideArrowRight, LucideCheck } from '@lucide/angular';
 
 import { NotificationIconComponent } from '../notification-icon/notification-icon.component';
 import { NotificationService } from '../../services/notifcations.service';
-import { NotificationItem } from '../../ui-models/notifications.model';
+import { linkFor, NotificationItem } from '../../ui-models/notifications.model';
 
 @Component({
   selector: 'app-notification-preview',
@@ -26,8 +26,20 @@ import { NotificationItem } from '../../ui-models/notifications.model';
 export class NotificationPreviewComponent {
   readonly notifications = inject(NotificationService);
   readonly closed = output<void>();
+  readonly linkFor = linkFor;
+
+  private readonly router = inject(Router);
 
   markRead(item: NotificationItem): void {
     this.notifications.markRead(item).subscribe();
+  }
+
+  open(item: NotificationItem): void {
+    const link = linkFor(item);
+    if (!link) return;
+
+    this.markRead(item);
+    this.closed.emit();
+    void this.router.navigateByUrl(link);
   }
 }

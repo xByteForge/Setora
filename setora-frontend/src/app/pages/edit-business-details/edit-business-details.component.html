@@ -59,6 +59,20 @@
           <span>{{ t('EDIT_BUSINESS.TABS.EMPLOYEES') }}</span>
           <span class="tab-count">{{ employeeTotal() }}</span>
         </button>
+
+        <button
+          type="button"
+          role="tab"
+          id="tab-transfer"
+          aria-controls="panel-transfer"
+          class="edit-tab"
+          [class.is-active]="activeTab() === 'transfer'"
+          [attr.aria-selected]="activeTab() === 'transfer'"
+          (click)="selectTab('transfer')"
+        >
+          <svg lucideArrowRightLeft [size]="17" aria-hidden="true"></svg>
+          <span>{{ t('EDIT_BUSINESS.TABS.TRANSFER') }}</span>
+        </button>
       </nav>
     }
 
@@ -125,6 +139,16 @@
                 (modalOpened)="clearEmployeeMutationError()"
                 (employeeSaved)="onEmployeeSaved($event)"
                 (employeeRemoved)="onEmployeeRemoved($event)"
+              />
+            }
+          </div>
+        }
+        @case ('transfer') {
+          <div id="panel-transfer" role="tabpanel" aria-labelledby="tab-transfer">
+            @if (serviceBusinessReady()) {
+              <app-business-transfer
+                [businessId]="business()?.id ?? 0"
+                [businessName]="businessName()"
               />
             }
           </div>

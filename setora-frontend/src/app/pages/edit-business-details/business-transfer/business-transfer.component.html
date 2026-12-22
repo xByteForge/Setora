@@ -1,0 +1,99 @@
+<section class="manage-section" *transloco="let t">
+  <div class="sub-breadcrumb">
+    <span>{{ businessName() }}</span>
+    <svg lucideChevronRight [size]="14" aria-hidden="true"></svg>
+    <span>{{ t('EDIT_BUSINESS.TRANSFER.TITLE') }}</span>
+  </div>
+
+  <div class="section-header">
+    <h2>{{ t('EDIT_BUSINESS.TRANSFER.TITLE') }}</h2>
+  </div>
+
+  @switch (view()) {
+    @case ('loading') {
+      <div class="empty-state" role="status">
+        <p>{{ t('EDIT_BUSINESS.TRANSFER.LOADING') }}</p>
+      </div>
+    }
+
+    @case ('notFound') {
+      <div class="transfer-card transfer-card--center" role="alert">
+        <span class="transfer-icon" aria-hidden="true">
+          <svg lucideUserX [size]="28"></svg>
+        </span>
+        <h3 class="transfer-title">{{ t('EDIT_BUSINESS.TRANSFER.NOT_FOUND_TITLE') }}</h3>
+        <p class="transfer-text">
+          {{ t('EDIT_BUSINESS.TRANSFER.NOT_FOUND_TEXT', { email: notFoundEmail() }) }}
+        </p>
+        <button type="button" class="btn-mint" (click)="tryAnotherEmail()">
+          {{ t('EDIT_BUSINESS.TRANSFER.TRY_AGAIN') }}
+        </button>
+      </div>
+    }
+
+    @case ('pending') {
+      @if (pending(); as transfer) {
+        <div class="transfer-card">
+          <span class="transfer-badge">{{ t('BUSINESS_TRANSFERS.STATUS.PENDING') }}</span>
+          <p class="transfer-text">
+            {{
+              t('EDIT_BUSINESS.TRANSFER.PENDING_TEXT', {
+                name: transfer.toUserName,
+                email: transfer.toUserEmail,
+              })
+            }}
+          </p>
+          <p class="transfer-meta">
+            {{ t('EDIT_BUSINESS.TRANSFER.SENT_AT') }} {{ transfer.createdAt | date: 'd MMM y, HH:mm' }}
+          </p>
+
+          @if (errorKey(); as key) {
+            <p class="field-error" role="alert">{{ t(key) }}</p>
+          }
+
+          <div class="modal-actions">
+            <button type="button" class="btn-outline" [disabled]="sending()" (click)="cancel()">
+              {{ t('EDIT_BUSINESS.TRANSFER.CANCEL') }}
+            </button>
+          </div>
+        </div>
+      }
+    }
+
+    @default {
+      <form class="transfer-card" [formGroup]="form" (ngSubmit)="send()" novalidate>
+        <p class="transfer-text">{{ t('EDIT_BUSINESS.TRANSFER.HINT') }}</p>
+
+        <div class="form-field">
+          <label for="transfer-email">{{ t('EDIT_BUSINESS.TRANSFER.EMAIL_LABEL') }}</label>
+          <input
+            id="transfer-email"
+            type="email"
+            formControlName="email"
+            autocomplete="off"
+            [placeholder]="t('EDIT_BUSINESS.TRANSFER.EMAIL_PLACEHOLDER')"
+            [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+          />
+          @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+            <p class="field-error">{{ t('EDIT_BUSINESS.TRANSFER.ERROR_EMAIL_REQUIRED') }}</p>
+          } @else if (form.controls.email.touched && form.controls.email.hasError('email')) {
+            <p class="field-error">{{ t('EDIT_BUSINESS.TRANSFER.ERROR_EMAIL') }}</p>
+          }
+        </div>
+
+        @if (failed()) {
+          <p class="field-error" role="alert">{{ t('EDIT_BUSINESS.TRANSFER.ERROR_LOAD') }}</p>
+        }
+        @if (errorKey(); as key) {
+          <p class="field-error" role="alert">{{ t(key) }}</p>
+        }
+
+        <div class="modal-actions">
+          <button type="submit" class="btn-mint" [disabled]="sending()">
+            {{ t(sending() ? 'EDIT_BUSINESS.TRANSFER.SENDING' : 'EDIT_BUSINESS.TRANSFER.SEND') }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+</section>

@@ -17,6 +17,7 @@ import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
 import com.byteforge.setorabackend.user.User;
+import com.byteforge.setorabackend.user.UserRole;
 import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.Instant;
@@ -236,6 +237,40 @@ class BusinessTransferServiceTest {
 
     // endregion
 
+    // region getPendingTransferForBusiness
+
+    @Test
+    void getPendingTransferForBusiness_pendingExists_returnsTransfer() {
+        when(businessService.findById(BUSINESS_ID)).thenReturn(business);
+        when(transferRepository.findPendingByBusinessId(BUSINESS_ID, TransferStatus.PENDING))
+                .thenReturn(Optional.of(pendingTransfer()));
+
+        Optional<BusinessTransferResponseDto> result =
+                transferService.getPendingTransferForBusiness(BUSINESS_ID, OWNER_ID);
+
+        assertThat(result).map(BusinessTransferResponseDto::id).contains(TRANSFER_ID);
+    }
+
+    @Test
+    void getPendingTransferForBusiness_noPending_returnsEmpty() {
+        when(businessService.findById(BUSINESS_ID)).thenReturn(business);
+        when(transferRepository.findPendingByBusinessId(BUSINESS_ID, TransferStatus.PENDING))
+                .thenReturn(Optional.empty());
+
+        assertThat(transferService.getPendingTransferForBusiness(BUSINESS_ID, OWNER_ID))
+                .isEmpty();
+    }
+
+    @Test
+    void getPendingTransferForBusiness_notOwner_throwsAccessDeniedException() {
+        when(businessService.findById(BUSINESS_ID)).thenReturn(business);
+
+        assertThatThrownBy(() -> transferService.getPendingTransferForBusiness(BUSINESS_ID, OTHER_USER_ID))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    // endregion
+
     // region acceptTransfer
 
     @Test
@@ -245,6 +280,47 @@ class BusinessTransferServiceTest {
         transferService.acceptTransfer(TRANSFER_ID, RECEIVER_ID);
 
         assertThat(business.getOwner()).isSameAs(receiver);
+    }
+
+    @Test
+    void acceptTransfer_receiver_makesReceiverAdmin() {
+        stubTransfer(pendingTransfer());
+
+        transferService.acceptTransfer(TRANSFER_ID, RECEIVER_ID);
+
+        assertThat(receiver.getRole()).isEqualTo(UserRole.ADMIN);
+    }
+
+    @Test
+    void acceptTransfer_formerOwnerOwnsOtherBusiness_keepsAdminRole() {
+        owner.setRole(UserRole.ADMIN);
+        stubTransfer(pendingTransfer());
+        when(transferRepository.ownsOtherBusiness(OWNER_ID, BUSINESS_ID)).thenReturn(true);
+
+        transferService.acceptTransfer(TRANSFER_ID, RECEIVER_ID);
+
+        assertThat(owner.getRole()).isEqualTo(UserRole.ADMIN);
+    }
+
+    @Test
+    void acceptTransfer_formerOwnerIsEmployee_becomesEmployee() {
+        owner.setRole(UserRole.ADMIN);
+        stubTransfer(pendingTransfer());
+        when(transferRepository.isEmployee(OWNER_ID)).thenReturn(true);
+
+        transferService.acceptTransfer(TRANSFER_ID, RECEIVER_ID);
+
+        assertThat(owner.getRole()).isEqualTo(UserRole.EMPLOYEE);
+    }
+
+    @Test
+    void acceptTransfer_formerOwnerWithoutBusinessOrJob_becomesClient() {
+        owner.setRole(UserRole.ADMIN);
+        stubTransfer(pendingTransfer());
+
+        transferService.acceptTransfer(TRANSFER_ID, RECEIVER_ID);
+
+        assertThat(owner.getRole()).isEqualTo(UserRole.CLIENT);
     }
 
     @Test
@@ -298,6 +374,17 @@ class BusinessTransferServiceTest {
     // endregion
 
     // region declineTransfer
+
+    @Test
+    void declineTransfer_receiver_keepsRoles() {
+        owner.setRole(UserRole.ADMIN);
+        stubTransfer(pendingTransfer());
+
+        transferService.declineTransfer(TRANSFER_ID, RECEIVER_ID);
+
+        assertThat(owner.getRole()).isEqualTo(UserRole.ADMIN);
+        assertThat(receiver.getRole()).isEqualTo(UserRole.CLIENT);
+    }
 
     @Test
     void declineTransfer_receiver_keepsBusinessOwner() {

@@ -296,7 +296,8 @@
         "BOOKING_UPDATED": "Booking updated",
         "REVIEW_RECEIVED": "Review received",
         "EMPLOYMENT_CHANGED": "Employment changed",
-        "REFUND_RECEIVED": "Refund received"
+        "REFUND_RECEIVED": "Refund received",
+        "BUSINESS_TRANSFER": "Business transfer"
       },
       "CHANNEL": {
         "EMAIL": "Email",
@@ -561,7 +562,8 @@
       "DETAILS": "Business details",
       "APPOINTMENTS": "Appointments",
       "SERVICES": "Services",
-      "EMPLOYEES": "Employees"
+      "EMPLOYEES": "Employees",
+      "TRANSFER": "Transfer business"
     },
     "SUBMIT": {
       "ERROR_URL": "Fix the business URL before saving.",
@@ -648,6 +650,29 @@
       "REMOVE_TITLE": "Remove employee?",
       "REMOVE_MESSAGE": "Are you sure you want to remove “{{name}}” from the business? This action cannot be undone.",
       "REMOVE_CONFIRM": "Remove"
+    },
+    "TRANSFER": {
+      "TITLE": "Transfer business",
+      "HINT": "Enter the email address of the Setora account that should become the new owner. They will receive a request and must accept it before the business is transferred.",
+      "EMAIL_LABEL": "New owner's email",
+      "EMAIL_PLACEHOLDER": "e.g. new.owner@example.com",
+      "SEND": "Send transfer request",
+      "SENDING": "Sending…",
+      "LOADING": "Loading...",
+      "PENDING_TEXT": "A transfer request was sent to {{name}} ({{email}}). You remain the owner until they accept it.",
+      "SENT_AT": "Sent on",
+      "CANCEL": "Cancel request",
+      "NOT_FOUND_TITLE": "User not found",
+      "NOT_FOUND_TEXT": "There is no Setora account with the email {{email}}. Check the address or ask the person to create an account first.",
+      "TRY_AGAIN": "Try another email",
+      "ERROR_EMAIL_REQUIRED": "Enter an email address.",
+      "ERROR_EMAIL": "Enter a valid email address.",
+      "ERROR_OWN_EMAIL": "You already own this business. Enter another person's email.",
+      "ERROR_PENDING_EXISTS": "This business already has a pending transfer request.",
+      "ERROR_ALREADY_ANSWERED": "This request was already answered.",
+      "ERROR_FORBIDDEN": "Only the owner can transfer this business.",
+      "ERROR_LOAD": "We couldn't check for a pending transfer request.",
+      "ERROR_GENERIC": "Something went wrong. Please try again."
     }
   },
   "MY_BUSINESSES": {
@@ -772,7 +797,12 @@
       "BUSINESS_CREATED": "Business registered",
       "BUSINESS_DELETED": "Business deleted",
       "EMPLOYEE_ADDED": "Employee added",
-      "EMPLOYEE_REMOVED": "Employee removed"
+      "EMPLOYEE_REMOVED": "Employee removed",
+      "BUSINESS_TRANSFER": "Business transfer",
+      "BUSINESS_TRANSFER_REQUESTED": "Business transfer requested",
+      "BUSINESS_TRANSFER_ACCEPTED": "Business transfer accepted",
+      "BUSINESS_TRANSFER_DECLINED": "Business transfer declined",
+      "BUSINESS_TRANSFER_CANCELLED": "Business transfer cancelled"
     },
     "DETAILS": {
       "DATE": "Date",
@@ -784,7 +814,9 @@
       "CONTENT": "Comment",
       "CLIENT": "Client",
       "BUSINESS": "Business",
-      "SLUG": "Slug"
+      "SLUG": "Slug",
+      "OWNER": "Owner",
+      "NEW_OWNER": "New owner"
     }
   },
   "FINANCIALS": {
@@ -1052,6 +1084,36 @@
     },
     "MARK_READ": "Mark as read",
     "READ": "Read",
-    "MARK_ERROR": "We couldn't mark that notification as read. Please try again."
+    "MARK_ERROR": "We couldn't mark that notification as read. Please try again.",
+    "OPEN_REQUEST": "Open request"
+  },
+  "BUSINESS_TRANSFERS": {
+    "TITLE": "Business transfer",
+    "SUBTITLE": "Review the request to transfer ownership of a business.",
+    "LOADING": "Loading...",
+    "ERROR": "We couldn't load this transfer request. Please try again.",
+    "ERROR_NOT_FOUND": "This transfer request doesn't exist.",
+    "ERROR_FORBIDDEN": "You are not allowed to view this transfer request.",
+    "ERROR_ALREADY_ANSWERED": "This request was already answered or cancelled.",
+    "ERROR_ACTION": "We couldn't complete the action. Please try again.",
+    "RECEIVER_TEXT": "{{name}} wants to transfer the business {{business}} to you. If you accept, you become its owner.",
+    "SENDER_TEXT": "You asked to transfer the business {{business}} to {{name}}.",
+    "OWNER": "Owner",
+    "NEW_OWNER": "New owner",
+    "SENT_AT": "Sent on",
+    "RESOLVED_AT": "Answered on",
+    "ACCEPT": "Accept",
+    "DECLINE": "Decline",
+    "CANCEL": "Cancel request",
+    "OPEN_BUSINESS": "Manage business",
+    "DONE_ACCEPTED": "You are now the owner of this business.",
+    "DONE_DECLINED": "You declined the transfer.",
+    "DONE_CANCELLED": "The transfer request was cancelled.",
+    "STATUS": {
+      "PENDING": "Pending",
+      "ACCEPTED": "Accepted",
+      "DECLINED": "Declined",
+      "CANCELLED": "Cancelled"
+    }
   }
 }

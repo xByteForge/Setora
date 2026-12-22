@@ -296,7 +296,8 @@
         "BOOKING_UPDATED": "Rezervare modificată",
         "REVIEW_RECEIVED": "Recenzie primită",
         "EMPLOYMENT_CHANGED": "Modificare angajare",
-        "REFUND_RECEIVED": "Rambursare primită"
+        "REFUND_RECEIVED": "Rambursare primită",
+        "BUSINESS_TRANSFER": "Transfer de business"
       },
       "CHANNEL": {
         "EMAIL": "E-mail",
@@ -561,7 +562,8 @@
       "DETAILS": "Detalii business",
       "APPOINTMENTS": "Programări",
       "SERVICES": "Servicii",
-      "EMPLOYEES": "Angajați"
+      "EMPLOYEES": "Angajați",
+      "TRANSFER": "Transferă businessul"
     },
     "SUBMIT": {
       "ERROR_URL": "Corectează URL-ul businessului înainte de salvare.",
@@ -648,6 +650,29 @@
       "REMOVE_TITLE": "Elimini angajatul?",
       "REMOVE_MESSAGE": "Ești sigur că vrei să elimini „{{name}}” din business? Acțiunea nu poate fi anulată.",
       "REMOVE_CONFIRM": "Elimină"
+    },
+    "TRANSFER": {
+      "TITLE": "Transferă afacerea",
+      "HINT": "Introdu adresa de e-mail a contului Setora care va deveni noul proprietar. Persoana va primi o cerere și trebuie să o accepte înainte ca afacerea să fie transferată.",
+      "EMAIL_LABEL": "E-mailul noului proprietar",
+      "EMAIL_PLACEHOLDER": "ex. noul.proprietar@exemplu.ro",
+      "SEND": "Trimite cererea de transfer",
+      "SENDING": "Se trimite…",
+      "LOADING": "Se încarcă...",
+      "PENDING_TEXT": "Ai trimis o cerere de transfer către {{name}} ({{email}}). Rămâi proprietar până când o acceptă.",
+      "SENT_AT": "Trimisă pe",
+      "CANCEL": "Anulează cererea",
+      "NOT_FOUND_TITLE": "Utilizatorul nu a fost găsit",
+      "NOT_FOUND_TEXT": "Nu există niciun cont Setora cu adresa {{email}}. Verifică adresa sau roagă persoana să își creeze mai întâi un cont.",
+      "TRY_AGAIN": "Încearcă alt e-mail",
+      "ERROR_EMAIL_REQUIRED": "Introdu o adresă de e-mail.",
+      "ERROR_EMAIL": "Introdu o adresă de e-mail validă.",
+      "ERROR_OWN_EMAIL": "Ești deja proprietarul acestei afaceri. Introdu e-mailul altei persoane.",
+      "ERROR_PENDING_EXISTS": "Această afacere are deja o cerere de transfer în așteptare.",
+      "ERROR_ALREADY_ANSWERED": "Cererea a primit deja un răspuns.",
+      "ERROR_FORBIDDEN": "Doar proprietarul poate transfera această afacere.",
+      "ERROR_LOAD": "Nu am putut verifica dacă există o cerere de transfer în așteptare.",
+      "ERROR_GENERIC": "A apărut o eroare. Încearcă din nou."
     }
   },
   "MY_BUSINESSES": {
@@ -772,7 +797,12 @@
       "BUSINESS_CREATED": "Business înregistrat",
       "BUSINESS_DELETED": "Business șters",
       "EMPLOYEE_ADDED": "Angajat adăugat",
-      "EMPLOYEE_REMOVED": "Angajat eliminat"
+      "EMPLOYEE_REMOVED": "Angajat eliminat",
+      "BUSINESS_TRANSFER": "Transfer de business",
+      "BUSINESS_TRANSFER_REQUESTED": "Transfer de business solicitat",
+      "BUSINESS_TRANSFER_ACCEPTED": "Transfer de business acceptat",
+      "BUSINESS_TRANSFER_DECLINED": "Transfer de business refuzat",
+      "BUSINESS_TRANSFER_CANCELLED": "Transfer de business anulat"
     },
     "DETAILS": {
       "DATE": "Data",
@@ -784,7 +814,9 @@
       "CONTENT": "Comentariu",
       "CLIENT": "Client",
       "BUSINESS": "Business",
-      "SLUG": "Slug"
+      "SLUG": "Slug",
+      "OWNER": "Proprietar",
+      "NEW_OWNER": "Noul proprietar"
     }
   },
   "FINANCIALS": {
@@ -1052,6 +1084,36 @@
     },
     "MARK_READ": "Marchează ca citită",
     "READ": "Citită",
-    "MARK_ERROR": "Nu am putut marca notificarea ca citită. Încearcă din nou."
+    "MARK_ERROR": "Nu am putut marca notificarea ca citită. Încearcă din nou.",
+    "OPEN_REQUEST": "Deschide cererea"
+  },
+  "BUSINESS_TRANSFERS": {
+    "TITLE": "Transfer de business",
+    "SUBTITLE": "Verifică cererea de transfer al proprietății unui business.",
+    "LOADING": "Se încarcă...",
+    "ERROR": "Nu am putut încărca cererea de transfer. Încearcă din nou.",
+    "ERROR_NOT_FOUND": "Această cerere de transfer nu există.",
+    "ERROR_FORBIDDEN": "Nu ai acces la această cerere de transfer.",
+    "ERROR_ALREADY_ANSWERED": "Cererea a primit deja un răspuns sau a fost anulată.",
+    "ERROR_ACTION": "Nu am putut finaliza acțiunea. Încearcă din nou.",
+    "RECEIVER_TEXT": "{{name}} vrea să îți transfere businessul {{business}}. Dacă accepți, devii proprietarul lui.",
+    "SENDER_TEXT": "Ai cerut transferul businessului {{business}} către {{name}}.",
+    "OWNER": "Proprietar",
+    "NEW_OWNER": "Noul proprietar",
+    "SENT_AT": "Trimisă pe",
+    "RESOLVED_AT": "Răspuns pe",
+    "ACCEPT": "Acceptă",
+    "DECLINE": "Refuză",
+    "CANCEL": "Anulează cererea",
+    "OPEN_BUSINESS": "Administrează businessul",
+    "DONE_ACCEPTED": "Acum ești proprietarul acestui business.",
+    "DONE_DECLINED": "Ai refuzat transferul.",
+    "DONE_CANCELLED": "Cererea de transfer a fost anulată.",
+    "STATUS": {
+      "PENDING": "În așteptare",
+      "ACCEPTED": "Acceptată",
+      "DECLINED": "Refuzată",
+      "CANCELLED": "Anulată"
+    }
   }
 }

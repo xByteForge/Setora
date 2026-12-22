@@ -80,6 +80,22 @@
   color: var(--text-secondary);
 }
 
+.open {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.open:hover {
+  text-decoration: underline;
+}
+
 .mark {
   display: grid;
   place-items: center;
@@ -102,6 +118,7 @@
   transform: scale(0.95);
 }
 .mark:focus-visible,
+.open:focus-visible,
 .see-all:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;

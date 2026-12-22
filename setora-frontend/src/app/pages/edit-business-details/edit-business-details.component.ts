@@ -12,13 +12,20 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoModule } from '@ngneat/transloco';
 import { distinctUntilChanged, forkJoin, map, of, switchMap, tap } from 'rxjs';
-import { LucideBriefcase, LucideCalendar, LucideStore, LucideUsers } from '@lucide/angular';
+import {
+  LucideArrowRightLeft,
+  LucideBriefcase,
+  LucideCalendar,
+  LucideStore,
+  LucideUsers,
+} from '@lucide/angular';
 import { Business } from '../../core/models/business.model';
 import { BusinessService } from '../../core/services/business.service';
 import { BusinessRegistrationComponent } from '../business-registration/business-registration.component';
 import { AppointmentsComponent } from '../appointments/appointments.component';
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessEmployeesComponent } from './business-employees/business-employees.component';
+import { BusinessTransferComponent } from './business-transfer/business-transfer.component';
 import type {
   EmployeeSaveEvent,
   ManagedEmployee,
@@ -60,9 +67,15 @@ function toManagedEmployee(item: ManagedEmployeeResponse): ManagedEmployee {
   };
 }
 
-export type EditBusinessTab = 'details' | 'appointments' | 'services' | 'employees';
+export type EditBusinessTab = 'details' | 'appointments' | 'services' | 'employees' | 'transfer';
 
-const VALID_TABS: readonly EditBusinessTab[] = ['details', 'appointments', 'services', 'employees'];
+const VALID_TABS: readonly EditBusinessTab[] = [
+  'details',
+  'appointments',
+  'services',
+  'employees',
+  'transfer',
+];
 
 @Component({
   selector: 'app-edit-business-details',
@@ -73,10 +86,12 @@ const VALID_TABS: readonly EditBusinessTab[] = ['details', 'appointments', 'serv
     LucideCalendar,
     LucideBriefcase,
     LucideUsers,
+    LucideArrowRightLeft,
     BusinessRegistrationComponent,
     AppointmentsComponent,
     BusinessServicesComponent,
     BusinessEmployeesComponent,
+    BusinessTransferComponent,
   ],
   templateUrl: './edit-business-details.component.html',
   styleUrl: './edit-business-details.component.css',
