@@ -16,6 +16,10 @@ import com.byteforge.setorabackend.subscription.dtos.CreateCheckoutSessionReques
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import com.byteforge.setorabackend.subscription.dtos.SubscriptionTransactionResponseDto;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/subscriptions")
@@ -44,5 +48,14 @@ public class SubscriptionController {
         return ResponseEntity.ok(
                 stripeCheckoutService.createCheckoutSession(userId, request)
         );
+    }
+
+    @GetMapping("/transactions")
+    public ResponseEntity<List<SubscriptionTransactionResponseDto>> getMyTransactions(
+            @AuthenticationPrincipal Jwt jwt) {
+
+        Integer userId = Integer.parseInt(jwt.getSubject());
+
+        return ResponseEntity.ok(subscriptionService.getMyTransactions(userId));
     }
 }

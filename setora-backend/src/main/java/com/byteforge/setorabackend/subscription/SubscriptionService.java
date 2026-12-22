@@ -6,12 +6,16 @@ import com.byteforge.setorabackend.subscription.repository.SubscriptionRepositor
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.byteforge.setorabackend.subscription.dtos.SubscriptionTransactionResponseDto;
+import com.byteforge.setorabackend.subscription.repository.SubscriptionTransactionRepository;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class SubscriptionService {
 
     private final SubscriptionRepository subscriptionRepository;
+    private final SubscriptionTransactionRepository subscriptionTransactionRepository;
 
     @Transactional(readOnly = true)
     public SubscriptionResponseDto getMySubscription(Integer userId) {
@@ -31,5 +35,24 @@ public class SubscriptionService {
                 subscription.getPaymentMethodExpMonth(),
                 subscription.getPaymentMethodExpYear()
         );
+    }
+
+    public List<SubscriptionTransactionResponseDto> getMyTransactions(Integer userId) {
+        return subscriptionTransactionRepository
+                .findByUser_IdOrderByCreatedAtDesc(userId)
+                .stream()
+                .map(transaction -> new SubscriptionTransactionResponseDto(
+                        transaction.getStripeInvoiceId(),
+                        transaction.getAmount(),
+                        transaction.getCurrency(),
+                        transaction.getStatus(),
+                        transaction.getBillingReason(),
+                        transaction.getInvoiceUrl(),
+                        transaction.getInvoicePdfUrl(),
+                        transaction.getPeriodStart(),
+                        transaction.getPeriodEnd(),
+                        transaction.getCreatedAt()
+                ))
+                .toList();
     }
 }
