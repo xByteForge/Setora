@@ -11,10 +11,12 @@ import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
 import com.byteforge.setorabackend.user.User;
+import com.byteforge.setorabackend.user.UserRole;
 import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -90,6 +92,17 @@ public class BusinessTransferService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public Optional<BusinessTransferResponseDto> getPendingTransferForBusiness(int businessId, int userId) {
+        Business business = businessService.findById(businessId);
+        if (business.getOwner().getId() != userId) {
+            throw new AccessDeniedException("You cannot view the transfers of this business");
+        }
+        return transferRepository
+                .findPendingByBusinessId(businessId, TransferStatus.PENDING)
+                .map(BusinessTransferMapper::toResponseDto);
+    }
+
     @Transactional
     public BusinessTransferResponseDto acceptTransfer(int transferId, int userId) {
         BusinessTransfer transfer = findPendingTransferForReceiver(transferId, userId);
@@ -101,6 +114,8 @@ public class BusinessTransferService {
         }
 
         business.setOwner(transfer.getToUser());
+        transfer.getToUser().setRole(UserRole.ADMIN);
+        updateFormerOwnerRole(transfer.getFromUser(), business.getId());
         resolve(transfer, TransferStatus.ACCEPTED);
 
         log.info("Business transfer id={} accepted: businessId={} newOwnerId={}", transferId, business.getId(), userId);
@@ -130,6 +145,14 @@ public class BusinessTransferService {
         log.info("Business transfer id={} cancelled by userId={}", transferId, userId);
         publish(ActionType.BUSINESS_TRANSFER_CANCELLED, userId, transfer);
         return BusinessTransferMapper.toResponseDto(transfer);
+    }
+
+    // ADMIN means business owner: the former owner keeps it only while owning another business
+    private void updateFormerOwnerRole(User formerOwner, int transferredBusinessId) {
+        if (transferRepository.ownsOtherBusiness(formerOwner.getId(), transferredBusinessId)) {
+            return;
+        }
+        formerOwner.setRole(transferRepository.isEmployee(formerOwner.getId()) ? UserRole.EMPLOYEE : UserRole.CLIENT);
     }
 
     private User findActiveUserByEmail(String email) {

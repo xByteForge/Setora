@@ -42,6 +42,11 @@ Content-Type: application/json
 %}
 
 
+### client2 sees the pending request of the business (204 if there is none)
+GET {{host}}/api/businesses/{{businessId}}/transfers/pending
+Authorization: Bearer {{fromToken}}
+
+
 ### owner1 accepts
 POST {{host}}/api/business-transfers/{{transferId}}/accept
 Authorization: Bearer {{toToken}}

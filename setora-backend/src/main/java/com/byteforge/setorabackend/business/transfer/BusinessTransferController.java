@@ -33,6 +33,16 @@ public class BusinessTransferController {
                 .body(created);
     }
 
+    @GetMapping("/api/businesses/{businessId}/transfers/pending")
+    public ResponseEntity<BusinessTransferResponseDto> getPendingTransferForBusiness(
+            @PathVariable int businessId, @AuthenticationPrincipal Jwt jwt) {
+        int userId = Integer.parseInt(jwt.getSubject());
+        return transferService
+                .getPendingTransferForBusiness(businessId, userId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
     @GetMapping("/api/business-transfers/pending")
     public ResponseEntity<List<BusinessTransferResponseDto>> getPendingTransfers(@AuthenticationPrincipal Jwt jwt) {
         int userId = Integer.parseInt(jwt.getSubject());
