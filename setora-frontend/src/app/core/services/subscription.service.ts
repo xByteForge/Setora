@@ -1,9 +1,10 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { Observable, forkJoin, of } from 'rxjs';
+import { finalize, map, switchMap, tap } from 'rxjs/operators';
 import {
   BillingCycle,
   BillingTransaction,
   DEFAULT_RESOURCE_USAGE,
-  PaymentMethodInfo,
   ResourceUsage,
   SUBSCRIPTION_PLANS,
   SubscriptionPlan,
@@ -15,101 +16,42 @@ import {
   getPlanPrice,
 } from '../models/subscription.model';
 import { User } from '../models/user.model';
-
-const STORAGE_PREFIX = 'setora_subscription_v3_';
-
-function toIsoDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function addMonths(date: Date, months: number): Date {
-  const result = new Date(date.getFullYear(), date.getMonth() + months, date.getDate());
-  const expectedMonth = (((date.getMonth() + months) % 12) + 12) % 12;
-  if (result.getMonth() !== expectedMonth) {
-    return new Date(date.getFullYear(), date.getMonth() + months + 1, 0);
-  }
-  return result;
-}
-
-function addYears(date: Date, years: number): Date {
-  return addMonths(date, years * 12);
-}
-
-function computePeriodEnd(start: Date, cycle: BillingCycle): Date {
-  return cycle === 'yearly' ? addYears(start, 1) : addMonths(start, 1);
-}
-
-function isValidPlanId(value: string): value is SubscriptionPlanId {
-  return SUBSCRIPTION_PLANS.some((p) => p.id === value);
-}
-
-function createInitialSubscription(user: User, referenceDate = new Date()): UserSubscription {
-  const holderName = `${user.firstName} ${user.lastName}`.trim() || user.username;
-  const periodStart = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1);
-  const periodEnd = computePeriodEnd(periodStart, 'monthly');
-  const firstPaymentDate = addMonths(periodStart, -4);
-
-  const enterprisePlan = getPlanById('enterprise');
-  const transactions: BillingTransaction[] = [];
-
-  for (let offset = 0; offset <= 4; offset++) {
-    const txDate = addMonths(periodStart, -offset);
-    transactions.push({
-      id: `TX-${txDate.getFullYear()}${String(txDate.getMonth() + 1).padStart(2, '0')}-${100 + (4 - offset)}`,
-      date: toIsoDate(txDate),
-      planId: 'enterprise',
-      billingCycle: 'monthly',
-      kind: offset === 4 ? 'INITIAL' : 'RENEWAL',
-      amount: enterprisePlan.monthlyPrice,
-      currency: enterprisePlan.currency,
-      status: 'PAID',
-      paymentBrand: 'Visa',
-      paymentLast4: '4242',
-    });
-  }
-
-  return {
-    planId: 'enterprise',
-    status: 'ACTIVE',
-    billingCycle: 'monthly',
-    autoRenew: true,
-    startDate: toIsoDate(firstPaymentDate),
-    currentPeriodStart: toIsoDate(periodStart),
-    currentPeriodEnd: toIsoDate(periodEnd),
-    nextBillingDate: toIsoDate(periodEnd),
-    cancelledAt: null,
-    paymentMethod: {
-      brand: 'Visa',
-      last4: '4242',
-      expiryMonth: 8,
-      expiryYear: referenceDate.getFullYear() + 2,
-      holderName,
-    },
-    transactions,
-  };
-}
+import {
+  SubscriptionApi,
+  SubscriptionResponse,
+  SubscriptionTransactionResponse,
+} from '../api/subscription.api';
 
 @Injectable({ providedIn: 'root' })
 export class SubscriptionService {
+  private readonly api = inject(SubscriptionApi);
+
   private loadedUserId: number | null = null;
+
   private readonly subscriptionSignal = signal<UserSubscription | null>(null);
-  private readonly usageSignal = signal<ResourceUsage>({ ...DEFAULT_RESOURCE_USAGE });
+  private readonly usageSignal = signal<ResourceUsage>({
+    ...DEFAULT_RESOURCE_USAGE,
+  });
+  private readonly loadingSignal = signal(false);
+  private readonly errorSignal = signal<string | null>(null);
 
   readonly plans: readonly SubscriptionPlan[] = SUBSCRIPTION_PLANS;
   readonly subscription = this.subscriptionSignal.asReadonly();
   readonly usage = this.usageSignal.asReadonly();
+  readonly loading = this.loadingSignal.asReadonly();
+  readonly error = this.errorSignal.asReadonly();
 
-  readonly currentPlan = computed<SubscriptionPlan>(() => {
-    const sub = this.subscriptionSignal();
-    return getPlanById(sub?.planId ?? 'enterprise');
-  });
+  readonly currentPlan = computed<SubscriptionPlan>(() =>
+    getPlanById(this.subscriptionSignal()?.planId ?? 'free'),
+  );
 
   readonly currentPrice = computed<number>(() => {
     const sub = this.subscriptionSignal();
-    if (!sub) return 0;
+
+    if (!sub || sub.planId === 'free') {
+      return 0;
+    }
+
     return getPlanPrice(this.currentPlan(), sub.billingCycle);
   });
 
@@ -119,181 +61,219 @@ export class SubscriptionService {
     }
 
     this.loadedUserId = user.id;
-    const stored = this.readFromStorage(user.id);
-    if (stored) {
-      this.subscriptionSignal.set(stored);
-    } else {
-      const initial = createInitialSubscription(user);
-      this.subscriptionSignal.set(initial);
-      this.saveToStorage(user.id, initial);
-    }
+    this.subscriptionSignal.set(null);
+
+    this.refresh().subscribe({
+      error: (error: unknown) => {
+        console.error('Failed to load subscription data:', error);
+      },
+    });
+  }
+
+  refresh(): Observable<void> {
+    this.loadingSignal.set(true);
+    this.errorSignal.set(null);
+
+    return forkJoin({
+      subscription: this.api.getMySubscription(),
+      transactions: this.api.getTransactions(),
+    }).pipe(
+      tap(({ subscription, transactions }) => {
+        this.subscriptionSignal.set(this.mapSubscription(subscription, transactions));
+      }),
+      map(() => void 0),
+      tap({
+        error: (error: unknown) => {
+          this.errorSignal.set('Failed to load subscription information.');
+          console.error('Subscription refresh failed:', error);
+        },
+      }),
+      finalize(() => this.loadingSignal.set(false)),
+    );
   }
 
   changePlan(
     planId: SubscriptionPlanId,
     billingCycle: BillingCycle,
     usageOverride?: ResourceUsage,
-  ): boolean {
+  ): Observable<boolean> {
     const current = this.subscriptionSignal();
-    if (!current) return false;
 
-    const currentPlan = getPlanById(current.planId);
+    if (!current) {
+      return of(false);
+    }
+
     const nextPlan = getPlanById(planId);
     const activeUsage = usageOverride ?? this.usageSignal();
 
     if (exceedsPlanLimits(activeUsage, nextPlan)) {
-      return false;
+      return of(false);
     }
 
-    const now = new Date();
-    const today = toIsoDate(now);
-    const nextPrice = getPlanPrice(nextPlan, billingCycle);
-
-    const periodStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const periodEnd = computePeriodEnd(periodStart, billingCycle);
-    const periodEndIso = toIsoDate(periodEnd);
-
-    const isFree = planId === 'free';
-    const nextAutoRenew = !isFree;
-
-    let kind: TransactionKind;
-    if (planId === current.planId && billingCycle !== current.billingCycle) {
-      kind = 'CYCLE_SWITCH';
-    } else if (nextPlan.monthlyPrice > currentPlan.monthlyPrice) {
-      kind = 'UPGRADE';
-    } else {
-      kind = 'DOWNGRADE';
+    if (planId === current.planId && billingCycle === current.billingCycle) {
+      return of(false);
     }
 
-    const updatedTransactions = [...current.transactions];
-    if (nextPrice > 0) {
-      updatedTransactions.unshift({
-        id: `TX-${Date.now()}`,
-        date: today,
-        planId,
-        billingCycle,
-        kind,
-        amount: nextPrice,
-        currency: nextPlan.currency,
-        status: 'PAID',
-        paymentBrand: current.paymentMethod?.brand,
-        paymentLast4: current.paymentMethod?.last4,
-      });
+    if (planId === 'free') {
+      return this.cancelSubscription().pipe(map(() => true));
     }
 
-    const updated: UserSubscription = {
-      ...current,
-      planId,
-      billingCycle: isFree ? 'monthly' : billingCycle,
-      status: 'ACTIVE',
-      autoRenew: nextAutoRenew,
-      startDate: current.startDate || today,
-      currentPeriodStart: today,
-      currentPeriodEnd: periodEndIso,
-      nextBillingDate: !isFree && nextAutoRenew ? periodEndIso : null,
-      cancelledAt: null,
-      transactions: updatedTransactions,
-    };
+    if (current.planId === 'free') {
+      return this.api
+        .createCheckoutSession({
+          plan: planId,
+          billingCycle,
+        })
+        .pipe(
+          tap((response) => this.redirectTo(response.checkoutUrl)),
+          map(() => true),
+        );
+    }
 
-    this.commit(updated);
-    return true;
+    return this.openBillingPortal().pipe(map(() => true));
   }
 
-  cancelSubscription(): void {
-    const current = this.subscriptionSignal();
-    if (!current || current.status === 'CANCELLED' || current.planId === 'free') return;
-
-    const updated: UserSubscription = {
-      ...current,
-      status: 'CANCELLED',
-      autoRenew: false,
-      nextBillingDate: null,
-      cancelledAt: toIsoDate(new Date()),
-    };
-
-    this.commit(updated);
+  cancelSubscription(): Observable<void> {
+    return this.api.cancelSubscription().pipe(switchMap(() => this.refresh()));
   }
 
-  resumeSubscription(): void {
-    const current = this.subscriptionSignal();
-    if (!current || current.status === 'ACTIVE') return;
-
-    const isFree = current.planId === 'free';
-    const autoRenew = !isFree;
-    const updated: UserSubscription = {
-      ...current,
-      status: 'ACTIVE',
-      autoRenew,
-      nextBillingDate: autoRenew ? current.currentPeriodEnd : null,
-      cancelledAt: null,
-    };
-
-    this.commit(updated);
+  resumeSubscription(): Observable<void> {
+    return this.api.reactivateSubscription().pipe(switchMap(() => this.refresh()));
   }
 
-  setAutoRenew(enabled: boolean): void {
-    const current = this.subscriptionSignal();
-    if (!current || current.status !== 'ACTIVE' || current.planId === 'free') return;
-
-    const updated: UserSubscription = {
-      ...current,
-      autoRenew: enabled,
-      nextBillingDate: enabled ? current.currentPeriodEnd : null,
-    };
-
-    this.commit(updated);
+  openBillingPortal(): Observable<void> {
+    return this.api.createPortalSession().pipe(
+      tap((response) => this.redirectTo(response.portalUrl)),
+      map(() => void 0),
+    );
   }
 
-  updatePaymentMethod(paymentMethod: PaymentMethodInfo): void {
-    const current = this.subscriptionSignal();
-    if (!current) return;
-
-    const updated: UserSubscription = {
-      ...current,
-      paymentMethod: { ...paymentMethod },
-    };
-
-    this.commit(updated);
+  setAutoRenew(enabled: boolean): Observable<void> {
+    return enabled ? this.resumeSubscription() : this.cancelSubscription();
   }
 
   reset(): void {
     this.loadedUserId = null;
     this.subscriptionSignal.set(null);
+    this.loadingSignal.set(false);
+    this.errorSignal.set(null);
   }
 
-  private commit(next: UserSubscription): void {
-    this.subscriptionSignal.set(next);
-    if (this.loadedUserId !== null) {
-      this.saveToStorage(this.loadedUserId, next);
+  private mapSubscription(
+    response: SubscriptionResponse,
+    transactions: SubscriptionTransactionResponse[],
+  ): UserSubscription {
+    const planId = this.isValidPlanId(response.plan) ? response.plan : 'free';
+
+    const billingCycle: BillingCycle = response.billingCycle === 'yearly' ? 'yearly' : 'monthly';
+
+    const paymentMethod =
+      response.paymentMethodBrand && response.paymentMethodLast4
+        ? {
+            brand: this.formatCardBrand(response.paymentMethodBrand),
+            last4: response.paymentMethodLast4,
+            expiryMonth: response.paymentMethodExpMonth ?? 0,
+            expiryYear: response.paymentMethodExpYear ?? 0,
+            holderName: '',
+          }
+        : null;
+
+    const currentPeriodStart = this.toDateString(response.currentPeriodStart) ?? '';
+
+    const currentPeriodEnd = this.toDateString(response.currentPeriodEnd) ?? '';
+
+    return {
+      planId,
+      status: this.mapStatus(response.status),
+      billingCycle,
+      autoRenew: !response.cancelAtPeriodEnd && planId !== 'free',
+      startDate: currentPeriodStart,
+      currentPeriodStart,
+      currentPeriodEnd,
+      nextBillingDate: response.cancelAtPeriodEnd ? null : currentPeriodEnd,
+      cancelledAt: this.toDateString(response.canceledAt),
+      paymentMethod,
+      transactions: transactions.map((transaction) =>
+        this.mapTransaction(transaction, planId, billingCycle),
+      ),
+    };
+  }
+
+  private mapTransaction(
+    transaction: SubscriptionTransactionResponse,
+    planId: SubscriptionPlanId,
+    billingCycle: BillingCycle,
+  ): BillingTransaction {
+    return {
+      id: transaction.stripeInvoiceId,
+      date: this.toDateString(transaction.createdAt) ?? '',
+      planId,
+      billingCycle,
+      kind: this.mapTransactionKind(transaction.billingReason),
+      amount: transaction.amount / 100,
+      currency: transaction.currency.toUpperCase(),
+      status: transaction.status.toUpperCase() as BillingTransaction['status'],
+    };
+  }
+
+  private mapTransactionKind(billingReason: string | null): TransactionKind {
+    switch (billingReason) {
+      case 'subscription_create':
+        return 'INITIAL';
+      case 'subscription_update':
+        return 'UPGRADE';
+      default:
+        return 'RENEWAL';
     }
   }
 
-  private readFromStorage(userId: number): UserSubscription | null {
-    if (typeof localStorage === 'undefined') return null;
-    try {
-      const raw = localStorage.getItem(`${STORAGE_PREFIX}${userId}`);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as UserSubscription;
-      if (
-        !parsed ||
-        typeof parsed.planId !== 'string' ||
-        !isValidPlanId(parsed.planId) ||
-        !Array.isArray(parsed.transactions)
-      ) {
-        return null;
-      }
-      return parsed;
-    } catch {
+  private mapStatus(status: string): UserSubscription['status'] {
+    switch (status.toLowerCase()) {
+      case 'canceled':
+      case 'incomplete_expired':
+        return 'CANCELED';
+
+      case 'past_due':
+      case 'unpaid':
+        return 'PAST_DUE' as UserSubscription['status'];
+
+      case 'trialing':
+        // Your current model does not define TRIALING.
+        // Map it to ACTIVE until the model is expanded.
+        return 'ACTIVE';
+
+      default:
+        return status.toUpperCase() as UserSubscription['status'];
+    }
+  }
+
+  private formatCardBrand(brand: string): string {
+    const normalized = brand.toLowerCase();
+
+    return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+  }
+
+  private toDateString(value: string | null): string | null {
+    if (!value) {
       return null;
     }
+
+    const datePart = value.slice(0, 10);
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+      return null;
+    }
+
+    const date = new Date(`${datePart}T00:00:00`);
+
+    return Number.isNaN(date.getTime()) ? null : datePart;
   }
 
-  private saveToStorage(userId: number, value: UserSubscription): void {
-    if (typeof localStorage === 'undefined') return;
-    try {
-      localStorage.setItem(`${STORAGE_PREFIX}${userId}`, JSON.stringify(value));
-    } catch {
-      // Ignore storage quota / privacy mode errors
-    }
+  private isValidPlanId(value: string): value is SubscriptionPlanId {
+    return SUBSCRIPTION_PLANS.some((plan) => plan.id === value);
+  }
+
+  private redirectTo(url: string): void {
+    window.location.assign(url);
   }
 }

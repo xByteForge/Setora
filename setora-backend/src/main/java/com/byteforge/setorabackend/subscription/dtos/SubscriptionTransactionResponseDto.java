@@ -12,5 +12,4 @@ public record SubscriptionTransactionResponseDto(
         String invoicePdfUrl,
         Instant periodStart,
         Instant periodEnd,
-        Instant createdAt
-) {}
+        Instant createdAt) {}

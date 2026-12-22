@@ -22,7 +22,8 @@ public class StripeConfig {
         StripeClient client = new StripeClient(stripeProperties.getSecretKey());
 
         log.info("Stripe client initialized successfully.");
-        log.info("Stripe price IDs configured: Basic monthly={}, Basic yearly={}, Pro monthly={}, Pro yearly={}, Enterprise monthly={}, Enterprise yearly={}",
+        log.info(
+                "Stripe price IDs configured: Basic monthly={}, Basic yearly={}, Pro monthly={}, Pro yearly={}, Enterprise monthly={}, Enterprise yearly={}",
                 isConfigured(stripeProperties.getPrices().getBasicMonthly()),
                 isConfigured(stripeProperties.getPrices().getBasicYearly()),
                 isConfigured(stripeProperties.getPrices().getProMonthly()),

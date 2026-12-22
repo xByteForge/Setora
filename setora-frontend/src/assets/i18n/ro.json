@@ -270,7 +270,8 @@
       },
       "STATUS": {
         "ACTIVE": "Activ",
-        "CANCELLED": "Anulat"
+        "CANCELLED": "Anulat",
+        "PAST_DUE": "Plată restantă"
       },
       "CYCLE": {
         "MONTHLY": "Lunar",
@@ -282,7 +283,8 @@
       "ACTIONS": {
         "CHANGE_PLAN": "Schimbă planul",
         "CANCEL": "Anulează abonamentul",
-        "RESUME": "Reia abonamentul"
+        "RESUME": "Reia abonamentul",
+        "RETRY": "Reîncearcă"
       },
       "CANCELLED_BANNER": {
         "TITLE": "Abonamentul este programat să se încheie",
@@ -342,6 +344,9 @@
         "COL_STATUS": "Status",
         "COL_AMOUNT": "Sumă",
         "STATUS_PAID": "Plătit",
+        "STATUS_OPEN": "În așteptare",
+        "STATUS_VOID": "Anulat",
+        "STATUS_UNCOLLECTIBLE": "Neîncasabil",
         "KIND": {
           "INITIAL": "Abonament inițial",
           "RENEWAL": "Reînnoire abonament",

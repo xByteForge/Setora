@@ -18,8 +18,7 @@ public class StripeWebhookController {
 
     @PostMapping("/webhook")
     public ResponseEntity<Void> handleWebhook(
-            @RequestBody String payload,
-            @RequestHeader("Stripe-Signature") String signature) {
+            @RequestBody String payload, @RequestHeader("Stripe-Signature") String signature) {
 
         try {
             stripeWebhookService.handleWebhook(payload, signature);

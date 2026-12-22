@@ -31,25 +31,22 @@ public class StripeCheckoutService {
     private final UserService userService;
 
     @Transactional
-    public CheckoutSessionResponseDto createCheckoutSession(
-            Integer userId,
-            CreateCheckoutSessionRequestDto request) {
+    public CheckoutSessionResponseDto createCheckoutSession(Integer userId, CreateCheckoutSessionRequestDto request) {
 
         String plan = request.plan().toLowerCase();
         String billingCycle = request.billingCycle().toLowerCase();
 
         String priceId = getPriceId(plan, billingCycle);
 
-        Subscription subscription = subscriptionRepository.findById(userId)
+        Subscription subscription = subscriptionRepository
+                .findById(userId)
                 .orElseThrow(() -> new IllegalStateException("Subscription not found"));
 
         if (subscription.getStripeSubscriptionId() != null
                 && !subscription.getStatus().equals("canceled")
                 && !subscription.getStatus().equals("incomplete_expired")) {
             throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "You already have an active or pending Stripe subscription"
-            );
+                    HttpStatus.CONFLICT, "You already have an active or pending Stripe subscription");
         }
 
         User user = userService.findActiveUserById(userId);
@@ -78,22 +75,18 @@ public class StripeCheckoutService {
                     .setClientReferenceId(userId.toString())
                     .setSuccessUrl(stripeProperties.getCheckout().getSuccessUrl())
                     .setCancelUrl(stripeProperties.getCheckout().getCancelUrl())
-                    .addLineItem(
-                            SessionCreateParams.LineItem.builder()
-                                    .setPrice(priceId)
-                                    .setQuantity(1L)
-                                    .build()
-                    )
+                    .addLineItem(SessionCreateParams.LineItem.builder()
+                            .setPrice(priceId)
+                            .setQuantity(1L)
+                            .build())
                     .putMetadata("setora_user_id", userId.toString())
                     .putMetadata("plan", plan)
                     .putMetadata("billing_cycle", billingCycle)
-                    .setSubscriptionData(
-                            SessionCreateParams.SubscriptionData.builder()
-                                    .putMetadata("setora_user_id", userId.toString())
-                                    .putMetadata("plan", plan)
-                                    .putMetadata("billing_cycle", billingCycle)
-                                    .build()
-                    )
+                    .setSubscriptionData(SessionCreateParams.SubscriptionData.builder()
+                            .putMetadata("setora_user_id", userId.toString())
+                            .putMetadata("plan", plan)
+                            .putMetadata("billing_cycle", billingCycle)
+                            .build())
                     .build();
 
             Session session = stripeClient.v1().checkout().sessions().create(sessionParams);
@@ -105,10 +98,7 @@ public class StripeCheckoutService {
         } catch (StripeException exception) {
             log.error("Stripe Checkout creation failed for user {}", userId, exception);
 
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_GATEWAY,
-                    "Unable to create Stripe Checkout Session"
-            );
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to create Stripe Checkout Session");
         }
     }
 
@@ -122,10 +112,8 @@ public class StripeCheckoutService {
             case "pro-yearly" -> prices.getProYearly();
             case "enterprise-monthly" -> prices.getEnterpriseMonthly();
             case "enterprise-yearly" -> prices.getEnterpriseYearly();
-            default -> throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Invalid subscription plan or billing cycle"
-            );
+            default ->
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid subscription plan or billing cycle");
         };
     }
 }

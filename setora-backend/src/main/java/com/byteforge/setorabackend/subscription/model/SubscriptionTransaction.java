@@ -1,4 +1,3 @@
-
 package com.byteforge.setorabackend.subscription.model;
 
 import com.byteforge.setorabackend.user.User;

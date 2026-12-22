@@ -40,7 +40,8 @@ public class StripeSubscriptionManagementService {
     }
 
     private Subscription getSubscription(Integer userId) {
-        Subscription subscription = subscriptionRepository.findById(userId)
+        Subscription subscription = subscriptionRepository
+                .findById(userId)
                 .orElseThrow(() -> new IllegalStateException("Subscription not found"));
 
         if (subscription.getStripeSubscriptionId() == null) {
@@ -50,15 +51,11 @@ public class StripeSubscriptionManagementService {
         return subscription;
     }
 
-    private void updateCancellation(String subscriptionId, boolean cancel)
-            throws StripeException {
+    private void updateCancellation(String subscriptionId, boolean cancel) throws StripeException {
 
-        SubscriptionUpdateParams params = SubscriptionUpdateParams.builder()
-                .setCancelAtPeriodEnd(cancel)
-                .build();
+        SubscriptionUpdateParams params =
+                SubscriptionUpdateParams.builder().setCancelAtPeriodEnd(cancel).build();
 
-        stripeClient.v1()
-                .subscriptions()
-                .update(subscriptionId, params);
+        stripeClient.v1().subscriptions().update(subscriptionId, params);
     }
 }

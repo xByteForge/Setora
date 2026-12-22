@@ -1,14 +1,14 @@
 package com.byteforge.setorabackend.subscription;
 
 import com.byteforge.setorabackend.subscription.dtos.SubscriptionResponseDto;
+import com.byteforge.setorabackend.subscription.dtos.SubscriptionTransactionResponseDto;
 import com.byteforge.setorabackend.subscription.model.Subscription;
 import com.byteforge.setorabackend.subscription.repository.SubscriptionRepository;
+import com.byteforge.setorabackend.subscription.repository.SubscriptionTransactionRepository;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.byteforge.setorabackend.subscription.dtos.SubscriptionTransactionResponseDto;
-import com.byteforge.setorabackend.subscription.repository.SubscriptionTransactionRepository;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -19,7 +19,8 @@ public class SubscriptionService {
 
     @Transactional(readOnly = true)
     public SubscriptionResponseDto getMySubscription(Integer userId) {
-        Subscription subscription = subscriptionRepository.findById(userId)
+        Subscription subscription = subscriptionRepository
+                .findById(userId)
                 .orElseThrow(() -> new IllegalStateException("Subscription not found"));
 
         return new SubscriptionResponseDto(
@@ -33,14 +34,11 @@ public class SubscriptionService {
                 subscription.getPaymentMethodBrand(),
                 subscription.getPaymentMethodLast4(),
                 subscription.getPaymentMethodExpMonth(),
-                subscription.getPaymentMethodExpYear()
-        );
+                subscription.getPaymentMethodExpYear());
     }
 
     public List<SubscriptionTransactionResponseDto> getMyTransactions(Integer userId) {
-        return subscriptionTransactionRepository
-                .findByUser_IdOrderByCreatedAtDesc(userId)
-                .stream()
+        return subscriptionTransactionRepository.findByUser_IdOrderByCreatedAtDesc(userId).stream()
                 .map(transaction -> new SubscriptionTransactionResponseDto(
                         transaction.getStripeInvoiceId(),
                         transaction.getAmount(),
@@ -51,8 +49,7 @@ public class SubscriptionService {
                         transaction.getInvoicePdfUrl(),
                         transaction.getPeriodStart(),
                         transaction.getPeriodEnd(),
-                        transaction.getCreatedAt()
-                ))
+                        transaction.getCreatedAt()))
                 .toList();
     }
 }

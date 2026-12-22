@@ -13,5 +13,4 @@ public record SubscriptionResponseDto(
         String paymentMethodBrand,
         String paymentMethodLast4,
         Integer paymentMethodExpMonth,
-        Integer paymentMethodExpYear
-) {}
+        Integer paymentMethodExpYear) {}

@@ -270,7 +270,8 @@
       },
       "STATUS": {
         "ACTIVE": "Active",
-        "CANCELLED": "Cancelled"
+        "CANCELLED": "Cancelled",
+        "PAST_DUE": "Payment overdue"
       },
       "CYCLE": {
         "MONTHLY": "Monthly",
@@ -282,7 +283,8 @@
       "ACTIONS": {
         "CHANGE_PLAN": "Change plan",
         "CANCEL": "Cancel subscription",
-        "RESUME": "Resume subscription"
+        "RESUME": "Resume subscription",
+        "RETRY": "Retry"
       },
       "CANCELLED_BANNER": {
         "TITLE": "Subscription scheduled to end",
@@ -342,6 +344,9 @@
         "COL_STATUS": "Status",
         "COL_AMOUNT": "Amount",
         "STATUS_PAID": "Paid",
+        "STATUS_OPEN": "Pending",
+        "STATUS_VOID": "Voided",
+        "STATUS_UNCOLLECTIBLE": "Uncollectible",
         "KIND": {
           "INITIAL": "Initial subscription",
           "RENEWAL": "Subscription renewal",

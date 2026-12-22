@@ -2,6 +2,7 @@ package com.byteforge.setorabackend.subscription.controller;
 
 import com.byteforge.setorabackend.subscription.StripeBillingPortalService;
 import com.byteforge.setorabackend.subscription.StripeCheckoutService;
+import com.byteforge.setorabackend.subscription.StripeSubscriptionManagementService;
 import com.byteforge.setorabackend.subscription.SubscriptionService;
 import com.byteforge.setorabackend.subscription.dtos.CheckoutSessionResponseDto;
 import com.byteforge.setorabackend.subscription.dtos.CreateCheckoutSessionRequestDto;
@@ -21,7 +22,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.byteforge.setorabackend.subscription.StripeSubscriptionManagementService;
 
 @RestController
 @RequestMapping("/api/subscriptions")
@@ -34,8 +34,7 @@ public class SubscriptionController {
     private final StripeSubscriptionManagementService stripeSubscriptionManagementService;
 
     @GetMapping("/me")
-    public ResponseEntity<SubscriptionResponseDto> getMySubscription(
-            @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<SubscriptionResponseDto> getMySubscription(@AuthenticationPrincipal Jwt jwt) {
 
         Integer userId = Integer.parseInt(Objects.requireNonNull(jwt.getSubject()));
 
@@ -44,14 +43,11 @@ public class SubscriptionController {
 
     @PostMapping("/checkout")
     public ResponseEntity<CheckoutSessionResponseDto> createCheckoutSession(
-            @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody CreateCheckoutSessionRequestDto request) {
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateCheckoutSessionRequestDto request) {
 
         Integer userId = Integer.parseInt(jwt.getSubject());
 
-        return ResponseEntity.ok(
-                stripeCheckoutService.createCheckoutSession(userId, request)
-        );
+        return ResponseEntity.ok(stripeCheckoutService.createCheckoutSession(userId, request));
     }
 
     @GetMapping("/transactions")
@@ -64,8 +60,8 @@ public class SubscriptionController {
     }
 
     @PostMapping("/portal")
-    public ResponseEntity<Map<String, String>> createPortalSession(
-            @AuthenticationPrincipal Jwt jwt) throws StripeException {
+    public ResponseEntity<Map<String, String>> createPortalSession(@AuthenticationPrincipal Jwt jwt)
+            throws StripeException {
 
         Integer userId = Integer.parseInt(jwt.getSubject());
 
@@ -75,8 +71,7 @@ public class SubscriptionController {
     }
 
     @PostMapping("/cancel")
-    public ResponseEntity<Void> cancelSubscription(
-            @AuthenticationPrincipal Jwt jwt) throws StripeException {
+    public ResponseEntity<Void> cancelSubscription(@AuthenticationPrincipal Jwt jwt) throws StripeException {
 
         Integer userId = Integer.parseInt(jwt.getSubject());
 
@@ -86,8 +81,7 @@ public class SubscriptionController {
     }
 
     @PostMapping("/reactivate")
-    public ResponseEntity<Void> reactivateSubscription(
-            @AuthenticationPrincipal Jwt jwt) throws StripeException {
+    public ResponseEntity<Void> reactivateSubscription(@AuthenticationPrincipal Jwt jwt) throws StripeException {
 
         Integer userId = Integer.parseInt(jwt.getSubject());
 

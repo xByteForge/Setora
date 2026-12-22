@@ -1,4 +1,3 @@
-
 package com.byteforge.setorabackend.subscription.repository;
 
 import com.byteforge.setorabackend.subscription.model.Subscription;

@@ -21,7 +21,8 @@ public class StripeBillingPortalService {
 
     @Transactional(readOnly = true)
     public String createPortalSession(Integer userId) throws StripeException {
-        var subscription = subscriptionRepository.findById(userId)
+        var subscription = subscriptionRepository
+                .findById(userId)
                 .orElseThrow(() -> new IllegalStateException("Subscription not found"));
 
         String customerId = subscription.getStripeCustomerId();
@@ -35,10 +36,6 @@ public class StripeBillingPortalService {
                 .setReturnUrl(stripeProperties.getPortal().getReturnUrl())
                 .build();
 
-        return stripeClient.v1()
-                .billingPortal()
-                .sessions()
-                .create(params)
-                .getUrl();
+        return stripeClient.v1().billingPortal().sessions().create(params).getUrl();
     }
 }
