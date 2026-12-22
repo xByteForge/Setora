@@ -84,3 +84,9 @@ CREATE TABLE subscription_transactions (
 
 CREATE INDEX idx_subscription_transactions_user_created
     ON subscription_transactions(user_id, created_at DESC);
+
+-- Create a default Free subscription for every existing user
+INSERT INTO subscriptions (user_id, plan, status)
+SELECT id, 'free', 'free'
+FROM users
+    ON CONFLICT (user_id) DO NOTHING;

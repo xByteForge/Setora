@@ -16,6 +16,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.byteforge.setorabackend.subscription.model.Subscription;
+import com.byteforge.setorabackend.subscription.repository.SubscriptionRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +25,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final SubscriptionRepository subscriptionRepository;
 
     public User findByEmail(String email) {
         return userRepository.findByEmail(email).orElseThrow(() -> new EntityNotFoundException("User not found"));
@@ -89,7 +92,14 @@ public class UserService {
         user.setRole(UserRole.EMPLOYEE);
         applyCreateData(user, request);
 
-        return toResponseDto(saveOrConflict(user, "User information conflicts with database constraints"));
+        User savedUser = saveOrConflict(
+                user,
+                "User information conflicts with database constraints"
+        );
+
+        ensureDefaultSubscription(savedUser);
+
+        return toResponseDto(savedUser);
     }
 
     @Transactional
@@ -176,5 +186,18 @@ public class UserService {
     @Transactional(readOnly = true)
     public User findById(Integer userId) {
         return userRepository.findById(userId).orElseThrow(() -> new EntityNotFoundException("User not found."));
+    }
+
+    public void ensureDefaultSubscription(User user) {
+        if (subscriptionRepository.existsById(user.getId())) {
+            return;
+        }
+
+        Subscription subscription = new Subscription();
+        subscription.setUser(user);
+        subscription.setPlan("free");
+        subscription.setStatus("free");
+
+        subscriptionRepository.save(subscription);
     }
 }

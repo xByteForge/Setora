@@ -122,8 +122,14 @@ public class AuthService {
 
         userService.applyCreateData(user, request);
 
-        return userService.toResponseDto(
-                userService.saveOrConflict(user, "Account information conflicts with database constraints"));
+        User savedUser = userService.saveOrConflict(
+                user,
+                "Account information conflicts with database constraints"
+        );
+
+        userService.ensureDefaultSubscription(savedUser);
+
+        return userService.toResponseDto(savedUser);
     }
 
     @Transactional
