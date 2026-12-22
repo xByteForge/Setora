@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.byteforge.setorabackend.subscription.StripeSubscriptionManagementService;
 
 @RestController
 @RequestMapping("/api/subscriptions")
@@ -30,6 +31,7 @@ public class SubscriptionController {
     private final SubscriptionService subscriptionService;
     private final StripeCheckoutService stripeCheckoutService;
     private final StripeBillingPortalService stripeBillingPortalService;
+    private final StripeSubscriptionManagementService stripeSubscriptionManagementService;
 
     @GetMapping("/me")
     public ResponseEntity<SubscriptionResponseDto> getMySubscription(
@@ -70,5 +72,27 @@ public class SubscriptionController {
         String portalUrl = stripeBillingPortalService.createPortalSession(userId);
 
         return ResponseEntity.ok(Map.of("portalUrl", portalUrl));
+    }
+
+    @PostMapping("/cancel")
+    public ResponseEntity<Void> cancelSubscription(
+            @AuthenticationPrincipal Jwt jwt) throws StripeException {
+
+        Integer userId = Integer.parseInt(jwt.getSubject());
+
+        stripeSubscriptionManagementService.cancelSubscription(userId);
+
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/reactivate")
+    public ResponseEntity<Void> reactivateSubscription(
+            @AuthenticationPrincipal Jwt jwt) throws StripeException {
+
+        Integer userId = Integer.parseInt(jwt.getSubject());
+
+        stripeSubscriptionManagementService.reactivateSubscription(userId);
+
+        return ResponseEntity.ok().build();
     }
 }

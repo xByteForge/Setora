@@ -152,6 +152,23 @@ public class StripeWebhookService {
             subscription.setCancelAtPeriodEnd(false);
             subscription.setCanceledAt(getInstant(stripeSubscription, "canceled_at"));
 
+            JsonNode items = stripeSubscription.path("items").path("data");
+
+            if (items.isArray() && !items.isEmpty()) {
+                JsonNode firstItem = items.get(0);
+
+                subscription.setCurrentPeriodStart(
+                        getInstant(firstItem, "current_period_start")
+                );
+                subscription.setCurrentPeriodEnd(
+                        getInstant(firstItem, "current_period_end")
+                );
+            }
+
+            subscription.setPaymentMethodBrand(null);
+            subscription.setPaymentMethodLast4(null);
+            subscription.setPaymentMethodExpMonth(null);
+            subscription.setPaymentMethodExpYear(null);
         } else {
             String plan = metadata.path("plan").asText(null);
             String billingCycle = metadata.path("billing_cycle").asText(null);
