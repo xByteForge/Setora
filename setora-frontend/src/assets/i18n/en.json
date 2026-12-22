@@ -12,7 +12,8 @@
     "MY_BUSINESSES": "My Businesses",
     "SAVED_BUSINESSES": "Saved Businesses",
     "ACTION_HISTORY": "Activity history",
-    "FINANCIALS": "Financials"
+    "FINANCIALS": "Financials",
+    "NOTIFICATIONS": "Notifications"
   },
   "HINT": {
     "PHONE_BOOKINGS": "Phone bookings can be added directly to the calendar.",
@@ -279,13 +280,28 @@
       "SUBTITLE": "Choose how you want to be notified.",
       "EMAIL": "Email",
       "SMS": "SMS",
+      "LOADING": "Loading...",
       "PUSH": "Push",
       "CONFIRMED": "Booking confirmed",
       "CONFIRMED_HINT": "Right after the business confirms",
       "CHANGED": "Booking cancelled or moved",
       "CHANGED_HINT": "When something changes with your appointment",
       "REMINDER": "Reminder",
-      "REMINDER_HINT": "1 hour before the start"
+      "REMINDER_HINT": "1 hour before the start",
+      "IN_APP_NOTE": "Notifications inside Setora are always on. Choose which kinds you also want by email or SMS.",
+      "KIND": {
+        "BOOKING_CONFIRMED": "Booking confirmed",
+        "BOOKING_CANCELLED": "Booking cancelled",
+        "REMINDER": "Appointment reminder",
+        "BOOKING_UPDATED": "Booking updated",
+        "REVIEW_RECEIVED": "Review received",
+        "EMPLOYMENT_CHANGED": "Employment changed",
+        "REFUND_RECEIVED": "Refund received"
+      },
+      "CHANNEL": {
+        "EMAIL": "Email",
+        "SMS": "SMS"
+      }
     },
     "APPEARANCE": {
       "TITLE": "Appearance",
@@ -1015,5 +1031,27 @@
       "TERMS_BODY": "SETORA is a platform for discovering services and managing appointments. Users and business administrators are responsible for the accuracy of their details and honoring confirmed bookings.",
       "PRIVACY_BODY": "Account and appointment data are used solely to operate SETORA, deliver notifications, and manage services. We do not share personal data with third parties without consent."
     }
+  },
+  "NOTIFICATIONS": {
+    "TITLE": "Notifications",
+    "SUBTITLE": "Activity from other people on Setora that concerns you.",
+    "SEE_ALL": "See all notifications",
+    "PREVIEW_EMPTY": "No notifications yet.",
+    "EMPTY": "You have no notifications.",
+    "LOADING": "Loading...",
+    "LOAD_MORE": "Load more",
+    "ERROR": "We couldn't load your notifications. Please try again.",
+    "TODAY": "Today",
+    "YESTERDAY": "Yesterday",
+    "TYPES": {
+      "REVIEW_RECEIVED": "{{actor}} left a review on {{business}}",
+      "APPOINTMENT_RECEIVED": "{{actor}} booked an appointment for {{detail}}",
+      "APPOINTMENT_CANCELLED_BY_BUSINESS": "{{business}} cancelled your appointment",
+      "EMPLOYEE_ADDED_TO_BUSINESS": "{{actor}} added you to {{business}}",
+      "REFUND_RECEIVED": "You received a refund of {{detail}} from {{business}}"
+    },
+    "MARK_READ": "Mark as read",
+    "READ": "Read",
+    "MARK_ERROR": "We couldn't mark that notification as read. Please try again."
   }
 }
