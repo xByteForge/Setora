@@ -14,7 +14,11 @@ public enum ActionType {
     EMPLOYEE_REMOVED("Employee removed"),
     REVIEW_CREATED("Review sent"),
     REVIEW_DELETED("Review deleted"),
-    REFUND_ISSUED("Refund issued"); // published by the payment feature once it exists
+    REFUND_ISSUED("Refund issued"), // published by the payment feature once it exists
+    BUSINESS_TRANSFER_REQUESTED("Business transfer requested"),
+    BUSINESS_TRANSFER_ACCEPTED("Business transfer accepted"),
+    BUSINESS_TRANSFER_DECLINED("Business transfer declined"),
+    BUSINESS_TRANSFER_CANCELLED("Business transfer cancelled");
 
     private final String title;
 
