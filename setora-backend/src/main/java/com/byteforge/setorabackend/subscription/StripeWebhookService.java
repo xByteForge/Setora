@@ -1,18 +1,23 @@
+
 package com.byteforge.setorabackend.subscription;
 
 import com.byteforge.setorabackend.subscription.config.StripeProperties;
 import com.byteforge.setorabackend.subscription.model.Subscription;
+import com.byteforge.setorabackend.subscription.model.SubscriptionTransaction;
 import com.byteforge.setorabackend.subscription.repository.SubscriptionRepository;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
+import com.byteforge.setorabackend.subscription.repository.SubscriptionTransactionRepository;
+import com.stripe.StripeClient;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
+import com.stripe.model.Invoice;
 import com.stripe.net.Webhook;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.time.Instant;
 
@@ -23,7 +28,9 @@ public class StripeWebhookService {
 
     private final StripeProperties stripeProperties;
     private final SubscriptionRepository subscriptionRepository;
+    private final SubscriptionTransactionRepository transactionRepository;
     private final ObjectMapper objectMapper;
+    private final StripeClient stripeClient;
 
     @Transactional
     public void handleWebhook(String payload, String signature)
@@ -49,6 +56,18 @@ public class StripeWebhookService {
                      "customer.subscription.updated",
                      "customer.subscription.deleted" ->
                         handleSubscriptionEvent(object, event.getType());
+
+                case "invoice.created",
+                     "invoice.finalized",
+                     "invoice.paid",
+                     "invoice.payment_succeeded",
+                     "invoice.payment_failed",
+                     "invoice.marked_uncollectible",
+                     "invoice.voided" ->
+                        handleInvoiceEvent(object, event.getType());
+
+                case "invoice_payment.paid" ->
+                        handleInvoicePaymentPaid(object);
 
                 default -> log.debug("Ignoring Stripe event: {}", event.getType());
             }
@@ -91,11 +110,12 @@ public class StripeWebhookService {
         log.info("Linked Checkout Session to Setora user {}", userId);
     }
 
-    private void handleSubscriptionEvent(JsonNode stripeSubscription, String eventType) {
+    private void handleSubscriptionEvent(JsonNode stripeSubscription, String eventType)
+            throws Exception {
+
         JsonNode metadata = stripeSubscription.path("metadata");
 
         Integer userId = getUserId(metadata);
-
         String customerId = getStripeId(stripeSubscription.path("customer"));
 
         Subscription subscription;
@@ -174,12 +194,112 @@ public class StripeWebhookService {
                         getInstant(stripeSubscription, "current_period_end")
                 );
             }
+
+            // Synchronize the default payment method.
+            syncPaymentMethod(
+                    subscription,
+                    stripeSubscription.path("default_payment_method")
+            );
         }
 
         subscriptionRepository.save(subscription);
 
         log.info("Synchronized Stripe subscription {} for Setora user {} with status {}",
                 stripeSubscriptionId, subscription.getUserId(), status);
+    }
+
+    private void handleInvoicePaymentPaid(JsonNode payment) throws Exception {
+        String invoiceId = payment.path("invoice").asText(null);
+
+        if (invoiceId == null || invoiceId.isBlank()) {
+            throw new IllegalStateException("Invoice payment has no invoice ID");
+        }
+
+        log.info("Retrieving Stripe invoice {} for paid invoice payment", invoiceId);
+
+        Invoice stripeInvoice = stripeClient.v1()
+                .invoices()
+                .retrieve(invoiceId);
+
+        JsonNode invoiceJson = objectMapper.readTree(stripeInvoice.toJson());
+
+        if (!(invoiceJson instanceof ObjectNode invoice)) {
+            throw new IllegalStateException("Could not parse Stripe invoice " + invoiceId);
+        }
+
+        String paymentIntentId = payment.path("payment")
+                .path("payment_intent")
+                .asText(null);
+
+        if (paymentIntentId != null) {
+            invoice.put("payment_intent", paymentIntentId);
+        }
+
+        invoice.put("status", "paid");
+
+        handleInvoiceEvent(invoice, "invoice.paid");
+    }
+
+    private void handleInvoiceEvent(JsonNode invoice, String eventType) {
+        String invoiceId = invoice.path("id").asText(null);
+        String customerId = getStripeId(invoice.path("customer"));
+
+        if (invoiceId == null || customerId == null) {
+            throw new IllegalStateException("Stripe invoice is missing its ID or customer ID");
+        }
+
+        Subscription subscription = subscriptionRepository
+                .findByStripeCustomerId(customerId)
+                .orElseThrow(() -> new IllegalStateException(
+                        "No Setora subscription found for Stripe customer " + customerId
+                ));
+
+        SubscriptionTransaction transaction = transactionRepository
+                .findById(invoiceId)
+                .orElseGet(SubscriptionTransaction::new);
+
+        String status = switch (eventType) {
+            case "invoice.paid", "invoice.payment_succeeded" -> "paid";
+            case "invoice.payment_failed" -> "open";
+            case "invoice.marked_uncollectible" -> "uncollectible";
+            case "invoice.voided" -> "void";
+            default -> invoice.path("status").asText("draft");
+        };
+
+        // Don't let an older event downgrade an already-paid invoice.
+        if ("paid".equals(transaction.getStatus()) && !"paid".equals(status)) {
+            log.info("Ignoring outdated invoice event {} for paid invoice {}", eventType, invoiceId);
+            return;
+        }
+
+        long amount = status.equals("paid")
+                ? getLong(invoice, "amount_paid", getLong(invoice, "total", 0))
+                : getLong(invoice, "amount_due", getLong(invoice, "total", 0));
+
+        String currency = invoice.path("currency").asText(null);
+
+        if (currency == null) {
+            throw new IllegalStateException("Stripe invoice has no currency: " + invoiceId);
+        }
+
+        transaction.setStripeInvoiceId(invoiceId);
+        transaction.setUser(subscription.getUser());
+        transaction.setAmount(amount);
+        transaction.setCurrency(currency);
+        transaction.setStatus(status);
+        transaction.setBillingReason(invoice.path("billing_reason").asText(null));
+        transaction.setStripePaymentIntentId(
+                getStripeId(invoice.path("payment_intent"))
+        );
+        transaction.setInvoiceUrl(invoice.path("hosted_invoice_url").asText(null));
+        transaction.setInvoicePdfUrl(invoice.path("invoice_pdf").asText(null));
+        transaction.setPeriodStart(getInvoicePeriod(invoice, "start"));
+        transaction.setPeriodEnd(getInvoicePeriod(invoice, "end"));
+
+        transactionRepository.save(transaction);
+
+        log.info("Synchronized Stripe invoice {} for Setora user {} with status {}",
+                invoiceId, subscription.getUserId(), status);
     }
 
     private Subscription findSubscription(Integer userId) {
@@ -215,6 +335,30 @@ public class StripeWebhookService {
         return node.path("id").asText(null);
     }
 
+    private long getLong(JsonNode object, String field, long defaultValue) {
+        JsonNode value = object.path(field);
+
+        return value.isMissingNode() || value.isNull() || !value.canConvertToLong()
+                ? defaultValue
+                : value.asLong();
+    }
+
+    private Instant getInvoicePeriod(JsonNode invoice, String field) {
+        Instant period = getInstant(invoice, "period_" + field);
+
+        if (period != null) {
+            return period;
+        }
+
+        JsonNode lines = invoice.path("lines").path("data");
+
+        if (lines.isArray() && !lines.isEmpty()) {
+            return getInstant(lines.get(0).path("period"), field);
+        }
+
+        return null;
+    }
+
     private Instant getInstant(JsonNode object, String field) {
         JsonNode value = object.path(field);
 
@@ -226,4 +370,40 @@ public class StripeWebhookService {
 
         return timestamp > 0 ? Instant.ofEpochSecond(timestamp) : null;
     }
+
+
+    private void syncPaymentMethod(Subscription subscription, JsonNode defaultPaymentMethod)
+            throws Exception {
+
+        String paymentMethodId = getStripeId(defaultPaymentMethod);
+
+        if (paymentMethodId == null) {
+            log.info("No default payment method configured for Setora user {}",
+                    subscription.getUserId());
+            return;
+        }
+
+        com.stripe.model.PaymentMethod paymentMethod = stripeClient.v1()
+                .paymentMethods()
+                .retrieve(paymentMethodId);
+
+        JsonNode card = objectMapper.readTree(paymentMethod.toJson()).path("card");
+
+        if (card.isMissingNode() || card.isNull()) {
+            return;
+        }
+
+        subscription.setPaymentMethodBrand(card.path("brand").asText(null));
+        subscription.setPaymentMethodLast4(card.path("last4").asText(null));
+        subscription.setPaymentMethodExpMonth(
+                card.path("exp_month").asInt()
+        );
+        subscription.setPaymentMethodExpYear(
+                card.path("exp_year").asInt()
+        );
+
+        log.info("Synchronized payment method for Setora user {}",
+                subscription.getUserId());
+    }
+
 }
