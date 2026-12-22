@@ -14,8 +14,11 @@ import { finalize } from 'rxjs';
 import { NotificationIconComponent } from '../../core/layout/notification-icon/notification-icon.component';
 import { NotificationApi } from '../../core/api/notifications.api';
 import { NotificationService } from '../../core/services/notifcations.service';
-import { NotificationItem, NotificationPage, PAGE_SIZE } from '../../core/ui-models/notifications.model';
-
+import {
+  NotificationItem,
+  NotificationPage,
+  PAGE_SIZE,
+} from '../../core/ui-models/notifications.model';
 
 interface DayGroup {
   key: string;
@@ -28,7 +31,6 @@ function dayStart(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
-/** Grupează pe zile, în ordinea din backend (cele mai noi primele). */
 function groupByDay(items: NotificationItem[], now = new Date()): DayGroup[] {
   const today = dayStart(now);
   const groups = new Map<number, DayGroup>();
@@ -79,6 +81,9 @@ export class NotificationsComponent {
 
   constructor() {
     this.fetch(0);
+    this.notifications.received$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((item) => this.items.update((list) => [item, ...list]));
   }
 
   markRead(item: NotificationItem): void {

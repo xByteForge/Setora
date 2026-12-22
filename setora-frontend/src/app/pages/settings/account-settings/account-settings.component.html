@@ -377,7 +377,11 @@
               role="checkbox"
               [checked]="isEnabled(kind, c)"
               (change)="togglePreference(kind, c)"
-              [attr.aria-label]="('SETTINGS.NOTIFICATIONS.KIND.' + kind | transloco) + ' · ' + ('SETTINGS.NOTIFICATIONS.CHANNEL.' + c | transloco)"
+              [attr.aria-label]="
+                ('SETTINGS.NOTIFICATIONS.KIND.' + kind | transloco) +
+                ' · ' +
+                ('SETTINGS.NOTIFICATIONS.CHANNEL.' + c | transloco)
+              "
             />
           }
         </div>

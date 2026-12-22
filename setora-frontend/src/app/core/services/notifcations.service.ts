@@ -1,22 +1,28 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { forkJoin, map, Observable, Subscription, tap } from 'rxjs';
+import { Client, IMessage } from '@stomp/stompjs';
+import { forkJoin, map, Observable, Subject, Subscription, tap } from 'rxjs';
+import { API_BASE_URL } from '../api/api.config';
+import { AuthService } from './auth.service';
 import { NotificationApi } from '../api/notifications.api';
-import { badgeLabel, NotificationItem, PREVIEW_SIZE } from '../ui-models/notifications.model';
-
+import { NotificationItem, badgeLabel, PREVIEW_SIZE } from '../ui-models/notifications.model';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private readonly api = inject(NotificationApi);
+  private readonly auth = inject(AuthService);
+  private readonly apiBase = inject(API_BASE_URL);
+
   private sub: Subscription | null = null;
+  private client: Client | null = null;
+
+  readonly received$ = new Subject<NotificationItem>();
 
   readonly unreadCount = signal(0);
   readonly badge = computed(() => badgeLabel(this.unreadCount()));
 
-  /** Doar notificările necitite, pentru clopoțel. */
   readonly preview = signal<NotificationItem[]>([]);
   readonly previewLoading = signal(false);
 
-  /** Reîncarcă numărul de necitite și cele mai recente necitite. Real-time îl va apela la fiecare notificare. */
   refresh(): void {
     this.sub?.unsubscribe();
     this.previewLoading.set(true);
@@ -27,7 +33,6 @@ export class NotificationService {
     }).subscribe({
       next: ({ unread, page }) => {
         this.unreadCount.set(unread);
-        // Filtrăm și pe client, în caz că backend-ul ignoră unreadOnly.
         this.preview.set(page.content.filter((n) => !n.read).slice(0, PREVIEW_SIZE));
         this.previewLoading.set(false);
       },
@@ -35,10 +40,32 @@ export class NotificationService {
     });
   }
 
-  /**
-   * Marchează o notificare ca citită. Contorul și lista din clopoțel se actualizează
-   * doar după răspunsul serverului. Returnează notificarea marcată, ca pagina să-și actualizeze lista.
-   */
+  connect(): void {
+    if (this.client) return;
+
+    this.client = new Client({
+      brokerURL: this.apiBase.replace(/^http/, 'ws').replace(/\/api$/, '') + '/ws',
+      reconnectDelay: 5000,
+      beforeConnect: () => {
+        const token = this.auth.accessToken();
+        this.client!.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+      },
+      onConnect: () => {
+        this.client!.subscribe('/user/queue/notifications', (msg: IMessage) =>
+          this.onPush(JSON.parse(msg.body) as NotificationItem),
+        );
+        this.refresh();
+      },
+    });
+
+    this.client.activate();
+  }
+
+  disconnect(): void {
+    this.client?.deactivate();
+    this.client = null;
+  }
+
   markRead(item: NotificationItem): Observable<NotificationItem> {
     return this.api.markRead(item.id).pipe(
       map(() => ({ ...item, read: true })),
@@ -49,12 +76,20 @@ export class NotificationService {
     );
   }
 
-  /** La logout: nimic din notificările utilizatorului anterior nu rămâne afișat. */
   reset(): void {
+    this.disconnect();
     this.sub?.unsubscribe();
     this.sub = null;
     this.unreadCount.set(0);
     this.preview.set([]);
     this.previewLoading.set(false);
+  }
+
+  private onPush(item: NotificationItem): void {
+    this.received$.next(item);
+    if (item.read) return;
+
+    this.unreadCount.update((n) => n + 1);
+    this.preview.update((list) => [item, ...list].slice(0, PREVIEW_SIZE));
   }
 }

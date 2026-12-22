@@ -110,10 +110,12 @@ export class TopbarComponent {
   });
 
   constructor() {
-    // La login încărcăm notificările; la logout le golim. Real-time va apela tot refresh().
     effect(() => {
       if (this.auth.isAuthenticated()) {
-        untracked(() => this.notifications.refresh());
+        untracked(() => {
+          this.notifications.refresh();
+          this.notifications.connect();
+        });
       } else {
         untracked(() => this.notifications.reset());
       }

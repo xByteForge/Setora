@@ -22,9 +22,11 @@ import {
 } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { NotificationApi } from '../../../core/api/notifications.api';
-import { NotificationPreference,  DELIVERY_CHANNELS,
+import {
+  NotificationPreference,
+  DELIVERY_CHANNELS,
   NOTIFICATION_KINDS,
- } from '../../../core/ui-models/notifications.model';
+} from '../../../core/ui-models/notifications.model';
 
 export type ThemeMode = 'light' | 'dark';
 type PasswordField = 'current' | 'new' | 'confirm';
@@ -77,8 +79,8 @@ export class AccountSettingsComponent {
   readonly prefsLoading = signal(true);
   readonly prefsError = signal('');
 
- readonly kinds = NOTIFICATION_KINDS;
-readonly channels = DELIVERY_CHANNELS;
+  readonly kinds = NOTIFICATION_KINDS;
+  readonly channels = DELIVERY_CHANNELS;
 
   readonly confirmingDelete = signal(false);
   readonly deleteLoading = signal(false);
@@ -223,31 +225,30 @@ readonly channels = DELIVERY_CHANNELS;
         },
       });
   }
-isEnabled(kind: string, channel: string): boolean {
-  return this.preferences().some((p) => p.kind === kind && p.channel === channel && p.enabled);
-}
+  isEnabled(kind: string, channel: string): boolean {
+    return this.preferences().some((p) => p.kind === kind && p.channel === channel && p.enabled);
+  }
 
-/** Optimist: schimbarea apare imediat. Lista completă e trimisă; lipsurile devin rânduri noi. */
-togglePreference(kind: string, channel: string): void {
-  const previous = this.preferences();
-  const exists = previous.some((p) => p.kind === kind && p.channel === channel);
-  const enabled = !this.isEnabled(kind, channel);
+  togglePreference(kind: string, channel: string): void {
+    const previous = this.preferences();
+    const exists = previous.some((p) => p.kind === kind && p.channel === channel);
+    const enabled = !this.isEnabled(kind, channel);
 
-  const updated: NotificationPreference[] = exists
-    ? previous.map((p) => (p.kind === kind && p.channel === channel ? { ...p, enabled } : p))
-    : [...previous, { kind, channel, enabled }];
+    const updated: NotificationPreference[] = exists
+      ? previous.map((p) => (p.kind === kind && p.channel === channel ? { ...p, enabled } : p))
+      : [...previous, { kind, channel, enabled }];
 
-  this.prefsError.set('');
-  this.preferences.set(updated);
+    this.prefsError.set('');
+    this.preferences.set(updated);
 
-  this.notificationApi.updatePreferences(updated).subscribe({
-    next: (saved) => this.preferences.set(saved),
-    error: () => {
-      this.preferences.set(previous);
-      this.prefsError.set('Unable to update notification preferences. Please try again.');
-    },
-  });
-}
+    this.notificationApi.updatePreferences(updated).subscribe({
+      next: (saved) => this.preferences.set(saved),
+      error: () => {
+        this.preferences.set(previous);
+        this.prefsError.set('Unable to update notification preferences. Please try again.');
+      },
+    });
+  }
 
   deleteAccount(): void {
     this.deleteForm.markAllAsTouched();

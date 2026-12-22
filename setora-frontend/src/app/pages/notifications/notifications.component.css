@@ -27,7 +27,6 @@
   color: var(--status-cancelled);
 }
 
-/* Linia verticală care leagă cercurile */
 .timeline {
   position: relative;
   display: flex;
