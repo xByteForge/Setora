@@ -228,7 +228,7 @@
     },
     "HEADER": {
       "PROFILE_TITLE": "Profile details",
-      "PROFILE_SUBTITLE": "Update your personal details and how you appear in bookings.",
+      "PROFILE_SUBTITLE": "Update your personal details, booking info, and manage your subscription.",
       "SETTINGS_TITLE": "Settings",
       "SETTINGS_SUBTITLE": "Manage your account, security and app appearance."
     },
@@ -252,9 +252,206 @@
       "EMAIL": "Email address",
       "EMAIL_HINT": "The login email is changed from Settings.",
       "SAVE": "Save changes",
+      "SAVE_SUCCESS": "Profile details updated successfully.",
       "PHOTO_HINT": "JPG or PNG or maximum 5 MB.",
       "PHOTO_TYPE_ERROR": "Select a JPG or PNG photo.",
       "PHOTO_UPLOAD_ERROR": "Your details were saved, but the photo could not be uploaded. Please try again."
+    },
+    "SUBSCRIPTION": {
+      "TITLE": "Subscription & billing",
+      "SUBTITLE": "View your current business plan, billing schedule, payment method, and renewal settings.",
+      "CLIENT_PLAN": {
+        "TITLE": "Account plan",
+        "SUBTITLE": "Client accounts have permanent free access to discover services and book appointments.",
+        "BADGE": "Client account",
+        "DESCRIPTION": "Search services, book appointments, save favorite businesses, and leave reviews at no cost.",
+        "BILLING_NOTE": "Paid plans and billing management apply only when you register and manage a business on SETORA.",
+        "REGISTER_CTA": "Register a business"
+      },
+      "STATUS": {
+        "ACTIVE": "Active",
+        "CANCELLED": "Cancelled"
+      },
+      "CYCLE": {
+        "MONTHLY": "Monthly",
+        "YEARLY": "Yearly",
+        "FREE_FOREVER": "Free access",
+        "PER_MONTH": "month",
+        "PER_YEAR": "year"
+      },
+      "ACTIONS": {
+        "CHANGE_PLAN": "Change plan",
+        "CANCEL": "Cancel subscription",
+        "RESUME": "Resume subscription"
+      },
+      "CANCELLED_BANNER": {
+        "TITLE": "Subscription scheduled to end",
+        "DESCRIPTION": "Your subscription is cancelled, but you retain full plan access until {{date}}."
+      },
+      "FIELDS": {
+        "BILLING_PERIOD": "Current billing period",
+        "MONTHLY_RANGE_HINT": "Monthly billing cycle",
+        "YEARLY_RANGE_HINT": "Yearly billing cycle",
+        "NO_EXPIRATION": "No expiration",
+        "FREE_VALIDITY_HINT": "Valid indefinitely for 1 business",
+        "NEXT_BILLING_DATE": "Next billing date",
+        "SCHEDULED_AMOUNT": "{{amount}} scheduled",
+        "NO_RENEWAL_CANCELLED": "No upcoming charge",
+        "ACCESS_UNTIL": "Access until {{date}}",
+        "NO_CHARGE": "No upcoming charge",
+        "FREE_PLAN_HINT": "Included with Free plan",
+        "AUTORENEW_PAUSED": "Auto-renewal paused",
+        "ENDS_ON": "Plan ends on {{date}}",
+        "START_DATE": "Subscription start date",
+        "START_DATE_HINT": "First subscription payment",
+        "PAYMENT_METHOD": "Payment method",
+        "CARD_EXPIRES": "Expires {{expiry}}",
+        "NO_PAYMENT_METHOD": "No payment method on file"
+      },
+      "AUTORENEW": {
+        "TITLE": "Auto-renewal",
+        "ENABLED": "On",
+        "DISABLED": "Off",
+        "HINT_ON": "Automatically renews on {{date}} for {{amount}}.",
+        "HINT_OFF": "Your subscription will not renew automatically and will end on {{date}}.",
+        "HINT_CANCELLED": "Resume your subscription to re-enable auto-renewal.",
+        "HINT_FREE": "Free plans do not require automatic renewal."
+      },
+      "USAGE": {
+        "TITLE": "Subscription usage & limits",
+        "SUBTITLE": "Current resource usage compared to your {{plan}} plan limits.",
+        "INCREASE_LIMITS": "Upgrade plan",
+        "EMPLOYEES": "Employees",
+        "ACTIVE_SERVICES": "Active services",
+        "MONTHLY_BOOKINGS": "Monthly bookings",
+        "BUSINESSES": "Registered businesses",
+        "REMAINING": "{{count}} remaining",
+        "EXCEEDED_BY": "{{count}} over limit",
+        "AT_LIMIT": "Limit reached",
+        "OVER_LIMIT": "Over limit"
+      },
+      "HISTORY": {
+        "TITLE": "Billing history",
+        "SUBTITLE": "Previous subscription payments and plan updates.",
+        "COUNT_ONE": "1 transaction",
+        "COUNT": "{{count}} transactions",
+        "EMPTY": "No billing transactions yet.",
+        "COL_DATE": "Date",
+        "COL_DESCRIPTION": "Description",
+        "COL_CARD": "Payment card",
+        "COL_STATUS": "Status",
+        "COL_AMOUNT": "Amount",
+        "STATUS_PAID": "Paid",
+        "KIND": {
+          "INITIAL": "Initial subscription",
+          "RENEWAL": "Subscription renewal",
+          "UPGRADE": "Plan upgrade",
+          "DOWNGRADE": "Plan downgrade",
+          "CYCLE_SWITCH": "Billing cycle switch"
+        }
+      },
+      "PLANS": {
+        "FREE": {
+          "NAME": "Free",
+          "DESC": "Free for clients and getting started with your first business.",
+          "ELIGIBILITY": "Valid for clients and 1 business (1 location per business).",
+          "F1": "Up to 2 employees",
+          "F2": "Up to 5 active services",
+          "F3": "50 monthly bookings"
+        },
+        "BASIC": {
+          "NAME": "Basic",
+          "DESC": "For growing teams managing everyday bookings and services.",
+          "ELIGIBILITY": "Paid business plan · Valid for up to 2 businesses.",
+          "F1": "Up to 10 employees",
+          "F2": "Up to 20 active services",
+          "F3": "500 monthly bookings"
+        },
+        "PRO": {
+          "NAME": "Pro",
+          "DESC": "Expanded capacity for busy teams running multiple businesses.",
+          "ELIGIBILITY": "Paid business plan · Valid for up to 5 businesses.",
+          "F1": "Up to 25 employees",
+          "F2": "Up to 60 active services",
+          "F3": "2,000 monthly bookings"
+        },
+        "ENTERPRISE": {
+          "NAME": "Enterprise",
+          "DESC": "High-capacity plan for large multi-business operations.",
+          "ELIGIBILITY": "Paid business plan · Valid for up to 20 businesses.",
+          "F1": "Up to 100 employees",
+          "F2": "Up to 200 active services",
+          "F3": "10,000 monthly bookings"
+        }
+      },
+      "MODAL": {
+        "TITLE": "Change subscription plan",
+        "SUBTITLE": "Choose a business plan and billing cycle that fits your needs.",
+        "BILLING_CYCLE": "Billing cycle",
+        "CHOOSE_PLAN": "Choose subscription plan",
+        "SAVE_YEARLY": "Save 17%",
+        "CURRENT_BADGE": "Current",
+        "POPULAR_BADGE": "Popular",
+        "MONTHLY_EQUIV": "{{amount}} / month billed yearly",
+        "LIMIT_EMPLOYEES": "Up to {{count}} employees",
+        "LIMIT_SERVICES": "Up to {{count}} active services",
+        "LIMIT_BOOKINGS": "Up to {{count}} monthly bookings",
+        "LIMIT_BUSINESS_ONE": "1 business (1 location)",
+        "LIMIT_BUSINESSES": "Up to {{count}} businesses",
+        "SELECT": "Select plan",
+        "UPGRADE": "Upgrade",
+        "DOWNGRADE": "Downgrade",
+        "CANNOT_DOWNGRADE": "Exceeds current usage",
+        "SWITCH_YEARLY": "Switch to yearly",
+        "SWITCH_MONTHLY": "Switch to monthly",
+        "DOWNGRADE_BLOCKED_TITLE": "Downgrade unavailable — usage exceeds plan limits",
+        "DOWNGRADE_BLOCKED_BODY": "Reduce your active resources below these limits before switching to {{plan}}:",
+        "DOWNGRADE_BLOCKED_SUMMARY": "Reduce usage within the selected plan's limits to downgrade.",
+        "NO_CHANGE": "Select a different plan or billing cycle to continue.",
+        "SUMMARY": "New plan: {{plan}} · {{amount}} / {{period}}",
+        "CONFIRM_UPGRADE": "Confirm upgrade",
+        "CONFIRM_DOWNGRADE": "Confirm downgrade",
+        "CONFIRM_CYCLE": "Switch billing cycle",
+        "CONFIRM_CHANGE": "Confirm change"
+      },
+      "PAYMENT_MODAL": {
+        "TITLE": "Update payment card",
+        "SUBTITLE": "Enter your new Visa or Mastercard details for future subscription renewals.",
+        "CHANGE_BTN": "Change card",
+        "ADD_BTN": "Add card",
+        "HOLDER_NAME": "Cardholder name",
+        "HOLDER_PLACEHOLDER": "Name as it appears on the card",
+        "HOLDER_ERROR": "Enter the cardholder name (at least 2 characters).",
+        "CARD_NUMBER": "Card number",
+        "CARD_NUMBER_ERROR": "Enter a valid 16-digit card number.",
+        "CARD_BRAND_ERROR": "Use a Visa (starts with 4) or Mastercard (starts with 2 or 5) card.",
+        "EXPIRY": "Expiry date",
+        "EXPIRY_PLACEHOLDER": "MM/YY",
+        "EXPIRY_ERROR": "Use MM/YY format with a valid month.",
+        "EXPIRY_PAST_ERROR": "This card has expired.",
+        "CVC": "CVC",
+        "CVC_ERROR": "Enter a 3- or 4-digit security code.",
+        "SECURITY_NOTE": "Only your card brand, last 4 digits, and expiration date are stored.",
+        "SAVE_BTN": "Save card"
+      },
+      "CANCEL_MODAL": {
+        "TITLE": "Cancel subscription?",
+        "MESSAGE": "Auto-renewal will stop immediately. You will keep access to your current plan until {{date}}, and you can resume anytime before then.",
+        "CONFIRM": "Yes, cancel subscription",
+        "KEEP": "Keep subscription"
+      },
+      "TOAST": {
+        "PLAN_CHANGED": "Your subscription plan has been updated.",
+        "UPGRADED": "Your subscription has been upgraded.",
+        "DOWNGRADED": "Your subscription has been downgraded.",
+        "CYCLE_SWITCHED": "Your billing cycle has been updated.",
+        "CANCELLED": "Your subscription has been cancelled.",
+        "RESUMED": "Your subscription has been resumed.",
+        "AUTORENEW_ON": "Auto-renewal has been turned on.",
+        "AUTORENEW_OFF": "Auto-renewal has been turned off.",
+        "PAYMENT_UPDATED": "Your payment card has been updated.",
+        "DOWNGRADE_BLOCKED": "Cannot downgrade: your current usage exceeds this plan's limits."
+      }
     },
     "ACCOUNT": {
       "TITLE": "Account",
@@ -895,6 +1092,7 @@
       "NOTE": "For you and the businesses in your city.",
       "PREVIEW_CAPTION": "Illustrative app previews.",
       "MOCK_EYEBROW": "A GLIMPSE INTO SETORA",
+      "MOCK_MENU": "Menu",
       "MOCK_STUDIO": "Studio Verde",
       "MOCK_META": "Beauty • Bucharest",
       "MOCK_SLOT_EYEBROW": "AN HOUR JUST FOR YOU",
@@ -918,6 +1116,11 @@
       "CARD1_TITLE": "Discover what fits you.",
       "CARD1_TEXT": "Search services by category, location, and price. Compare options at your own pace.",
       "CARD2_MOCK_LABEL": "Choose day & time",
+      "DAY_MON": "Mon",
+      "DAY_TUE": "Tue",
+      "DAY_WED": "Wed",
+      "DAY_THU": "Thu",
+      "DAY_FRI": "Fri",
       "CARD2_TITLE": "Pick the time, skip the back-and-forth.",
       "CARD2_TEXT": "Browse services and specialists, then pick from available time slots.",
       "CARD3_MOCK_NAME": "Flow Pilates",
@@ -960,27 +1163,14 @@
     "PLANS": {
       "EYEBROW": "PLANS FOR THE NEXT STEP",
       "TITLE": "Start simple. Scale when you need to.",
-      "SUBTITLE": "Free access for clients and your first business. Premium for larger teams, multiple businesses, and AI features.",
-      "FREE_NAME": "Free",
-      "FREE_DESC": "For clients and your first business",
-      "FREE_PRICE": "0 lei",
-      "FREE_NOTE": "Free base access",
-      "FREE_LABEL": "INCLUDED IN FREE",
-      "FREE_ITEM1": "Service search, bookings, and reviews",
-      "FREE_ITEM2": "Create and manage one business",
-      "FREE_ITEM3": "Financial reports and expense tracking",
-      "FREE_ITEM4": "AI search (limited freemium access)",
-      "FREE_CTA": "Create account",
-      "PREMIUM_NAME": "Premium",
-      "PREMIUM_DESC": "For growing businesses and larger teams",
-      "PREMIUM_PRICE": "Team-based",
-      "PREMIUM_NOTE": "Subscription scaled by team size",
-      "PREMIUM_LABEL": "INCLUDED IN PREMIUM",
-      "PREMIUM_ITEM1": "Multiple businesses and locations",
-      "PREMIUM_ITEM2": "Larger teams (scaled by number of employees)",
-      "PREMIUM_ITEM3": "Extended AI search and priority recommendations",
-      "PREMIUM_ITEM4": "Smart staff assignment to maximize bookings",
-      "PREMIUM_CTA": "Explore Premium"
+      "SUBTITLE": "Free for clients and your first business. Paid plans are built for business owners scaling teams, services, and multiple businesses.",
+      "FREE_NOTE": "Free for clients & 1 business",
+      "BILLED_MONTHLY": "For business owners · Billed monthly",
+      "BILLED_YEARLY": "For business owners · Billed yearly (save 17%)",
+      "INCLUDED_LABEL": "INCLUDED IN THIS PLAN",
+      "FREE_CTA": "Create free account",
+      "CHOOSE_PLAN_CTA": "Choose {{plan}}",
+      "MANAGE_CTA": "Manage subscription"
     },
     "FAQ": {
       "EYEBROW": "GOOD TO KNOW",
@@ -989,8 +1179,8 @@
       "A1": "For clients looking for services and businesses that want to organize their team and bookings. You choose your account type when signing up.",
       "Q2": "How do I register my business?",
       "A2": "You can start directly from the “Register your business” button or from My Businesses after creating a SETORA account.",
-      "Q3": "What does the Premium plan include?",
-      "A3": "The Premium plan provides dedicated business tools: managing services, team members, bookings, and financial insights."
+      "Q3": "Can I change or cancel my subscription anytime?",
+      "A3": "Yes. You can upgrade, downgrade, switch between monthly and yearly billing, manage auto-renewal, or cancel and resume your subscription anytime from your Profile details page."
     },
     "FINAL_CTA": {
       "EYEBROW": "LESS FRICTION. MORE TIME.",

@@ -1,66 +1,106 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 1000;
   display: grid;
   place-items: center;
-  padding: 1rem;
-  background: rgba(15, 23, 42, 0.5);
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(2px);
+  font-family: Arimo, Arial, Helvetica, sans-serif;
 }
 
 .modal-card {
-  width: 100%;
-  max-width: 24rem;
-  padding: 1.5rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.25));
-  background: var(--surface-card, #ffffff);
-  color: var(--text-primary, #0f172a);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.18);
+  width: min(440px, 100%);
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
 }
 
 .modal-title {
-  margin: 0 0 0.5rem;
-  font-size: 1.125rem;
-  font-weight: 600;
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .modal-body {
-  margin: 0 0 1.25rem;
+  margin: 0 0 20px;
   font-size: 0.9375rem;
   line-height: 1.5;
-  color: var(--text-secondary, #475569);
+  color: var(--text-secondary);
 }
 
 .modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .btn-cancel,
 .btn-confirm {
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font: inherit;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 700;
   cursor: pointer;
   border: 1px solid transparent;
 }
 
 .btn-cancel {
   background: transparent;
-  color: inherit;
-  border-color: var(--border-color, #cbd5e1);
+  color: var(--ink);
+  border-color: var(--control-border);
+}
+
+.btn-cancel:hover {
+  background: var(--mint-wash);
 }
 
 .btn-confirm--danger {
-  background: #dc2626;
+  background: #b42318;
+  border-color: #b42318;
   color: #ffffff;
 }
 
+.btn-confirm--danger:hover {
+  background: #912018;
+  border-color: #912018;
+}
+
 .btn-confirm--primary {
-  background: var(--accent-color, #0f766e);
-  color: #ffffff;
+  background: var(--brand-mint);
+  border-color: var(--brand-mint);
+  color: #052e27;
+}
+
+.btn-confirm--primary:hover {
+  background: var(--brand-mint-hover);
+  border-color: var(--brand-mint-hover);
+}
+
+@media (max-width: 640px) {
+  .modal-card {
+    padding: 20px;
+  }
+
+  .modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .btn-cancel,
+  .btn-confirm {
+    width: 100%;
+  }
 }
