@@ -13,6 +13,7 @@ public class StripeProperties {
     private String webhookSecret;
     private Prices prices = new Prices();
     private Checkout checkout = new Checkout();
+    private Portal portal = new Portal();
 
     @Getter
     @Setter
@@ -30,5 +31,11 @@ public class StripeProperties {
     public static class Checkout {
         private String successUrl;
         private String cancelUrl;
+    }
+
+    @Getter
+    @Setter
+    public static class Portal {
+        private String returnUrl;
     }
 }
