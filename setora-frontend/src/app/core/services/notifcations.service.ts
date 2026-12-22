@@ -15,6 +15,7 @@ export class NotificationService {
   private sub: Subscription | null = null;
   private client: Client | null = null;
 
+  
   readonly received$ = new Subject<NotificationItem>();
 
   readonly unreadCount = signal(0);
@@ -22,6 +23,7 @@ export class NotificationService {
 
   readonly preview = signal<NotificationItem[]>([]);
   readonly previewLoading = signal(false);
+
 
   refresh(): void {
     this.sub?.unsubscribe();
@@ -40,6 +42,7 @@ export class NotificationService {
     });
   }
 
+
   connect(): void {
     if (this.client) return;
 
@@ -47,6 +50,7 @@ export class NotificationService {
       brokerURL: this.apiBase.replace(/^http/, 'ws').replace(/\/api$/, '') + '/ws',
       reconnectDelay: 5000,
       beforeConnect: () => {
+
         const token = this.auth.accessToken();
         this.client!.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
       },
