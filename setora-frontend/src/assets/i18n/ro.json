@@ -765,6 +765,19 @@
       "FAILED_NOTE": "Modificările nu au fost aplicate. Poți reveni la formular și încerca din nou.",
       "RETRY": "Încearcă din nou"
     },
+    "DELETE": {
+      "TITLE": "Șterge afacerea",
+      "DESCRIPTION": "Ștergerea permanentă a acestei afaceri nu poate fi anulată. Vor fi eliminate:",
+      "ITEM_SERVICES": "Toate serviciile, angajații și programele de lucru",
+      "ITEM_APPOINTMENTS": "Toate programările trecute și viitoare",
+      "ITEM_REVIEWS": "Toate recenziile, salvările clienților și fotografiile încărcate",
+      "BUTTON": "Șterge afacerea",
+      "CONFIRM_PROMPT": "Scrie „{{name}}” pentru a confirma ștergerea permanentă:",
+      "CONFIRM_BUTTON": "Șterge definitiv afacerea",
+      "DELETING": "Se șterge...",
+      "SUCCESS_TOAST": "Afacerea a fost ștearsă cu succes.",
+      "ERROR_FALLBACK": "Afacerea nu a putut fi ștearsă. Încearcă din nou."
+    },
     "SERVICES": {
       "TITLE": "Servicii",
       "ADD_BUTTON": "Adaugă serviciu",
