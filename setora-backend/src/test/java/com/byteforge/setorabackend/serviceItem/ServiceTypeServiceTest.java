@@ -58,7 +58,7 @@ class ServiceTypeServiceTest {
         assertEquals(dto1, result.get(0));
         assertEquals(dto2, result.get(1));
         verifyNoInteractions(categoryService);
-        verify(serviceTypeRepository).findAll(Sort.by(Sort.Direction.ASC, "name"));
+        verify(serviceTypeRepository).findAll(Sort.by(Sort.Order.asc("name").ignoreCase()));
         verify(serviceTypeRepository, never()).findByCategoryId(anyInt(), any(Sort.class));
     }
 
@@ -77,7 +77,8 @@ class ServiceTypeServiceTest {
         assertEquals(1, result.size());
         assertEquals(dto, result.get(0));
         verify(categoryService).existsById(categoryId);
-        verify(serviceTypeRepository).findByCategoryId(categoryId, Sort.by(Sort.Direction.ASC, "name"));
+        verify(serviceTypeRepository)
+                .findByCategoryId(categoryId, Sort.by(Sort.Order.asc("name").ignoreCase()));
         verify(serviceTypeRepository, never()).findAll(any(Sort.class));
     }
 
@@ -93,7 +94,8 @@ class ServiceTypeServiceTest {
 
         assertEquals(1, result.size());
         assertEquals(dto, result.getFirst());
-        verify(serviceTypeRepository).findUsedServiceTypes(Sort.by(Sort.Direction.ASC, "name"));
+        verify(serviceTypeRepository)
+                .findUsedServiceTypes(Sort.by(Sort.Order.asc("name").ignoreCase()));
     }
 
     @Test
@@ -110,7 +112,9 @@ class ServiceTypeServiceTest {
 
         assertEquals(1, result.size());
         verify(categoryService).existsById(categoryId);
-        verify(serviceTypeRepository).findUsedServiceTypesByCategoryId(categoryId, Sort.by(Sort.Direction.ASC, "name"));
+        verify(serviceTypeRepository)
+                .findUsedServiceTypesByCategoryId(
+                        categoryId, Sort.by(Sort.Order.asc("name").ignoreCase()));
     }
 
     @Test

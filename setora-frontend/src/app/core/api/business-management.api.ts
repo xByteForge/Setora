@@ -4,6 +4,7 @@ import { map, Observable } from 'rxjs';
 
 import { API_BASE_URL } from './api.config';
 import { PaymentMethod } from '../models/enums/payment-method.model';
+import type { ServiceType } from '../models/service-type.model';
 
 export interface ManagementPage<T> {
   content: T[];
@@ -58,6 +59,8 @@ export interface SaveManagedServiceRequest {
   durationMinutes: number;
   active: boolean;
   paymentMethod: PaymentMethod;
+  serviceTypeId: number | null;
+  serviceTypeName: string | null;
 }
 
 export interface ManagedEmployeeResponse {
@@ -112,6 +115,15 @@ export class BusinessManagementApi {
 
   private businessUrl(businessId: number): string {
     return `${this.base}/businesses/${businessId}`;
+  }
+
+  /** GET /api/services/types?categoryId= */
+  getServiceTypes(categoryId?: number | null): Observable<ServiceType[]> {
+    let params = new HttpParams();
+    if (categoryId != null) {
+      params = params.set('categoryId', categoryId);
+    }
+    return this.http.get<ServiceType[]>(`${this.base}/services/types`, { params });
   }
 
   /** GET /api/businesses/{businessId}/services */

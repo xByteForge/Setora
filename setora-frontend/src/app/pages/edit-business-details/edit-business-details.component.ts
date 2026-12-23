@@ -14,6 +14,7 @@ import { TranslocoModule } from '@ngneat/transloco';
 import { distinctUntilChanged, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { LucideBriefcase, LucideCalendar, LucideStore, LucideUsers } from '@lucide/angular';
 import { Business } from '../../core/models/business.model';
+import { BusinessDiscoveryService } from '../../core/services/business-discovery.service';
 import { BusinessService } from '../../core/services/business.service';
 import { BusinessRegistrationComponent } from '../business-registration/business-registration.component';
 import { AppointmentsComponent } from '../appointments/appointments.component';
@@ -23,7 +24,9 @@ import type {
   EmployeeSaveEvent,
   ManagedEmployee,
   ManagedService,
+  ManagedServiceSaveEvent,
 } from './business-management.model';
+import type { ServiceType } from '../../core/models/service-type.model';
 import { BusinessDetail } from '../../core/ui-models/business-detail.model';
 import { ApiError } from '../../core/api/api-error.interceptor';
 import { BusinessManagementApi } from '../../core/api/business-management.api';
@@ -86,6 +89,7 @@ export class EditBusinessDetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly businessService = inject(BusinessService);
+  private readonly discoveryService = inject(BusinessDiscoveryService);
   private readonly managementApi = inject(BusinessManagementApi);
   private readonly existingUserEmployeeApi = inject(ExistingUserEmployeeApi);
   private readonly servicesComponent = viewChild(BusinessServicesComponent);
@@ -115,6 +119,8 @@ export class EditBusinessDetailsComponent {
 
   readonly services = signal<ManagedService[]>([]);
   readonly servicePageItems = signal<ManagedService[]>([]);
+  readonly serviceTypes = signal<ServiceType[]>([]);
+  readonly serviceTypesLoading = signal(false);
   readonly servicePage = signal(1);
   readonly servicePageSize = signal(4);
   readonly serviceTotal = signal(0);
@@ -123,6 +129,7 @@ export class EditBusinessDetailsComponent {
   readonly serviceMutationPending = signal(false);
   readonly serviceMutationError = signal<string | null>(null);
   private readonly serviceRefreshCounter = signal(0);
+  private readonly serviceTypesRefreshCounter = signal(0);
   private loadedServiceBusinessId: number | null = null;
 
   readonly employees = signal<ManagedEmployee[]>([]);
@@ -185,6 +192,33 @@ export class EditBusinessDetailsComponent {
     });
 
     effect((onCleanup) => {
+      const biz = this.business();
+      this.serviceTypesRefreshCounter();
+
+      if (!biz) {
+        this.serviceTypes.set([]);
+        this.serviceTypesLoading.set(false);
+        return;
+      }
+
+      const categoryId = biz.category?.id ?? null;
+      this.serviceTypesLoading.set(true);
+
+      const sub = this.managementApi.getServiceTypes(categoryId).subscribe({
+        next: (types) => {
+          this.serviceTypes.set(types);
+          this.serviceTypesLoading.set(false);
+        },
+        error: () => {
+          this.serviceTypes.set([]);
+          this.serviceTypesLoading.set(false);
+        },
+      });
+
+      onCleanup(() => sub.unsubscribe());
+    });
+
+    effect((onCleanup) => {
       const businessId = this.routeId();
       const page = this.servicePage();
       const size = this.servicePageSize();
@@ -229,6 +263,33 @@ export class EditBusinessDetailsComponent {
           this.servicePageItems.set([]);
           this.servicesLoadError.set(this.serviceErrorMessage(error, 'Failed to load services.'));
           this.servicesLoading.set(false);
+        },
+      });
+
+      onCleanup(() => sub.unsubscribe());
+    });
+
+    effect((onCleanup) => {
+      const biz = this.business();
+      this.serviceTypesRefreshCounter();
+
+      if (!biz) {
+        this.serviceTypes.set([]);
+        this.serviceTypesLoading.set(false);
+        return;
+      }
+
+      const categoryId = biz.category?.id ?? null;
+      this.serviceTypesLoading.set(true);
+
+      const sub = this.managementApi.getServiceTypes(categoryId).subscribe({
+        next: (types) => {
+          this.serviceTypes.set(types);
+          this.serviceTypesLoading.set(false);
+        },
+        error: () => {
+          this.serviceTypes.set([]);
+          this.serviceTypesLoading.set(false);
         },
       });
 
@@ -323,7 +384,7 @@ export class EditBusinessDetailsComponent {
     this.serviceMutationError.set(null);
   }
 
-  onServiceSaved(event: { id: number | null; data: Omit<ManagedService, 'id'> }): void {
+  onServiceSaved(event: ManagedServiceSaveEvent): void {
     if (this.serviceMutationPending()) return;
 
     const businessId = this.routeId();
@@ -334,8 +395,10 @@ export class EditBusinessDetailsComponent {
       description: event.data.description || null,
       price: event.data.price,
       durationMinutes: event.data.durationMinutes,
-      active: event.data.active ?? true,
-      paymentMethod: event.data.paymentMethod ?? 'PHYSICAL',
+      active: event.data.active,
+      paymentMethod: event.data.paymentMethod,
+      serviceTypeId: event.data.serviceTypeId,
+      serviceTypeName: event.data.serviceTypeName,
     };
 
     this.serviceMutationPending.set(true);
@@ -353,6 +416,10 @@ export class EditBusinessDetailsComponent {
         this.servicesComponent()?.closeFormModal(true);
         if (event.id === null) this.servicePage.set(1);
         this.serviceRefreshCounter.update((value) => value + 1);
+        if (request.serviceTypeName) {
+          this.serviceTypesRefreshCounter.update((value) => value + 1);
+        }
+        this.discoveryService.refresh();
       },
       error: (error: unknown) => {
         if (this.routeId() !== businessId) return;
@@ -380,6 +447,7 @@ export class EditBusinessDetailsComponent {
         const lastPage = Math.max(1, Math.ceil(remaining / this.servicePageSize()));
         if (this.servicePage() > lastPage) this.servicePage.set(lastPage);
         this.serviceRefreshCounter.update((value) => value + 1);
+        this.discoveryService.refresh();
       },
       error: (error: unknown) => {
         if (this.routeId() !== businessId) return;
