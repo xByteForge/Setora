@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.serviceItem;
+package com.byteforge.setorabackend.serviceItem.service;
 
 import com.byteforge.setorabackend.appointment.AppointmentRepository;
 import com.byteforge.setorabackend.business.model.Business;
@@ -10,6 +10,9 @@ import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.serviceItem.dtos.SaveServiceRequestDto;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
 import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.model.ServiceType;
+import com.byteforge.setorabackend.serviceItem.repository.ServiceItemRepository;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +33,7 @@ public class ServiceItemService {
     private final BusinessRepository businessRepository;
     private final AppointmentRepository appointmentRepository;
     private final EmployeeRepository employeeRepository;
+    private final ServiceTypeService serviceTypeService;
 
     private final ServiceItemMapper serviceItemMapper;
 
@@ -79,7 +83,7 @@ public class ServiceItemService {
                 .orElseThrow(() -> new EntityNotFoundException("Service not found"));
     }
 
-    private void applyChanges(ServiceItem service, SaveServiceRequestDto request) {
+    private void applyChanges(ServiceItem service, Business business, SaveServiceRequestDto request) {
         if (request.name() == null || request.name().isBlank())
             throw new IllegalArgumentException("Service name is required");
 
@@ -92,6 +96,9 @@ public class ServiceItemService {
 
         if (request.paymentMethod() == null) throw new IllegalArgumentException("Payment method is required");
 
+        ServiceType serviceType = serviceTypeService.resolveOrCreateForBusiness(
+                business, request.serviceTypeId(), request.serviceTypeName());
+
         service.setName(request.name().trim());
         service.setDescription(
                 request.description() == null ? null : request.description().trim());
@@ -99,6 +106,7 @@ public class ServiceItemService {
         service.setDurationMinutes(request.durationMinutes());
         service.setActive(request.active());
         service.setPaymentMethod(request.paymentMethod());
+        service.setServiceType(serviceType);
     }
 
     @Transactional(readOnly = true)
@@ -112,7 +120,7 @@ public class ServiceItemService {
 
         ServiceItem service = new ServiceItem();
         service.setBusiness(business);
-        applyChanges(service, request);
+        applyChanges(service, business, request);
 
         ServiceItem saved = serviceItemRepository.saveAndFlush(service);
 
@@ -123,10 +131,10 @@ public class ServiceItemService {
     @Transactional
     public ServiceResponseDto updateService(
             int businessId, int serviceId, int currentUserId, SaveServiceRequestDto request) {
-        findOwnedBusiness(businessId, currentUserId);
+        Business business = findOwnedBusiness(businessId, currentUserId);
 
         ServiceItem service = findServiceForBusiness(businessId, serviceId);
-        applyChanges(service, request);
+        applyChanges(service, business, request);
 
         ServiceItem saved = serviceItemRepository.saveAndFlush(service);
 

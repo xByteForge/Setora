@@ -13,7 +13,7 @@ import com.byteforge.setorabackend.common.event.ActionType;
 import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;

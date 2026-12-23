@@ -6,7 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.byteforge.setorabackend.serviceItem.controller.ServiceTypeController;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceTypeDto;
+import com.byteforge.setorabackend.serviceItem.service.ServiceTypeService;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +39,7 @@ class ServiceTypeControllerTest {
     @Test
     void returnsAllServiceTypesWithoutCategoryFilter() throws Exception {
         ServiceTypeDto dto = new ServiceTypeDto(1, "Haircut", 5);
-        when(serviceTypeService.getServiceTypes(null)).thenReturn(List.of(dto));
+        when(serviceTypeService.getServiceTypes(null, false)).thenReturn(List.of(dto));
 
         mockMvc.perform(get("/api/services/types").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -47,14 +49,14 @@ class ServiceTypeControllerTest {
                 .andExpect(jsonPath("$[0].name").value("Haircut"))
                 .andExpect(jsonPath("$[0].categoryId").value(5));
 
-        verify(serviceTypeService).getServiceTypes(null);
+        verify(serviceTypeService).getServiceTypes(null, false);
     }
 
     @Test
     void returnsServiceTypesFilteredByCategory() throws Exception {
         int categoryId = 5;
         ServiceTypeDto dto = new ServiceTypeDto(2, "Beard Trim", categoryId);
-        when(serviceTypeService.getServiceTypes(categoryId)).thenReturn(List.of(dto));
+        when(serviceTypeService.getServiceTypes(categoryId, false)).thenReturn(List.of(dto));
 
         mockMvc.perform(get("/api/services/types")
                         .param("categoryId", String.valueOf(categoryId))
@@ -66,6 +68,20 @@ class ServiceTypeControllerTest {
                 .andExpect(jsonPath("$[0].name").value("Beard Trim"))
                 .andExpect(jsonPath("$[0].categoryId").value(categoryId));
 
-        verify(serviceTypeService).getServiceTypes(categoryId);
+        verify(serviceTypeService).getServiceTypes(categoryId, false);
+    }
+
+    @Test
+    void returnsOnlyUsedServiceTypesWhenRequested() throws Exception {
+        ServiceTypeDto dto = new ServiceTypeDto(3, "Massage", 2);
+        when(serviceTypeService.getServiceTypes(null, true)).thenReturn(List.of(dto));
+
+        mockMvc.perform(get("/api/services/types").param("onlyUsed", "true").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(3))
+                .andExpect(jsonPath("$[0].name").value("Massage"));
+
+        verify(serviceTypeService).getServiceTypes(null, true);
     }
 }

@@ -1,6 +1,7 @@
-package com.byteforge.setorabackend.serviceItem;
+package com.byteforge.setorabackend.serviceItem.controller;
 
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
+import com.byteforge.setorabackend.serviceItem.service.ServiceItemService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

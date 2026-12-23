@@ -1,5 +1,6 @@
-package com.byteforge.setorabackend.serviceItem;
+package com.byteforge.setorabackend.serviceItem.repository;
 
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
