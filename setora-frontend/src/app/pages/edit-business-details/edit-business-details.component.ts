@@ -12,12 +12,14 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
-import { distinctUntilChanged, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { distinctUntilChanged, forkJoin, map, of, switchMap, tap, timer } from 'rxjs';
 import {
   LucideBriefcase,
   LucideCalendar,
+  LucideEye,
+  LucideEyeOff,
   LucideStore,
-  LucideTrash2,
+  LucideTrash,
   LucideUsers,
 } from '@lucide/angular';
 import { Business } from '../../core/models/business.model';
@@ -83,7 +85,9 @@ const VALID_TABS: readonly EditBusinessTab[] = ['details', 'appointments', 'serv
     LucideStore,
     LucideCalendar,
     LucideBriefcase,
-    LucideTrash2,
+    LucideEye,
+    LucideEyeOff,
+    LucideTrash,
     LucideUsers,
     BusinessRegistrationComponent,
     AppointmentsComponent,
@@ -130,11 +134,17 @@ export class EditBusinessDetailsComponent {
 
   readonly confirmingDeleteBusiness = signal(false);
   readonly deleteConfirmName = signal('');
+  readonly deletePassword = signal('');
+  readonly showDeletePassword = signal(false);
   readonly deletingBusiness = signal(false);
   readonly deleteBusinessError = signal<string | null>(null);
   readonly canConfirmDeleteBusiness = computed(() => {
     const expected = this.businessName().trim();
-    return expected.length > 0 && this.deleteConfirmName().trim() === expected;
+    return (
+      expected.length > 0 &&
+      this.deleteConfirmName().trim() === expected &&
+      this.deletePassword().trim().length > 0
+    );
   });
 
   readonly services = signal<ManagedService[]>([]);
@@ -201,6 +211,8 @@ export class EditBusinessDetailsComponent {
         this.serviceMutationError.set(null);
         this.confirmingDeleteBusiness.set(false);
         this.deleteConfirmName.set('');
+        this.deletePassword.set('');
+        this.showDeletePassword.set(false);
         this.deletingBusiness.set(false);
         this.deleteBusinessError.set(null);
       });
@@ -397,6 +409,8 @@ export class EditBusinessDetailsComponent {
   startDeleteBusiness(): void {
     this.confirmingDeleteBusiness.set(true);
     this.deleteConfirmName.set('');
+    this.deletePassword.set('');
+    this.showDeletePassword.set(false);
     this.deleteBusinessError.set(null);
   }
 
@@ -404,6 +418,8 @@ export class EditBusinessDetailsComponent {
     if (this.deletingBusiness()) return;
     this.confirmingDeleteBusiness.set(false);
     this.deleteConfirmName.set('');
+    this.deletePassword.set('');
+    this.showDeletePassword.set(false);
     this.deleteBusinessError.set(null);
   }
 
@@ -419,6 +435,15 @@ export class EditBusinessDetailsComponent {
     this.deleteBusinessError.set(null);
   }
 
+  onDeletePasswordInput(event: Event): void {
+    this.deletePassword.set((event.target as HTMLInputElement).value);
+    this.deleteBusinessError.set(null);
+  }
+
+  toggleDeletePasswordVisibility(): void {
+    this.showDeletePassword.update((v) => !v);
+  }
+
   confirmDeleteBusiness(): void {
     const biz = this.business();
     if (!biz || this.deletingBusiness() || !this.canConfirmDeleteBusiness()) return;
@@ -426,7 +451,10 @@ export class EditBusinessDetailsComponent {
     this.deletingBusiness.set(true);
     this.deleteBusinessError.set(null);
 
-    this.businessService.deleteBusiness(biz.id).subscribe({
+    forkJoin([
+      this.businessService.deleteBusiness(biz.id, this.deletePassword()),
+      timer(900),
+    ]).subscribe({
       next: () => {
         this.deletingBusiness.set(false);
         this.discoveryService.refresh();

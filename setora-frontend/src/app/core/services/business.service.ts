@@ -131,8 +131,8 @@ export class BusinessService {
     );
   }
 
-  deleteBusiness(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
+  deleteBusiness(id: number, currentPassword: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`, { body: { currentPassword } }).pipe(
       tap(() => {
         if (this.current()?.id === id) {
           this.setCurrent(null);
