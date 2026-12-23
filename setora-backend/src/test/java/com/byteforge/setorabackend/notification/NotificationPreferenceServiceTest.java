@@ -135,6 +135,34 @@ class NotificationPreferenceServiceTest {
         verifyNoInteractions(preferenceRepository);
     }
 
+    @Test
+    void enabledDeliveries_inAppOnlyKindNothingSaved_returnsNoChannel() {
+        when(preferenceRepository.findByUserId(USER_ID)).thenReturn(List.of());
+
+        assertEquals(
+                EnumSet.noneOf(DeliveryChannel.class),
+                preferenceService.enabledDeliveries(USER_ID, NotificationKind.REVIEW_RECEIVED));
+    }
+
+    @Test
+    void enabledDeliveries_refundReceivedNothingSaved_returnsEmailOnly() {
+        when(preferenceRepository.findByUserId(USER_ID)).thenReturn(List.of());
+
+        assertEquals(
+                EnumSet.of(DeliveryChannel.EMAIL),
+                preferenceService.enabledDeliveries(USER_ID, NotificationKind.REFUND_RECEIVED));
+    }
+
+    @Test
+    void enabledDeliveries_inAppOnlyKindEmailSaved_returnsEmail() {
+        when(preferenceRepository.findByUserId(USER_ID))
+                .thenReturn(List.of(saved(NotificationKind.REVIEW_RECEIVED, DeliveryChannel.EMAIL, true)));
+
+        assertEquals(
+                EnumSet.of(DeliveryChannel.EMAIL),
+                preferenceService.enabledDeliveries(USER_ID, NotificationKind.REVIEW_RECEIVED));
+    }
+
     // endregion
 
     // region helpers

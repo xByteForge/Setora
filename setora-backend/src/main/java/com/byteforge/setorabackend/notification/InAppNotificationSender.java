@@ -1,7 +1,9 @@
 package com.byteforge.setorabackend.notification;
 
+import com.byteforge.setorabackend.notification.dtos.NotificationMapper;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class InAppNotificationSender implements NotificationSender {
 
     private final NotificationRepository notificationRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     // called after the action's transaction committed, so it needs a transaction of its own
     @Override
@@ -29,6 +32,10 @@ public class InAppNotificationSender implements NotificationSender {
         notification.setBody(message.body());
         notification.setCreatedAt(Instant.now());
 
-        notificationRepository.save(notification);
+        Notification saved = notificationRepository.save(notification);
+
+        // pushed live by LiveNotificationPusher once this transaction commits
+        eventPublisher.publishEvent(
+                new NotificationSaved(message.recipientUserId(), NotificationMapper.toResponseDto(saved)));
     }
 }

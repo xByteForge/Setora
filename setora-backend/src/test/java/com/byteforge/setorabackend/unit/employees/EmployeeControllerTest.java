@@ -27,6 +27,7 @@ import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +35,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -54,7 +59,18 @@ class EmployeeControllerTest {
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        mockMvc = MockMvcBuilders.standaloneSetup(employeeController).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(employeeController)
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+                .build();
+
+        Jwt jwt =
+                Jwt.withTokenValue("token").header("alg", "none").subject("100").build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -162,7 +178,7 @@ class EmployeeControllerTest {
                 LocalTime.of(13, 0));
         CreateSlotResponse response = new CreateSlotResponse(slotResponse, List.of());
 
-        when(employeeService.createUnavailableSlot(eq(employeeId), any(UnavailableSlotRequest.class)))
+        when(employeeService.createUnavailableSlot(eq(employeeId), any(UnavailableSlotRequest.class), eq(100)))
                 .thenReturn(response);
 
         mockMvc.perform(post("/api/employees/{employeeId}/unavailable-slots", employeeId)
@@ -173,7 +189,7 @@ class EmployeeControllerTest {
                 .andExpect(jsonPath("$.slot.employeeId").value(employeeId))
                 .andExpect(jsonPath("$.cancelledAppointmentIds").isEmpty());
 
-        verify(employeeService).createUnavailableSlot(eq(employeeId), any(UnavailableSlotRequest.class));
+        verify(employeeService).createUnavailableSlot(eq(employeeId), any(UnavailableSlotRequest.class), eq(100));
     }
 
     @Test

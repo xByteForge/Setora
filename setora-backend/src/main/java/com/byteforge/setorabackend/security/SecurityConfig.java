@@ -62,6 +62,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/uploads/businesses/**")
                         .permitAll()
 
+                        // WebSocket handshake: browsers cannot send headers here, so the token is checked
+                        // on the STOMP CONNECT frame instead (JwtStompChannelInterceptor)
+                        .requestMatchers("/ws", "/ws/**")
+                        .permitAll()
+
                         // public authentication endpoints
 
                         .requestMatchers(

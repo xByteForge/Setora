@@ -3,20 +3,24 @@ package com.byteforge.setorabackend.notification;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import com.byteforge.setorabackend.appointment.AppointmentService;
+import com.byteforge.setorabackend.appointment.Appointment;
 import com.byteforge.setorabackend.appointment.AppointmentStatus;
-import com.byteforge.setorabackend.appointment.PaymentMethod;
-import com.byteforge.setorabackend.appointment.dtos.AppointmentResponseDto;
 import com.byteforge.setorabackend.appointment.events.AppointmentSnapshot;
+import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.common.event.ActionType;
 import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.common.event.NoOpTransactionManager;
+import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.notification.delivery.DeliveryChannel;
 import com.byteforge.setorabackend.notification.preference.NotificationPreferenceService;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
+import com.byteforge.setorabackend.user.User;
+import com.byteforge.setorabackend.user.UserService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.EnumSet;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,16 +48,16 @@ class NotificationTransactionTest {
     private NotificationSender notificationSender;
 
     @Autowired
-    private AppointmentService appointmentService;
+    private NotificationRepository notificationRepository;
 
     @Autowired
     private NotificationPreferenceService preferenceService;
 
     @BeforeEach
     void setUp() {
-        reset(notificationSender, appointmentService, preferenceService);
-        when(appointmentService.getAppointmentById(APPOINTMENT_ID)).thenReturn(contact());
-        when(preferenceService.enabledDeliveries(100, NotificationKind.BOOKING_CONFIRMED))
+        reset(notificationSender, notificationRepository, preferenceService);
+        when(notificationRepository.findAppointmentWithParties(APPOINTMENT_ID)).thenReturn(Optional.of(appointment()));
+        when(preferenceService.enabledDeliveries(any(), any(NotificationKind.class)))
                 .thenReturn(EnumSet.of(DeliveryChannel.EMAIL));
     }
 
@@ -63,7 +67,7 @@ class NotificationTransactionTest {
     void onDomainEvent_transactionCommits_sendsNotification() {
         transactionTemplate.executeWithoutResult(status -> eventPublisher.publishEvent(event()));
 
-        verify(notificationSender, times(1)).send(any(NotificationMessage.class));
+        verify(notificationSender, atLeastOnce()).send(any(NotificationMessage.class));
     }
 
     @Test
@@ -97,26 +101,30 @@ class NotificationTransactionTest {
                         BigDecimal.valueOf(60)));
     }
 
-    private AppointmentResponseDto contact() {
-        return new AppointmentResponseDto(
-                APPOINTMENT_ID,
-                1,
-                10,
-                "Haircut",
-                45,
-                100,
-                "Maria Popescu",
-                "+40722334455",
-                "maria@example.com",
-                20,
-                "George Ionescu",
-                LocalDate.of(2026, 12, 1),
-                LocalTime.of(10, 0),
-                LocalTime.of(10, 45),
-                AppointmentStatus.CONFIRMED,
-                BigDecimal.valueOf(60),
-                PaymentMethod.PHYSICAL,
-                null);
+    private Appointment appointment() {
+        Business business = new Business();
+        business.setOwner(user(30));
+
+        ServiceItem service = new ServiceItem();
+        service.setBusiness(business);
+
+        Employee employee = new Employee();
+        employee.setUser(user(50));
+        employee.setBusiness(business);
+
+        Appointment appointment = new Appointment();
+        appointment.setId(APPOINTMENT_ID);
+        appointment.setClient(user(100));
+        appointment.setEmployee(employee);
+        appointment.setServiceItem(service);
+        return appointment;
+    }
+
+    private User user(int id) {
+        User user = new User();
+        user.setId(id);
+        user.setEmail("user" + id + "@example.com");
+        return user;
     }
 
     @Configuration
@@ -129,8 +137,13 @@ class NotificationTransactionTest {
         }
 
         @Bean
-        AppointmentService appointmentService() {
-            return mock(AppointmentService.class);
+        NotificationRepository notificationRepository() {
+            return mock(NotificationRepository.class);
+        }
+
+        @Bean
+        UserService userService() {
+            return mock(UserService.class);
         }
 
         @Bean
@@ -140,11 +153,16 @@ class NotificationTransactionTest {
 
         @Bean
         NotificationListener notificationListener(
-                AppointmentService appointmentService,
+                NotificationRepository notificationRepository,
+                UserService userService,
                 NotificationPreferenceService preferenceService,
                 NotificationSender notificationSender) {
             return new NotificationListener(
-                    appointmentService, preferenceService, new NotificationMessageFactory(), notificationSender);
+                    notificationRepository,
+                    userService,
+                    preferenceService,
+                    new NotificationMessageFactory(),
+                    notificationSender);
         }
 
         @Bean

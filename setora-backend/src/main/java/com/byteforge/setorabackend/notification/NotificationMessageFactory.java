@@ -1,47 +1,83 @@
 package com.byteforge.setorabackend.notification;
 
-import com.byteforge.setorabackend.appointment.dtos.AppointmentResponseDto;
 import com.byteforge.setorabackend.appointment.events.AppointmentSnapshot;
+import com.byteforge.setorabackend.common.event.ActionType;
+import com.byteforge.setorabackend.common.event.DomainEvent;
+import com.byteforge.setorabackend.employees.events.EmployeeSnapshot;
 import com.byteforge.setorabackend.notification.delivery.DeliveryChannel;
+import com.byteforge.setorabackend.payment.events.RefundSnapshot;
+import com.byteforge.setorabackend.review.events.ReviewSnapshot;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
-/** Builds the text of a notification; one template per kind. */
+/** Builds the text of a notification for one recipient: an intro line, then one "Label: value" per line. */
 @Component
 public class NotificationMessageFactory {
 
     public NotificationMessage create(
-            NotificationKind kind,
-            AppointmentSnapshot appointment,
-            AppointmentResponseDto contact,
-            Set<DeliveryChannel> deliveries) {
+            NotificationKind kind, DomainEvent event, Recipient recipient, Set<DeliveryChannel> deliveries) {
+        String body =
+                switch (event.payload()) {
+                    case AppointmentSnapshot appointment -> describeAppointment(kind, appointment, recipient.client());
+                    case ReviewSnapshot review -> describeReview(review);
+                    case EmployeeSnapshot employee -> describeEmployment(event.type(), employee);
+                    case RefundSnapshot refund -> describeRefund(refund);
+                    default -> throw new IllegalArgumentException("Unsupported payload for " + event.type());
+                };
+
         return new NotificationMessage(
-                contact.clientId(),
-                contact.clientEmail(),
-                contact.clientPhone(),
-                kind,
-                kind.getTitle(),
-                intro(kind) + "\n" + describe(appointment),
-                deliveries);
+                recipient.userId(), recipient.email(), recipient.phone(), kind, kind.getTitle(), body, deliveries);
     }
 
-    private String intro(NotificationKind kind) {
+    private String describeAppointment(NotificationKind kind, AppointmentSnapshot appointment, boolean forClient) {
+        String intro = forClient ? clientIntro(kind) : staffIntro(kind, appointment);
+        String client = forClient ? "" : "Client: %s\n".formatted(appointment.clientName());
+
+        return intro + "\n" + client
+                + "Service: %s\nBusiness: %s\nEmployee: %s\nDate: %s\nTime: %s - %s"
+                        .formatted(
+                                appointment.serviceName(),
+                                appointment.businessName(),
+                                appointment.employeeName(),
+                                appointment.date(),
+                                appointment.startTime(),
+                                appointment.endTime());
+    }
+
+    private String clientIntro(NotificationKind kind) {
         return switch (kind) {
             case BOOKING_CONFIRMED -> "Your booking is confirmed.";
             case BOOKING_CANCELLED -> "Your booking was cancelled.";
+            case BOOKING_UPDATED -> "Your booking details were updated.";
             case REMINDER -> "Reminder, your appointment starts soon.";
+            default -> kind.getTitle() + ".";
         };
     }
 
-    // one "Label: value" per line, so every channel can lay the details out
-    private String describe(AppointmentSnapshot appointment) {
-        return "Service: %s\nBusiness: %s\nEmployee: %s\nDate: %s\nTime: %s - %s"
-                .formatted(
-                        appointment.serviceName(),
-                        appointment.businessName(),
-                        appointment.employeeName(),
-                        appointment.date(),
-                        appointment.startTime(),
-                        appointment.endTime());
+    private String staffIntro(NotificationKind kind, AppointmentSnapshot appointment) {
+        return switch (kind) {
+            case BOOKING_CONFIRMED -> "New booking from %s.".formatted(appointment.clientName());
+            case BOOKING_CANCELLED -> "A booking was cancelled.";
+            case BOOKING_UPDATED -> "A booking was updated.";
+            default -> kind.getTitle() + ".";
+        };
+    }
+
+    private String describeReview(ReviewSnapshot review) {
+        String text = "%s received a new review.\nService: %s\nRating: %d/5"
+                .formatted(review.businessName(), review.serviceName(), review.rating());
+        return review.content() == null ? text : text + "\nReview: " + review.content();
+    }
+
+    private String describeRefund(RefundSnapshot refund) {
+        return "You received a refund for your booking.\nAmount: %s\nService: %s\nBusiness: %s\nDate: %s"
+                .formatted(refund.amount(), refund.serviceName(), refund.businessName(), refund.appointmentDate());
+    }
+
+    private String describeEmployment(ActionType type, EmployeeSnapshot employee) {
+        String intro = type == ActionType.EMPLOYEE_REMOVED
+                ? "You were removed from the employees of %s."
+                : "You were added as an employee of %s.";
+        return intro.formatted(employee.businessName()) + "\nBusiness: " + employee.businessName();
     }
 }

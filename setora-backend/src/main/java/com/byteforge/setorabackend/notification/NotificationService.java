@@ -5,6 +5,7 @@ import com.byteforge.setorabackend.notification.dtos.NotificationMapper;
 import com.byteforge.setorabackend.notification.dtos.NotificationResponseDto;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -20,14 +21,18 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
 
     @Transactional(readOnly = true)
-    public PagedModel<NotificationResponseDto> getMyNotifications(int userId, PaginationParams pageParams) {
+    public PagedModel<NotificationResponseDto> getMyNotifications(
+            int userId, PaginationParams pageParams, boolean unreadOnly) {
         Pageable newestFirst = PageRequest.of(
                 pageParams.page(),
                 pageParams.size(),
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
 
-        return new PagedModel<>(
-                notificationRepository.findByRecipientId(userId, newestFirst).map(NotificationMapper::toResponseDto));
+        Page<Notification> notifications = unreadOnly
+                ? notificationRepository.findByRecipientIdAndReadFalse(userId, newestFirst)
+                : notificationRepository.findByRecipientId(userId, newestFirst);
+
+        return new PagedModel<>(notifications.map(NotificationMapper::toResponseDto));
     }
 
     @Transactional(readOnly = true)
