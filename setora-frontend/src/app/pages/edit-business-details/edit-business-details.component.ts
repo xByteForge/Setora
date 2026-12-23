@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   HostListener,
   computed,
   effect,
@@ -10,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { distinctUntilChanged, forkJoin, map, of, switchMap, tap, timer } from 'rxjs';
 import {
@@ -101,6 +102,7 @@ const VALID_TABS: readonly EditBusinessTab[] = ['details', 'appointments', 'serv
 export class EditBusinessDetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly businessService = inject(BusinessService);
   private readonly discoveryService = inject(BusinessDiscoveryService);
   private readonly toast = inject(ToastService);
@@ -451,26 +453,33 @@ export class EditBusinessDetailsComponent {
     this.deletingBusiness.set(true);
     this.deleteBusinessError.set(null);
 
-    forkJoin([
-      this.businessService.deleteBusiness(biz.id, this.deletePassword()),
-      timer(900),
-    ]).subscribe({
-      next: () => {
-        this.deletingBusiness.set(false);
-        this.discoveryService.refresh();
-        this.toast.show('EDIT_BUSINESS.DELETE.SUCCESS_TOAST');
-        void this.router.navigate(['/my-businesses']);
-      },
-      error: (error: unknown) => {
-        this.deletingBusiness.set(false);
-        this.deleteBusinessError.set(
-          this.serviceErrorMessage(
-            error,
-            this.transloco.translate('EDIT_BUSINESS.DELETE.ERROR_FALLBACK'),
-          ),
-        );
-      },
-    });
+    forkJoin([this.businessService.deleteBusiness(biz.id, this.deletePassword()), timer(900)])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.deletingBusiness.set(false);
+          this.confirmingDeleteBusiness.set(false);
+          this.discoveryService.refresh();
+          this.toast.show('EDIT_BUSINESS.DELETE.SUCCESS_TOAST');
+          void this.router.navigate(['/my-businesses']);
+        },
+        error: (error: unknown) => {
+          this.deletingBusiness.set(false);
+          this.deleteBusinessError.set(this.deleteBusinessErrorMessage(error));
+        },
+      });
+  }
+
+  private deleteBusinessErrorMessage(error: unknown): string {
+    const fallback = this.transloco.translate('EDIT_BUSINESS.DELETE.ERROR_FALLBACK');
+    if (!(error instanceof ApiError)) return fallback;
+    if (error.status === 401)
+      return this.transloco.translate('EDIT_BUSINESS.DELETE.ERROR_UNAUTHORIZED');
+    if (error.status === 403)
+      return this.transloco.translate('EDIT_BUSINESS.DELETE.ERROR_FORBIDDEN');
+    if (error.status === 404)
+      return this.transloco.translate('EDIT_BUSINESS.DELETE.ERROR_NOT_FOUND');
+    return error.message.startsWith('ERRORS.') ? fallback : error.message;
   }
 
   onServicePageChanged(page: number): void {

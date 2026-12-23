@@ -776,11 +776,13 @@
       "PASSWORD_LABEL": "Current password",
       "PASSWORD_PLACEHOLDER": "Enter your current password",
       "CONFIRM_BUTTON": "Permanently delete business",
-      "DELETING": "Deleting...",
       "LOADING_TITLE": "Deleting {{name}}…",
       "LOADING_SUBTITLE": "Removing services, appointments, reviews, and photos. Please wait.",
       "SUCCESS_TOAST": "Business deleted successfully.",
-      "ERROR_FALLBACK": "Failed to delete business. Please try again."
+      "ERROR_FALLBACK": "Failed to delete business. Please try again.",
+      "ERROR_UNAUTHORIZED": "Your session has expired. Please sign in again.",
+      "ERROR_FORBIDDEN": "You are not allowed to delete this business.",
+      "ERROR_NOT_FOUND": "This business was not found."
     },
     "SERVICES": {
       "TITLE": "Services",
