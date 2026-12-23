@@ -777,6 +777,8 @@
       "PASSWORD_PLACEHOLDER": "Introdu parola curentă",
       "CONFIRM_BUTTON": "Șterge definitiv afacerea",
       "DELETING": "Se șterge...",
+      "LOADING_TITLE": "Se șterge {{name}}…",
+      "LOADING_SUBTITLE": "Se elimină serviciile, programările, recenziile și fotografiile. Te rugăm să aștepți.",
       "SUCCESS_TOAST": "Afacerea a fost ștearsă cu succes.",
       "ERROR_FALLBACK": "Afacerea nu a putut fi ștearsă. Încearcă din nou."
     },

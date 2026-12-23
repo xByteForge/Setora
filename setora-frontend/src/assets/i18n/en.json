@@ -777,6 +777,8 @@
       "PASSWORD_PLACEHOLDER": "Enter your current password",
       "CONFIRM_BUTTON": "Permanently delete business",
       "DELETING": "Deleting...",
+      "LOADING_TITLE": "Deleting {{name}}…",
+      "LOADING_SUBTITLE": "Removing services, appointments, reviews, and photos. Please wait.",
       "SUCCESS_TOAST": "Business deleted successfully.",
       "ERROR_FALLBACK": "Failed to delete business. Please try again."
     },
