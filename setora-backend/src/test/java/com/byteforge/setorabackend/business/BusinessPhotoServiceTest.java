@@ -162,6 +162,15 @@ class BusinessPhotoServiceTest {
         verify(fileStorageService).deleteAllQuietly(keys);
     }
 
+    @Test
+    void deleteAllByUrlsQuietly_delegatesToStorageService() {
+        List<String> urls = List.of("/uploads/businesses/key-1.jpg");
+
+        businessPhotoService.deleteAllByUrlsQuietly(urls);
+
+        verify(fileStorageService).deleteByPublicUrlsQuietly(urls);
+    }
+
     // helpers
     private MultipartFile createPhoto(String filename) {
         return new MockMultipartFile("photos", filename, "image/jpeg", new byte[] {1, 2, 3});
