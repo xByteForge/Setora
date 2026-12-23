@@ -924,7 +924,14 @@
     "LATITUDE": "Latitude",
     "LONGITUDE": "Longitude",
     "REVIEW_SUBMITTED": "Your review has been submitted.",
-    "REVIEW_SUBMIT_ERROR": "Could not submit your review. Please try again."
+    "REVIEW_SUBMIT_ERROR": "Could not submit your review. Please try again.",
+    "DELETE_REVIEW": "Delete",
+    "DELETE_REVIEW_ARIA": "Delete review",
+    "DELETE_REVIEW_TITLE": "Delete review?",
+    "DELETE_REVIEW_MESSAGE": "Are you sure you want to delete this review? You will be able to review this appointment again.",
+    "DELETE_REVIEW_CONFIRM": "Delete",
+    "REVIEW_DELETED": "Your review has been deleted.",
+    "REVIEW_DELETE_ERROR": "Could not delete your review. Please try again."
   },
   "SAVED": {
     "TITLE": "Saved Businesses",

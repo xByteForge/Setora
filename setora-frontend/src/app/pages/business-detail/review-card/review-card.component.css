@@ -28,10 +28,51 @@ h3 {
   font-size: 14px;
   color: var(--ink);
 }
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
 .meta {
   margin: 0;
   color: var(--text-secondary);
   font-size: 12px;
+}
+
+.delete-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--status-cancelled);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.delete-btn:hover:not(:disabled) {
+  background: var(--appt-cancelled-bg);
+  border-color: var(--appt-cancelled-border);
+}
+
+.delete-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.delete-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
 }
 
 .stars {

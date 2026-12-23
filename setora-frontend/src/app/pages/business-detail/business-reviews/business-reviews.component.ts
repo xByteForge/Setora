@@ -31,8 +31,11 @@ export class BusinessReviewsComponent {
   readonly bookings = input<ReviewableBooking[]>([]);
   readonly hasMore = input(false);
   readonly loadingMore = input(false);
+  readonly currentUserId = input<number | null>(null);
+  readonly deletingReviewId = input<number | null>(null);
 
   readonly submitReview = output<NewReview>();
+  readonly deleteReview = output<Review>();
   readonly loadMore = output<void>();
 
   readonly levels = STAR_LEVELS;
