@@ -776,11 +776,13 @@
       "PASSWORD_LABEL": "Parola curentă",
       "PASSWORD_PLACEHOLDER": "Introdu parola curentă",
       "CONFIRM_BUTTON": "Șterge definitiv afacerea",
-      "DELETING": "Se șterge...",
       "LOADING_TITLE": "Se șterge {{name}}…",
       "LOADING_SUBTITLE": "Se elimină serviciile, programările, recenziile și fotografiile. Te rugăm să aștepți.",
       "SUCCESS_TOAST": "Afacerea a fost ștearsă cu succes.",
-      "ERROR_FALLBACK": "Afacerea nu a putut fi ștearsă. Încearcă din nou."
+      "ERROR_FALLBACK": "Afacerea nu a putut fi ștearsă. Încearcă din nou.",
+      "ERROR_UNAUTHORIZED": "Sesiunea a expirat. Te rugăm să te autentifici din nou.",
+      "ERROR_FORBIDDEN": "Nu ai permisiunea să ștergi această afacere.",
+      "ERROR_NOT_FOUND": "Această afacere nu a fost găsită."
     },
     "SERVICES": {
       "TITLE": "Servicii",
