@@ -210,7 +210,9 @@ export class BusinessDiscoveryService {
       .subscribe((data) => this.categoryList.set(data));
 
     this.http
-      .get<ServiceType[]>(`${this.apiBase}/services/types`)
+      .get<ServiceType[]>(`${this.apiBase}/services/types`, {
+        params: new HttpParams().set('onlyUsed', true),
+      })
       .subscribe((data) => this.serviceTypeList.set(data));
   }
 
