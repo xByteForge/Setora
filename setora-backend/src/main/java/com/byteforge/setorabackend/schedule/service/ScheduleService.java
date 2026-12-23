@@ -9,6 +9,7 @@ import com.byteforge.setorabackend.employees.model.UnavailableSlot;
 import com.byteforge.setorabackend.employees.model.WorkSchedule;
 import com.byteforge.setorabackend.employees.repository.UnavailableSlotRepository;
 import com.byteforge.setorabackend.employees.repository.WorkScheduleRepository;
+import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.schedule.dtos.EmployeeScheduleDto;
 import com.byteforge.setorabackend.schedule.mapper.ScheduleMapper;
 import java.time.Instant;
@@ -34,6 +35,9 @@ public class ScheduleService {
 
     @Transactional(readOnly = true)
     public List<EmployeeScheduleDto> getBusinessSchedules(Integer businessId, Instant start, Instant end) {
+        if (businessId <= 0) {
+            throw new InvalidInputException("Business id must be positive");
+        }
         Business business = businessService.findById(businessId);
 
         ZoneId zoneId = business.getTimezone();
