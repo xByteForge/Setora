@@ -8,6 +8,8 @@ public record SubscriptionTransactionResponseDto(
         String currency,
         String status,
         String billingReason,
+        String plan,
+        String billingCycle,
         String invoiceUrl,
         String invoicePdfUrl,
         Instant periodStart,

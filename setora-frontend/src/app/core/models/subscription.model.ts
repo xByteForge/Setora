@@ -36,7 +36,8 @@ export interface PaymentMethodInfo {
   holderName: string;
 }
 
-export type TransactionKind = 'RENEWAL' | 'UPGRADE' | 'DOWNGRADE' | 'CYCLE_SWITCH' | 'INITIAL';
+export type TransactionKind =
+  'INITIAL' | 'RENEWAL' | 'UPGRADE' | 'DOWNGRADE' | 'CYCLE_SWITCH' | 'PLAN_UPDATE';
 
 export interface BillingTransaction {
   id: string;

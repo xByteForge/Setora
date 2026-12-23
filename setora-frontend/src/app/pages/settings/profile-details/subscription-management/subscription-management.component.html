@@ -130,7 +130,7 @@
       </div>
 
       <!-- Cancellation notice -->
-      @if (isCancellationScheduled() || isCancelled()) {
+      @if (!isFreePlan() && (isCancellationScheduled() || isCancelled())) {
         <div class="status-banner status-banner--cancelled" role="status">
           <div class="status-banner__text">
             <p class="status-banner__title">
@@ -194,7 +194,14 @@
             {{ t('SETTINGS.SUBSCRIPTION.FIELDS.NEXT_BILLING_DATE') }}
           </dt>
 
-          @if (sub.nextBillingDate) {
+          @if (isFreePlan()) {
+            <dd class="meta-item__value meta-item__value--muted">
+              {{ t('SETTINGS.SUBSCRIPTION.FIELDS.NO_CHARGE') }}
+            </dd>
+            <dd class="meta-item__hint">
+              {{ t('SETTINGS.SUBSCRIPTION.FIELDS.FREE_PLAN_HINT') }}
+            </dd>
+          } @else if (sub.nextBillingDate) {
             <dd class="meta-item__value">{{ formatDate(sub.nextBillingDate) }}</dd>
             <dd class="meta-item__hint">
               {{
@@ -213,13 +220,6 @@
                   date: formatDate(sub.currentPeriodEnd),
                 })
               }}
-            </dd>
-          } @else if (isFreePlan()) {
-            <dd class="meta-item__value meta-item__value--muted">
-              {{ t('SETTINGS.SUBSCRIPTION.FIELDS.NO_CHARGE') }}
-            </dd>
-            <dd class="meta-item__hint">
-              {{ t('SETTINGS.SUBSCRIPTION.FIELDS.FREE_PLAN_HINT') }}
             </dd>
           } @else {
             <dd class="meta-item__value meta-item__value--muted">
@@ -296,10 +296,10 @@
           </p>
 
           <p class="row__value">
-            @if (isCancellationScheduled() || isCancelled()) {
-              {{ t('SETTINGS.SUBSCRIPTION.AUTORENEW.HINT_CANCELLED') }}
-            } @else if (isFreePlan()) {
+            @if (isFreePlan()) {
               {{ t('SETTINGS.SUBSCRIPTION.AUTORENEW.HINT_FREE') }}
+            } @else if (isCancellationScheduled() || isCancelled()) {
+              {{ t('SETTINGS.SUBSCRIPTION.AUTORENEW.HINT_CANCELLED') }}
             } @else if (sub.autoRenew && sub.nextBillingDate) {
               {{
                 t('SETTINGS.SUBSCRIPTION.AUTORENEW.HINT_ON', {
@@ -603,7 +603,7 @@
             role="radiogroup"
             [attr.aria-label]="t('SETTINGS.SUBSCRIPTION.MODAL.CHOOSE_PLAN')"
           >
-            @for (plan of plans; track plan.id) {
+            @for (plan of plans(); track plan.id) {
               <button
                 type="button"
                 role="radio"
@@ -704,7 +704,28 @@
             }
           </div>
 
-          @if (downgradeViolations().length > 0 && changeDirection() !== 'same') {
+          <!-- Upgrade warning: informational only, does not block the upgrade -->
+          @if (changeDirection() === 'upgrade' && planLimitWarnings().length > 0) {
+            <div class="downgrade-blocked" role="status">
+              <p class="downgrade-blocked__title">
+                {{ t('SETTINGS.SUBSCRIPTION.MODAL.UPGRADE_LIMIT_WARNING_TITLE') }}
+              </p>
+              <p class="downgrade-blocked__body">
+                {{ t('SETTINGS.SUBSCRIPTION.MODAL.UPGRADE_LIMIT_WARNING_BODY') }}
+              </p>
+              <ul class="downgrade-blocked__list">
+                @for (v of planLimitWarnings(); track v.key) {
+                  <li>
+                    <strong>{{ t(v.labelKey) }}</strong>: {{ formatNumber(v.used) }} /
+                    {{ formatNumber(v.limit) }}
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <!-- Downgrade warning: blocks the downgrade -->
+          @if (changeDirection() === 'downgrade' && downgradeViolations().length > 0) {
             <div class="downgrade-blocked" role="alert">
               <p class="downgrade-blocked__title">
                 {{ t('SETTINGS.SUBSCRIPTION.MODAL.DOWNGRADE_BLOCKED_TITLE') }}
@@ -731,7 +752,7 @@
             <div class="plan-modal__summary">
               @if (changeDirection() === 'same') {
                 <span>{{ t('SETTINGS.SUBSCRIPTION.MODAL.NO_CHANGE') }}</span>
-              } @else if (downgradeViolations().length > 0) {
+              } @else if (changeDirection() === 'downgrade' && downgradeViolations().length > 0) {
                 <span class="plan-modal__summary-blocked">
                   {{ t('SETTINGS.SUBSCRIPTION.MODAL.DOWNGRADE_BLOCKED_SUMMARY') }}
                 </span>

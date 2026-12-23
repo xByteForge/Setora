@@ -34,8 +34,6 @@ import {
   SubscriptionPlanId,
   UsageResourceKey,
   exceedsPlanLimits,
-  getPlanById,
-  getPlanPrice,
 } from '../../../../core/models/subscription.model';
 import { User } from '../../../../core/models/user.model';
 import { BusinessService } from '../../../../core/services/business.service';
@@ -220,10 +218,12 @@ export class SubscriptionManagementComponent {
     ),
   );
 
-  readonly selectedPlan = computed<SubscriptionPlan>(() => getPlanById(this.selectedPlanId()));
+  readonly selectedPlan = computed<SubscriptionPlan>(() =>
+    this.subscriptionService.getPlan(this.selectedPlanId()),
+  );
 
   readonly selectedPlanPrice = computed(() =>
-    getPlanPrice(this.selectedPlan(), this.selectedCycle()),
+    this.subscriptionService.getPlanPrice(this.selectedPlan(), this.selectedCycle()),
   );
 
   readonly changeDirection = computed<PlanChangeDirection>(() => {
@@ -244,68 +244,40 @@ export class SubscriptionManagementComponent {
       return 'cycle';
     }
 
-    const currentPlan = getPlanById(sub.planId);
-    const targetPlan = getPlanById(targetId);
-
-    return targetPlan.monthlyPrice > currentPlan.monthlyPrice ? 'upgrade' : 'downgrade';
+    return this.getPlanRank(targetId) > this.getPlanRank(sub.planId) ? 'upgrade' : 'downgrade';
   });
 
   readonly downgradeViolations = computed<PlanLimitViolation[]>(() => {
-    const plan = this.selectedPlan();
-    const usage = this.effectiveUsage();
-    const violations: PlanLimitViolation[] = [];
-
-    if (usage.employees > plan.limits.employees) {
-      violations.push({
-        key: 'employees',
-        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.EMPLOYEES',
-        used: usage.employees,
-        limit: plan.limits.employees,
-      });
+    if (this.changeDirection() !== 'downgrade') {
+      return [];
     }
 
-    if (usage.activeServices > plan.limits.activeServices) {
-      violations.push({
-        key: 'activeServices',
-        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.ACTIVE_SERVICES',
-        used: usage.activeServices,
-        limit: plan.limits.activeServices,
-      });
-    }
-
-    if (usage.monthlyBookings > plan.limits.monthlyBookings) {
-      violations.push({
-        key: 'monthlyBookings',
-        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.MONTHLY_BOOKINGS',
-        used: usage.monthlyBookings,
-        limit: plan.limits.monthlyBookings,
-      });
-    }
-
-    if (usage.businesses > plan.limits.businesses) {
-      violations.push({
-        key: 'businesses',
-        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.BUSINESSES',
-        used: usage.businesses,
-        limit: plan.limits.businesses,
-      });
-    }
-
-    return violations;
+    return this.getPlanLimitViolations(this.selectedPlan());
   });
 
-  readonly canConfirmPlanChange = computed(
-    () =>
-      this.changeDirection() !== 'same' &&
-      this.downgradeViolations().length === 0 &&
-      !this.actionLoading(),
-  );
+  readonly planLimitWarnings = computed<PlanLimitViolation[]>(() => {
+    if (this.changeDirection() !== 'upgrade') {
+      return [];
+    }
+
+    return this.getPlanLimitViolations(this.selectedPlan());
+  });
+
+  readonly canConfirmPlanChange = computed(() => {
+    const direction = this.changeDirection();
+
+    return (
+      direction !== 'same' &&
+      (direction !== 'downgrade' || this.downgradeViolations().length === 0) &&
+      !this.actionLoading()
+    );
+  });
 
   constructor() {
     effect((onCleanup) => {
       const currentUser = this.user();
 
-      this.subscriptionService.loadForUser(currentUser);
+      this.subscriptionService.loadForUser();
 
       const request = this.businessService.ensureOwnedStatus(currentUser.id).subscribe();
 
@@ -478,11 +450,19 @@ export class SubscriptionManagementComponent {
   }
 
   isPlanBlocked(plan: SubscriptionPlan): boolean {
-    return !this.isCurrentSelection(plan) && exceedsPlanLimits(this.effectiveUsage(), plan);
+    const currentPlanId = this.subscriptionService.subscription()?.planId ?? 'free';
+
+    const isDowngrade = this.getPlanRank(plan.id) < this.getPlanRank(currentPlanId);
+
+    return (
+      !this.isCurrentSelection(plan) &&
+      isDowngrade &&
+      exceedsPlanLimits(this.effectiveUsage(), plan)
+    );
   }
 
   planPriceForSelectedCycle(plan: SubscriptionPlan): number {
-    return getPlanPrice(plan, this.selectedCycle());
+    return this.subscriptionService.getPlanPrice(plan, this.selectedCycle());
   }
 
   planMonthlyEquivalent(plan: SubscriptionPlan): number {
@@ -510,9 +490,7 @@ export class SubscriptionManagementComponent {
         : 'SETTINGS.SUBSCRIPTION.MODAL.SWITCH_MONTHLY';
     }
 
-    const current = getPlanById(sub.planId);
-
-    return plan.monthlyPrice > current.monthlyPrice
+    return this.getPlanRank(plan.id) > this.getPlanRank(sub.planId)
       ? 'SETTINGS.SUBSCRIPTION.MODAL.UPGRADE'
       : 'SETTINGS.SUBSCRIPTION.MODAL.DOWNGRADE';
   }
@@ -567,11 +545,60 @@ export class SubscriptionManagementComponent {
   }
 
   getTransactionPlanNameKey(tx: BillingTransaction): string {
-    return getPlanById(tx.planId).nameKey;
+    return this.subscriptionService.getPlan(tx.planId).nameKey;
   }
 
   getTransactionKindKey(tx: BillingTransaction): string {
     return `SETTINGS.SUBSCRIPTION.HISTORY.KIND.${tx.kind}`;
+  }
+
+  private getPlanRank(planId: SubscriptionPlanId): number {
+    const planOrder: SubscriptionPlanId[] = ['free', 'basic', 'pro', 'enterprise'];
+
+    return planOrder.indexOf(planId);
+  }
+
+  private getPlanLimitViolations(plan: SubscriptionPlan): PlanLimitViolation[] {
+    const usage = this.effectiveUsage();
+    const violations: PlanLimitViolation[] = [];
+
+    if (usage.employees > plan.limits.employees) {
+      violations.push({
+        key: 'employees',
+        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.EMPLOYEES',
+        used: usage.employees,
+        limit: plan.limits.employees,
+      });
+    }
+
+    if (usage.activeServices > plan.limits.activeServices) {
+      violations.push({
+        key: 'activeServices',
+        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.ACTIVE_SERVICES',
+        used: usage.activeServices,
+        limit: plan.limits.activeServices,
+      });
+    }
+
+    if (usage.monthlyBookings > plan.limits.monthlyBookings) {
+      violations.push({
+        key: 'monthlyBookings',
+        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.MONTHLY_BOOKINGS',
+        used: usage.monthlyBookings,
+        limit: plan.limits.monthlyBookings,
+      });
+    }
+
+    if (usage.businesses > plan.limits.businesses) {
+      violations.push({
+        key: 'businesses',
+        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.BUSINESSES',
+        used: usage.businesses,
+        limit: plan.limits.businesses,
+      });
+    }
+
+    return violations;
   }
 
   private showRequestError(error: unknown): void {

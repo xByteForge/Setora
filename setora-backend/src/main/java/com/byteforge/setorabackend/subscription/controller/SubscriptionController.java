@@ -1,13 +1,7 @@
 package com.byteforge.setorabackend.subscription.controller;
 
-import com.byteforge.setorabackend.subscription.StripeBillingPortalService;
-import com.byteforge.setorabackend.subscription.StripeCheckoutService;
-import com.byteforge.setorabackend.subscription.StripeSubscriptionManagementService;
-import com.byteforge.setorabackend.subscription.SubscriptionService;
-import com.byteforge.setorabackend.subscription.dtos.CheckoutSessionResponseDto;
-import com.byteforge.setorabackend.subscription.dtos.CreateCheckoutSessionRequestDto;
-import com.byteforge.setorabackend.subscription.dtos.SubscriptionResponseDto;
-import com.byteforge.setorabackend.subscription.dtos.SubscriptionTransactionResponseDto;
+import com.byteforge.setorabackend.subscription.*;
+import com.byteforge.setorabackend.subscription.dtos.*;
 import com.stripe.exception.StripeException;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -32,6 +26,7 @@ public class SubscriptionController {
     private final StripeCheckoutService stripeCheckoutService;
     private final StripeBillingPortalService stripeBillingPortalService;
     private final StripeSubscriptionManagementService stripeSubscriptionManagementService;
+    private final SubscriptionPlansService subscriptionPlansService;
 
     @GetMapping("/me")
     public ResponseEntity<SubscriptionResponseDto> getMySubscription(@AuthenticationPrincipal Jwt jwt) {
@@ -88,5 +83,22 @@ public class SubscriptionController {
         stripeSubscriptionManagementService.reactivateSubscription(userId);
 
         return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/change-plan")
+    public ResponseEntity<Void> changePlan(
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateCheckoutSessionRequestDto request)
+            throws StripeException {
+
+        Integer userId = Integer.parseInt(jwt.getSubject());
+
+        stripeSubscriptionManagementService.changePlan(userId, request.plan(), request.billingCycle());
+
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/plans")
+    public ResponseEntity<List<SubscriptionPlanPricesResponseDto>> getPlans() throws StripeException {
+        return ResponseEntity.ok(subscriptionPlansService.getPlans());
     }
 }

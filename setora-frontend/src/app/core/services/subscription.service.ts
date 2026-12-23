@@ -1,6 +1,15 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, forkJoin, of } from 'rxjs';
-import { finalize, map, switchMap, tap } from 'rxjs/operators';
+import { Observable, forkJoin, of, timer } from 'rxjs';
+import {
+  concatMap,
+  defaultIfEmpty,
+  filter,
+  finalize,
+  map,
+  switchMap,
+  take,
+  tap,
+} from 'rxjs/operators';
 import {
   BillingCycle,
   BillingTransaction,
@@ -12,12 +21,11 @@ import {
   TransactionKind,
   UserSubscription,
   exceedsPlanLimits,
-  getPlanById,
   getPlanPrice,
 } from '../models/subscription.model';
-import { User } from '../models/user.model';
 import {
   SubscriptionApi,
+  SubscriptionPlanPricesResponse,
   SubscriptionResponse,
   SubscriptionTransactionResponse,
 } from '../api/subscription.api';
@@ -26,8 +34,7 @@ import {
 export class SubscriptionService {
   private readonly api = inject(SubscriptionApi);
 
-  private loadedUserId: number | null = null;
-
+  private readonly plansSignal = signal<readonly SubscriptionPlan[]>(SUBSCRIPTION_PLANS);
   private readonly subscriptionSignal = signal<UserSubscription | null>(null);
   private readonly usageSignal = signal<ResourceUsage>({
     ...DEFAULT_RESOURCE_USAGE,
@@ -35,14 +42,14 @@ export class SubscriptionService {
   private readonly loadingSignal = signal(false);
   private readonly errorSignal = signal<string | null>(null);
 
-  readonly plans: readonly SubscriptionPlan[] = SUBSCRIPTION_PLANS;
+  readonly plans = this.plansSignal.asReadonly();
   readonly subscription = this.subscriptionSignal.asReadonly();
   readonly usage = this.usageSignal.asReadonly();
   readonly loading = this.loadingSignal.asReadonly();
   readonly error = this.errorSignal.asReadonly();
 
   readonly currentPlan = computed<SubscriptionPlan>(() =>
-    getPlanById(this.subscriptionSignal()?.planId ?? 'free'),
+    this.getPlan(this.subscriptionSignal()?.planId ?? 'free'),
   );
 
   readonly currentPrice = computed<number>(() => {
@@ -52,21 +59,89 @@ export class SubscriptionService {
       return 0;
     }
 
-    return getPlanPrice(this.currentPlan(), sub.billingCycle);
+    return this.getPlanPrice(this.currentPlan(), sub.billingCycle);
   });
 
-  loadForUser(user: User): void {
-    if (this.loadedUserId === user.id && this.subscriptionSignal() !== null) {
-      return;
-    }
+  getPlan(id: SubscriptionPlanId): SubscriptionPlan {
+    return this.plansSignal().find((plan) => plan.id === id) ?? this.plansSignal()[0];
+  }
 
-    this.loadedUserId = user.id;
+  getPlanPrice(plan: SubscriptionPlan, cycle: BillingCycle): number {
+    return getPlanPrice(plan, cycle);
+  }
+
+  loadForUser(): void {
     this.subscriptionSignal.set(null);
 
-    this.refresh().subscribe({
-      error: (error: unknown) => {
-        console.error('Failed to load subscription data:', error);
-      },
+    this.loadPlans()
+      .pipe(switchMap(() => this.refresh()))
+      .subscribe({
+        error: (error: unknown) => {
+          console.error('Failed to load subscription data:', error);
+        },
+      });
+  }
+
+  private loadPlans(): Observable<void> {
+    this.errorSignal.set(null);
+
+    return this.api.getPlans().pipe(
+      tap((prices) => {
+        this.plansSignal.set(this.mergePlanPrices(prices));
+      }),
+      map(() => void 0),
+      tap({
+        error: (error: unknown) => {
+          this.errorSignal.set('Failed to load subscription plans.');
+          console.error('Failed to load Stripe subscription prices:', error);
+        },
+      }),
+    );
+  }
+
+  private mergePlanPrices(prices: SubscriptionPlanPricesResponse[]): readonly SubscriptionPlan[] {
+    type PaidPlanId = SubscriptionPlanPricesResponse['id'];
+
+    const requiredPlanIds: PaidPlanId[] = ['basic', 'pro', 'enterprise'];
+
+    const priceMap = new Map<PaidPlanId, SubscriptionPlanPricesResponse>();
+
+    for (const price of prices) {
+      priceMap.set(price.id, price);
+    }
+
+    for (const id of requiredPlanIds) {
+      const price = priceMap.get(id);
+
+      if (
+        !price ||
+        !Number.isFinite(price.monthlyPrice) ||
+        !Number.isFinite(price.yearlyPrice) ||
+        price.monthlyPrice < 0 ||
+        price.yearlyPrice < 0 ||
+        !price.currency
+      ) {
+        throw new Error(`Missing or invalid Stripe pricing for plan: ${id}`);
+      }
+    }
+
+    return SUBSCRIPTION_PLANS.map((plan) => {
+      if (plan.id === 'free') {
+        return plan;
+      }
+
+      const price = priceMap.get(plan.id);
+
+      if (!price) {
+        return plan;
+      }
+
+      return {
+        ...plan,
+        monthlyPrice: price.monthlyPrice,
+        yearlyPrice: price.yearlyPrice,
+        currency: price.currency.toUpperCase(),
+      };
     });
   }
 
@@ -103,13 +178,6 @@ export class SubscriptionService {
       return of(false);
     }
 
-    const nextPlan = getPlanById(planId);
-    const activeUsage = usageOverride ?? this.usageSignal();
-
-    if (exceedsPlanLimits(activeUsage, nextPlan)) {
-      return of(false);
-    }
-
     if (planId === current.planId && billingCycle === current.billingCycle) {
       return of(false);
     }
@@ -118,19 +186,41 @@ export class SubscriptionService {
       return this.cancelSubscription().pipe(map(() => true));
     }
 
-    if (current.planId === 'free') {
-      return this.api
-        .createCheckoutSession({
-          plan: planId,
-          billingCycle,
-        })
-        .pipe(
-          tap((response) => this.redirectTo(response.checkoutUrl)),
-          map(() => true),
-        );
+    const planOrder: SubscriptionPlanId[] = ['free', 'basic', 'pro', 'enterprise'];
+
+    const isDowngrade = planOrder.indexOf(planId) < planOrder.indexOf(current.planId);
+
+    if (
+      isDowngrade &&
+      exceedsPlanLimits(usageOverride ?? this.usageSignal(), this.getPlan(planId))
+    ) {
+      return of(false);
     }
 
-    return this.openBillingPortal().pipe(map(() => true));
+    if (current.planId === 'free') {
+      return this.api.createCheckoutSession({ plan: planId, billingCycle }).pipe(
+        tap((response) => this.redirectTo(response.checkoutUrl)),
+        map(() => true),
+      );
+    }
+
+    const previousTransactionCount = current.transactions.length;
+
+    return this.api.changePlan({ plan: planId, billingCycle }).pipe(
+      switchMap(() =>
+        timer(1000, 1000).pipe(
+          take(10),
+          concatMap(() => this.refresh()),
+          filter(
+            () => (this.subscriptionSignal()?.transactions.length ?? 0) > previousTransactionCount,
+          ),
+          take(1),
+          map(() => void 0),
+          defaultIfEmpty(void 0),
+        ),
+      ),
+      map(() => true),
+    );
   }
 
   cancelSubscription(): Observable<void> {
@@ -153,7 +243,7 @@ export class SubscriptionService {
   }
 
   reset(): void {
-    this.loadedUserId = null;
+    this.plansSignal.set(SUBSCRIPTION_PLANS);
     this.subscriptionSignal.set(null);
     this.loadingSignal.set(false);
     this.errorSignal.set(null);
@@ -179,7 +269,6 @@ export class SubscriptionService {
         : null;
 
     const currentPeriodStart = this.toDateString(response.currentPeriodStart) ?? '';
-
     const currentPeriodEnd = this.toDateString(response.currentPeriodEnd) ?? '';
 
     return {
@@ -193,17 +282,16 @@ export class SubscriptionService {
       nextBillingDate: response.cancelAtPeriodEnd ? null : currentPeriodEnd,
       cancelledAt: this.toDateString(response.canceledAt),
       paymentMethod,
-      transactions: transactions.map((transaction) =>
-        this.mapTransaction(transaction, planId, billingCycle),
-      ),
+      transactions: transactions.map((transaction) => this.mapTransaction(transaction)),
     };
   }
 
-  private mapTransaction(
-    transaction: SubscriptionTransactionResponse,
-    planId: SubscriptionPlanId,
-    billingCycle: BillingCycle,
-  ): BillingTransaction {
+  private mapTransaction(transaction: SubscriptionTransactionResponse): BillingTransaction {
+    const planId =
+      transaction.plan && this.isValidPlanId(transaction.plan) ? transaction.plan : 'free';
+
+    const billingCycle: BillingCycle = transaction.billingCycle === 'yearly' ? 'yearly' : 'monthly';
+
     return {
       id: transaction.stripeInvoiceId,
       date: this.toDateString(transaction.createdAt) ?? '',
@@ -221,7 +309,7 @@ export class SubscriptionService {
       case 'subscription_create':
         return 'INITIAL';
       case 'subscription_update':
-        return 'UPGRADE';
+        return 'PLAN_UPDATE';
       default:
         return 'RENEWAL';
     }
@@ -238,8 +326,6 @@ export class SubscriptionService {
         return 'PAST_DUE' as UserSubscription['status'];
 
       case 'trialing':
-        // Your current model does not define TRIALING.
-        // Map it to ACTIVE until the model is expanded.
         return 'ACTIVE';
 
       default:

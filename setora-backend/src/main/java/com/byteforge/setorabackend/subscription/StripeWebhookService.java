@@ -5,6 +5,7 @@ import com.byteforge.setorabackend.subscription.model.Subscription;
 import com.byteforge.setorabackend.subscription.model.SubscriptionTransaction;
 import com.byteforge.setorabackend.subscription.repository.SubscriptionRepository;
 import com.byteforge.setorabackend.subscription.repository.SubscriptionTransactionRepository;
+import com.byteforge.setorabackend.user.UserService;
 import com.stripe.StripeClient;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
@@ -34,6 +35,7 @@ public class StripeWebhookService {
     private final StripeClient stripeClient;
     private final JdbcTemplate jdbcTemplate;
     private final EntityManager entityManager;
+    private final UserService userService;
 
     @Transactional
     public void handleWebhook(String payload, String signature) throws SignatureVerificationException {
@@ -142,7 +144,7 @@ public class StripeWebhookService {
 
             JsonNode subscriptionJson = objectMapper.readTree(stripeSubscription.toJson());
 
-            handleSubscriptionEvent(subscriptionJson, "customer.subscription.updated", Instant.now());
+            handleSubscriptionEvent(subscriptionJson, "customer.subscription.updated", eventCreatedAt);
         }
     }
 
@@ -348,6 +350,10 @@ public class StripeWebhookService {
             throw new IllegalStateException("Stripe invoice has no currency: " + invoiceId);
         }
 
+        // Prefer the metadata captured on the invoice's subscription details.
+        String plan = getInvoiceMetadata(invoice, "plan");
+        String billingCycle = getInvoiceMetadata(invoice, "billing_cycle");
+
         transaction.setStripeInvoiceId(invoiceId);
         transaction.setUser(subscription.getUser());
         transaction.setAmount(amount);
@@ -360,6 +366,15 @@ public class StripeWebhookService {
         transaction.setPeriodStart(getInvoicePeriod(invoice, "start"));
         transaction.setPeriodEnd(getInvoicePeriod(invoice, "end"));
 
+        // Preserve the original snapshot when subsequent events update this invoice.
+        if (transaction.getPlan() == null) {
+            transaction.setPlan(plan != null ? plan : subscription.getPlan());
+        }
+
+        if (transaction.getBillingCycle() == null) {
+            transaction.setBillingCycle(billingCycle != null ? billingCycle : subscription.getBillingCycle());
+        }
+
         transactionRepository.save(transaction);
 
         log.info(
@@ -367,6 +382,24 @@ public class StripeWebhookService {
                 invoiceId,
                 subscription.getUserId(),
                 status);
+    }
+
+    private String getInvoiceMetadata(JsonNode invoice, String key) {
+        // Current Stripe invoice structure.
+        String value = invoice.path("parent")
+                .path("subscription_details")
+                .path("metadata")
+                .path(key)
+                .asText(null);
+
+        if (value != null && !value.isBlank()) {
+            return value;
+        }
+
+        // Compatibility with older Stripe invoice structures.
+        value = invoice.path("subscription_details").path("metadata").path(key).asText(null);
+
+        return value == null || value.isBlank() ? null : value;
     }
 
     private void syncPaymentMethod(Subscription subscription, JsonNode stripeSubscription) throws Exception {
@@ -429,9 +462,15 @@ public class StripeWebhookService {
     }
 
     private Subscription findSubscription(Integer userId) {
-        return subscriptionRepository
-                .findById(userId)
-                .orElseThrow(() -> new IllegalStateException("Subscription not found for user " + userId));
+        return subscriptionRepository.findById(userId).orElseGet(() -> {
+            var user = userService.findById(userId);
+            userService.ensureDefaultSubscription(user);
+
+            return subscriptionRepository
+                    .findById(userId)
+                    .orElseThrow(() ->
+                            new IllegalStateException("Could not create default subscription for user " + userId));
+        });
     }
 
     private Integer getUserId(JsonNode metadata) {

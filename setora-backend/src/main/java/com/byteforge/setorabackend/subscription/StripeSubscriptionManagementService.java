@@ -1,20 +1,29 @@
 package com.byteforge.setorabackend.subscription;
 
+import com.byteforge.setorabackend.subscription.config.StripeProperties;
 import com.byteforge.setorabackend.subscription.model.Subscription;
 import com.byteforge.setorabackend.subscription.repository.SubscriptionRepository;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
+import com.stripe.model.SubscriptionItem;
 import com.stripe.param.SubscriptionUpdateParams;
+import java.util.List;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
 public class StripeSubscriptionManagementService {
 
     private final StripeClient stripeClient;
+    private final StripeProperties stripeProperties;
     private final SubscriptionRepository subscriptionRepository;
 
+    @Transactional
     public void cancelSubscription(Integer userId) throws StripeException {
         Subscription subscription = getSubscription(userId);
 
@@ -26,9 +35,10 @@ public class StripeSubscriptionManagementService {
             throw new IllegalStateException("Subscription is already scheduled for cancellation");
         }
 
-        updateCancellation(subscription.getStripeSubscriptionId(), true);
+        updateCancellation(subscription, true);
     }
 
+    @Transactional
     public void reactivateSubscription(Integer userId) throws StripeException {
         Subscription subscription = getSubscription(userId);
 
@@ -36,7 +46,57 @@ public class StripeSubscriptionManagementService {
             throw new IllegalStateException("Subscription is not scheduled for cancellation");
         }
 
-        updateCancellation(subscription.getStripeSubscriptionId(), false);
+        updateCancellation(subscription, false);
+    }
+
+    @Transactional
+    public void changePlan(Integer userId, String requestedPlan, String requestedBillingCycle) throws StripeException {
+
+        Subscription subscription = getSubscription(userId);
+
+        if ("canceled".equals(subscription.getStatus())) {
+            throw new IllegalStateException("Cannot change a canceled subscription");
+        }
+
+        String plan = requestedPlan.toLowerCase(Locale.ROOT);
+        String billingCycle = requestedBillingCycle.toLowerCase(Locale.ROOT);
+        String priceId = getPriceId(plan, billingCycle);
+
+        com.stripe.model.Subscription stripeSubscription =
+                stripeClient.v1().subscriptions().retrieve(subscription.getStripeSubscriptionId());
+
+        List<SubscriptionItem> items = stripeSubscription.getItems().getData();
+
+        if (items == null || items.isEmpty()) {
+            throw new IllegalStateException("Stripe subscription has no subscription items");
+        }
+
+        SubscriptionUpdateParams params = SubscriptionUpdateParams.builder()
+                .addItem(SubscriptionUpdateParams.Item.builder()
+                        .setId(items.get(0).getId())
+                        .setPrice(priceId)
+                        .build())
+                .setProrationBehavior(SubscriptionUpdateParams.ProrationBehavior.ALWAYS_INVOICE)
+                .putMetadata("plan", plan)
+                .putMetadata("billing_cycle", billingCycle)
+                .build();
+
+        stripeClient.v1().subscriptions().update(subscription.getStripeSubscriptionId(), params);
+
+        subscription.setPlan(plan);
+        subscription.setBillingCycle(billingCycle);
+        subscription.setStripePriceId(priceId);
+        subscriptionRepository.save(subscription);
+    }
+
+    private void updateCancellation(Subscription subscription, boolean cancel) throws StripeException {
+        SubscriptionUpdateParams params =
+                SubscriptionUpdateParams.builder().setCancelAtPeriodEnd(cancel).build();
+
+        stripeClient.v1().subscriptions().update(subscription.getStripeSubscriptionId(), params);
+
+        subscription.setCancelAtPeriodEnd(cancel);
+        subscriptionRepository.save(subscription);
     }
 
     private Subscription getSubscription(Integer userId) {
@@ -51,11 +111,26 @@ public class StripeSubscriptionManagementService {
         return subscription;
     }
 
-    private void updateCancellation(String subscriptionId, boolean cancel) throws StripeException {
+    private String getPriceId(String plan, String billingCycle) {
+        StripeProperties.Prices prices = stripeProperties.getPrices();
 
-        SubscriptionUpdateParams params =
-                SubscriptionUpdateParams.builder().setCancelAtPeriodEnd(cancel).build();
+        String priceId =
+                switch (plan + "-" + billingCycle) {
+                    case "basic-monthly" -> prices.getBasicMonthly();
+                    case "basic-yearly" -> prices.getBasicYearly();
+                    case "pro-monthly" -> prices.getProMonthly();
+                    case "pro-yearly" -> prices.getProYearly();
+                    case "enterprise-monthly" -> prices.getEnterpriseMonthly();
+                    case "enterprise-yearly" -> prices.getEnterpriseYearly();
+                    default ->
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST, "Invalid subscription plan or billing cycle");
+                };
 
-        stripeClient.v1().subscriptions().update(subscriptionId, params);
+        if (priceId == null || priceId.isBlank()) {
+            throw new IllegalStateException("Stripe price ID is not configured for " + plan + "-" + billingCycle);
+        }
+
+        return priceId;
     }
 }

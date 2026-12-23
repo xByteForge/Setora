@@ -51,4 +51,10 @@ public class SubscriptionTransaction {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Column(length = 20)
+    private String plan;
+
+    @Column(name = "billing_cycle", length = 10)
+    private String billingCycle;
 }

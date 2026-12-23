@@ -28,6 +28,8 @@ export interface SubscriptionTransactionResponse {
   periodStart: string | null;
   periodEnd: string | null;
   createdAt: string;
+  plan: string | null;
+  billingCycle: string | null;
 }
 
 export interface CreateCheckoutSessionRequest {
@@ -41,6 +43,13 @@ export interface CheckoutSessionResponse {
 
 export interface BillingPortalResponse {
   portalUrl: string;
+}
+
+export interface SubscriptionPlanPricesResponse {
+  id: 'basic' | 'pro' | 'enterprise';
+  monthlyPrice: number;
+  yearlyPrice: number;
+  currency: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -72,5 +81,13 @@ export class SubscriptionApi {
 
   reactivateSubscription(): Observable<void> {
     return this.http.post<void>(`${this.base}/subscriptions/reactivate`, {});
+  }
+
+  changePlan(body: CreateCheckoutSessionRequest): Observable<void> {
+    return this.http.post<void>(`${this.base}/subscriptions/change-plan`, body);
+  }
+
+  getPlans(): Observable<SubscriptionPlanPricesResponse[]> {
+    return this.http.get<SubscriptionPlanPricesResponse[]>(`${this.base}/subscriptions/plans`);
   }
 }

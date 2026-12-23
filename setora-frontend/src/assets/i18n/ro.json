@@ -352,7 +352,8 @@
           "RENEWAL": "Reînnoire abonament",
           "UPGRADE": "Upgrade plan",
           "DOWNGRADE": "Downgrade plan",
-          "CYCLE_SWITCH": "Schimbare ciclu facturare"
+          "CYCLE_SWITCH": "Schimbare ciclu facturare",
+          "PLAN_UPDATE": "Actualizare plan"
         }
       },
       "PLANS": {
@@ -412,6 +413,8 @@
         "DOWNGRADE_BLOCKED_TITLE": "Downgrade indisponibil — utilizarea depășește limitele planului",
         "DOWNGRADE_BLOCKED_BODY": "Redu resursele active sub aceste limite înainte de a trece la planul {{plan}}:",
         "DOWNGRADE_BLOCKED_SUMMARY": "Redu utilizarea în limitele planului selectat pentru a putea face downgrade.",
+        "UPGRADE_LIMIT_WARNING_TITLE": "Unele limite de utilizare vor fi în continuare depășite",
+        "UPGRADE_LIMIT_WARNING_BODY": "Poți continua cu acest upgrade. Totuși, utilizarea actuală depășește unele limite ale planului selectat. Este posibil să fie necesar să reduci utilizarea pentru a respecta limitele planului.",
         "NO_CHANGE": "Selectează un alt plan sau ciclu de facturare pentru a continua.",
         "SUMMARY": "Plan nou: {{plan}} · {{amount}} / {{period}}",
         "CONFIRM_UPGRADE": "Confirmă upgrade",

@@ -45,6 +45,8 @@ public class SubscriptionService {
                         transaction.getCurrency(),
                         transaction.getStatus(),
                         transaction.getBillingReason(),
+                        transaction.getPlan(),
+                        transaction.getBillingCycle(),
                         transaction.getInvoiceUrl(),
                         transaction.getInvoicePdfUrl(),
                         transaction.getPeriodStart(),
