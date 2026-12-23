@@ -75,6 +75,19 @@ public class LocalFileStorageService implements FileStorageService {
     }
 
     @Override
+    public Optional<String> extractStorageKey(String publicUrl) {
+        if (publicUrl == null || publicUrl.isBlank()) {
+            return Optional.empty();
+        }
+        String prefix = publicBaseUrl + "/";
+        if (!publicUrl.startsWith(prefix)) {
+            return Optional.empty();
+        }
+        String key = publicUrl.substring(prefix.length());
+        return key.isBlank() ? Optional.empty() : Optional.of(key);
+    }
+
+    @Override
     public Optional<Path> resolvePath(String folder, String filename) {
         try {
             validateSegment(folder, "folder");

@@ -75,7 +75,7 @@ class ServiceTypeServiceTest {
         List<ServiceTypeDto> result = serviceTypeService.getServiceTypes(categoryId, false);
 
         assertEquals(1, result.size());
-        assertEquals(dto, result.get(0));
+        assertEquals(dto, result.getFirst());
         verify(categoryService).existsById(categoryId);
         verify(serviceTypeRepository)
                 .findByCategoryId(categoryId, Sort.by(Sort.Order.asc("name").ignoreCase()));
