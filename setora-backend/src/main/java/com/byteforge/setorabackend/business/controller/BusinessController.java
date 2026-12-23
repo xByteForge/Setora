@@ -5,9 +5,9 @@ import com.byteforge.setorabackend.business.service.BusinessService;
 import com.byteforge.setorabackend.common.PaginationParams;
 import com.byteforge.setorabackend.employees.model.*;
 import com.byteforge.setorabackend.employees.service.EmployeeService;
-import com.byteforge.setorabackend.serviceItem.ServiceItemService;
 import com.byteforge.setorabackend.serviceItem.dtos.SaveServiceRequestDto;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
+import com.byteforge.setorabackend.serviceItem.service.ServiceItemService;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -91,6 +91,16 @@ public class BusinessController {
                 .toUri();
 
         return ResponseEntity.created(location).body(created);
+    }
+
+    @DeleteMapping("/{businessId}")
+    public ResponseEntity<Void> deleteBusiness(
+            @PathVariable int businessId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody DeleteBusinessRequestDto request) {
+        int ownerId = Integer.parseInt(Objects.requireNonNull(jwt.getSubject()));
+        businessService.deleteBusiness(businessId, ownerId, request.currentPassword());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")

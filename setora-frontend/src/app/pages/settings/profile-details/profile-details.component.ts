@@ -13,7 +13,9 @@ import { TranslocoModule } from '@ngneat/transloco';
 import { Observable, of } from 'rxjs';
 import { User } from '../../../core/models/user.model';
 import { ProfileUpdate, UserService } from '../../../core/services/user.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { COUNTRY_OPTIONS } from '../../../core/constants/countries';
+import { SubscriptionManagementComponent } from './subscription-management/subscription-management.component';
 
 export interface CountryOption {
   code: string;
@@ -26,7 +28,7 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-profile-details',
-  imports: [ReactiveFormsModule, TranslocoModule],
+  imports: [ReactiveFormsModule, TranslocoModule, SubscriptionManagementComponent],
   templateUrl: './profile-details.component.html',
   styleUrls: ['../settings-shared.css', './profile-details.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +36,7 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export class ProfileDetailsComponent {
   private readonly fb = inject(FormBuilder);
   private readonly userService = inject(UserService);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly user = input.required<User>();
@@ -148,11 +151,13 @@ export class ProfileDetailsComponent {
     this.saving.set(false);
     this.clearSelectedPhoto();
     this.editing.set(false);
+    this.toast.show('SETTINGS.PROFILE.SAVE_SUCCESS', 'success');
   }
 
   private finishWithError(key: string): void {
     this.saving.set(false);
     this.saveError.set(key);
+    this.toast.show(key, 'danger');
   }
 
   private buildPayload(): ProfileUpdate {

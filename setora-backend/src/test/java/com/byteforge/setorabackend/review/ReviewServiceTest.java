@@ -22,7 +22,7 @@ import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
 import com.byteforge.setorabackend.review.dtos.CreateReviewRequestDto;
 import com.byteforge.setorabackend.review.dtos.ReviewResponseDto;
 import com.byteforge.setorabackend.review.dtos.ReviewsSummary;
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;

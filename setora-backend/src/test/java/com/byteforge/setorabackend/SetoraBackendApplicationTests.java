@@ -1,14 +1,9 @@
 package com.byteforge.setorabackend;
 
+import com.byteforge.setorabackend.integration.AbstractTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 
-@SpringBootTest
-@ActiveProfiles("test")
-@TestPropertySource(locations = "classpath:application-test.yaml")
-class SetoraBackendApplicationTests {
+class SetoraBackendApplicationTests extends AbstractTest {
 
     @Test
     void contextLoads() {}

@@ -1,0 +1,941 @@
+<ng-container *transloco="let t">
+  @if (loadingBusinessStatus()) {
+    <section class="card" aria-busy="true">
+      <div class="skeleton-line skeleton-line--lg"></div>
+      <div class="skeleton-line skeleton-line--md"></div>
+    </section>
+  } @else if (!hasBusiness()) {
+    <!-- Non-business (client) account: Free access, no business billing -->
+    <section class="card client-plan-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ t('SETTINGS.SUBSCRIPTION.CLIENT_PLAN.TITLE') }}</h2>
+          <p class="card-subtitle">{{ t('SETTINGS.SUBSCRIPTION.CLIENT_PLAN.SUBTITLE') }}</p>
+        </div>
+
+        <a routerLink="/register-business" class="btn btn--primary">
+          <svg lucideStore [size]="16" aria-hidden="true"></svg>
+          {{ t('SETTINGS.SUBSCRIPTION.CLIENT_PLAN.REGISTER_CTA') }}
+        </a>
+      </div>
+
+      <div class="plan-hero">
+        <div class="plan-hero__left">
+          <div class="plan-icon" aria-hidden="true">
+            <svg lucideCrown [size]="22"></svg>
+          </div>
+          <div class="plan-hero__info">
+            <div class="plan-hero__title-row">
+              <h3 class="plan-hero__name">{{ t('SETTINGS.SUBSCRIPTION.PLANS.FREE.NAME') }}</h3>
+              <span class="status-pill status-pill--active">
+                <svg lucideCircleCheck [size]="14" aria-hidden="true"></svg>
+                {{ t('SETTINGS.SUBSCRIPTION.STATUS.ACTIVE') }}
+              </span>
+              <span class="cycle-pill">
+                {{ t('SETTINGS.SUBSCRIPTION.CLIENT_PLAN.BADGE') }}
+              </span>
+            </div>
+            <p class="plan-hero__desc">
+              {{ t('SETTINGS.SUBSCRIPTION.CLIENT_PLAN.DESCRIPTION') }}
+            </p>
+          </div>
+        </div>
+
+        <div class="plan-hero__price">
+          <span class="plan-hero__amount">{{ formatPrice(0, 'RON') }}</span>
+          <span class="plan-hero__interval">
+            / {{ t('SETTINGS.SUBSCRIPTION.CYCLE.PER_MONTH') }}
+          </span>
+        </div>
+      </div>
+
+      <p class="client-plan-note">
+        {{ t('SETTINGS.SUBSCRIPTION.CLIENT_PLAN.BILLING_NOTE') }}
+      </p>
+    </section>
+  } @else if (subscription(); as sub) {
+    <!-- 1. Subscription overview & renewal management (business owners) -->
+    <section class="card subscription-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ t('SETTINGS.SUBSCRIPTION.TITLE') }}</h2>
+          <p class="card-subtitle">{{ t('SETTINGS.SUBSCRIPTION.SUBTITLE') }}</p>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="btn btn--primary" (click)="openChangePlanModal()">
+            <svg lucideArrowLeftRight [size]="16" aria-hidden="true"></svg>
+            {{
+              isFreePlan()
+                ? t('SETTINGS.SUBSCRIPTION.USAGE.INCREASE_LIMITS')
+                : t('SETTINGS.SUBSCRIPTION.ACTIONS.CHANGE_PLAN')
+            }}
+          </button>
+
+          @if (canCancel()) {
+            <button type="button" class="btn btn--danger" (click)="openCancelModal()">
+              {{ t('SETTINGS.SUBSCRIPTION.ACTIONS.CANCEL') }}
+            </button>
+          } @else if (isCancelled()) {
+            <button type="button" class="btn btn--resume" (click)="resumeSubscription()">
+              <svg lucideRotateCcw [size]="16" aria-hidden="true"></svg>
+              {{ t('SETTINGS.SUBSCRIPTION.ACTIONS.RESUME') }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Current plan & price hero -->
+      <div class="plan-hero" [class.plan-hero--cancelled]="isCancelled()">
+        <div class="plan-hero__left">
+          <div class="plan-icon" aria-hidden="true">
+            <svg lucideCrown [size]="22"></svg>
+          </div>
+
+          <div class="plan-hero__info">
+            <div class="plan-hero__title-row">
+              <h3 class="plan-hero__name">{{ t(currentPlan().nameKey) }}</h3>
+
+              <span
+                class="status-pill"
+                [class.status-pill--active]="isActive()"
+                [class.status-pill--cancelled]="isCancelled()"
+              >
+                @if (isActive()) {
+                  <svg lucideCircleCheck [size]="14" aria-hidden="true"></svg>
+                  {{ t('SETTINGS.SUBSCRIPTION.STATUS.ACTIVE') }}
+                } @else {
+                  <svg lucideCircleX [size]="14" aria-hidden="true"></svg>
+                  {{ t('SETTINGS.SUBSCRIPTION.STATUS.CANCELLED') }}
+                }
+              </span>
+
+              <span class="cycle-pill">
+                @if (isFreePlan()) {
+                  {{ t('SETTINGS.SUBSCRIPTION.CYCLE.FREE_FOREVER') }}
+                } @else if (sub.billingCycle === 'yearly') {
+                  {{ t('SETTINGS.SUBSCRIPTION.CYCLE.YEARLY') }}
+                } @else {
+                  {{ t('SETTINGS.SUBSCRIPTION.CYCLE.MONTHLY') }}
+                }
+              </span>
+            </div>
+
+            <p class="plan-hero__desc">{{ t(currentPlan().eligibilityKey) }}</p>
+          </div>
+        </div>
+
+        <div class="plan-hero__price">
+          <span class="plan-hero__amount">
+            {{ formatPrice(currentPrice(), currentPlan().currency) }}
+          </span>
+          <span class="plan-hero__interval">
+            /
+            {{
+              !isFreePlan() && sub.billingCycle === 'yearly'
+                ? t('SETTINGS.SUBSCRIPTION.CYCLE.PER_YEAR')
+                : t('SETTINGS.SUBSCRIPTION.CYCLE.PER_MONTH')
+            }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Cancelled notice with quick resume -->
+      @if (isCancelled()) {
+        <div class="status-banner status-banner--cancelled" role="status">
+          <div class="status-banner__text">
+            <p class="status-banner__title">
+              {{ t('SETTINGS.SUBSCRIPTION.CANCELLED_BANNER.TITLE') }}
+            </p>
+            <p class="status-banner__desc">
+              {{
+                t('SETTINGS.SUBSCRIPTION.CANCELLED_BANNER.DESCRIPTION', {
+                  date: formatDate(sub.currentPeriodEnd),
+                })
+              }}
+            </p>
+          </div>
+
+          <button type="button" class="btn btn--sm btn--primary" (click)="resumeSubscription()">
+            <svg lucideRotateCcw [size]="15" aria-hidden="true"></svg>
+            {{ t('SETTINGS.SUBSCRIPTION.ACTIONS.RESUME') }}
+          </button>
+        </div>
+      }
+
+      <!-- Key billing facts immediately visible -->
+      <dl class="meta-grid">
+        <div class="meta-item">
+          <dt class="meta-item__label">
+            <svg lucideCalendarRange [size]="15" aria-hidden="true"></svg>
+            {{ t('SETTINGS.SUBSCRIPTION.FIELDS.BILLING_PERIOD') }}
+          </dt>
+          @if (isFreePlan()) {
+            <dd class="meta-item__value">
+              {{ t('SETTINGS.SUBSCRIPTION.FIELDS.NO_EXPIRATION') }}
+            </dd>
+            <dd class="meta-item__hint">
+              {{ t('SETTINGS.SUBSCRIPTION.FIELDS.FREE_VALIDITY_HINT') }}
+            </dd>
+          } @else {
+            <dd class="meta-item__value">
+              {{ formatDateRange(sub.currentPeriodStart, sub.currentPeriodEnd) }}
+            </dd>
+            <dd class="meta-item__hint">
+              {{
+                sub.billingCycle === 'yearly'
+                  ? t('SETTINGS.SUBSCRIPTION.FIELDS.YEARLY_RANGE_HINT')
+                  : t('SETTINGS.SUBSCRIPTION.FIELDS.MONTHLY_RANGE_HINT')
+              }}
+            </dd>
+          }
+        </div>
+
+        <div class="meta-item">
+          <dt class="meta-item__label">
+            <svg lucideCalendarClock [size]="15" aria-hidden="true"></svg>
+            {{ t('SETTINGS.SUBSCRIPTION.FIELDS.NEXT_BILLING_DATE') }}
+          </dt>
+          @if (sub.nextBillingDate; as nextDate) {
+            <dd class="meta-item__value">{{ formatDate(nextDate) }}</dd>
+            <dd class="meta-item__hint">
+              {{
+                t('SETTINGS.SUBSCRIPTION.FIELDS.SCHEDULED_AMOUNT', {
+                  amount: formatPrice(currentPrice(), currentPlan().currency),
+                })
+              }}
+            </dd>
+          } @else if (isCancelled()) {
+            <dd class="meta-item__value meta-item__value--muted">
+              {{ t('SETTINGS.SUBSCRIPTION.FIELDS.NO_RENEWAL_CANCELLED') }}
+            </dd>
+            <dd class="meta-item__hint">
+              {{
+                t('SETTINGS.SUBSCRIPTION.FIELDS.ACCESS_UNTIL', {
+                  date: formatDate(sub.currentPeriodEnd),
+                })
+              }}
+            </dd>
+          } @else if (isFreePlan()) {
+            <dd class="meta-item__value meta-item__value--muted">
+              {{ t('SETTINGS.SUBSCRIPTION.FIELDS.NO_CHARGE') }}
+            </dd>
+            <dd class="meta-item__hint">{{ t('SETTINGS.SUBSCRIPTION.FIELDS.FREE_PLAN_HINT') }}</dd>
+          } @else {
+            <dd class="meta-item__value meta-item__value--muted">
+              {{ t('SETTINGS.SUBSCRIPTION.FIELDS.AUTORENEW_PAUSED') }}
+            </dd>
+            <dd class="meta-item__hint">
+              {{
+                t('SETTINGS.SUBSCRIPTION.FIELDS.ENDS_ON', {
+                  date: formatDate(sub.currentPeriodEnd),
+                })
+              }}
+            </dd>
+          }
+        </div>
+
+        <div class="meta-item">
+          <dt class="meta-item__label">
+            <svg lucideCalendarCheck [size]="15" aria-hidden="true"></svg>
+            {{ t('SETTINGS.SUBSCRIPTION.FIELDS.START_DATE') }}
+          </dt>
+          <dd class="meta-item__value">{{ formatDate(sub.startDate) }}</dd>
+          <dd class="meta-item__hint">{{ t('SETTINGS.SUBSCRIPTION.FIELDS.START_DATE_HINT') }}</dd>
+        </div>
+
+        <div class="meta-item">
+          <div class="meta-item__head">
+            <dt class="meta-item__label">
+              <svg lucideCreditCard [size]="15" aria-hidden="true"></svg>
+              {{ t('SETTINGS.SUBSCRIPTION.FIELDS.PAYMENT_METHOD') }}
+            </dt>
+            <button type="button" class="link-btn" (click)="openPaymentModal()">
+              <svg lucidePencil [size]="13" aria-hidden="true"></svg>
+              {{
+                sub.paymentMethod
+                  ? t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.CHANGE_BTN')
+                  : t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.ADD_BTN')
+              }}
+            </button>
+          </div>
+          @if (sub.paymentMethod; as pm) {
+            <dd class="meta-item__value payment-value">
+              <span class="card-brand">{{ pm.brand }}</span>
+              <span>•••• {{ pm.last4 }}</span>
+            </dd>
+            <dd class="meta-item__hint">
+              {{ pm.holderName }} ·
+              {{
+                t('SETTINGS.SUBSCRIPTION.FIELDS.CARD_EXPIRES', {
+                  expiry: formatExpiry(pm.expiryMonth, pm.expiryYear),
+                })
+              }}
+            </dd>
+          } @else {
+            <dd class="meta-item__value meta-item__value--muted">
+              {{ t('SETTINGS.SUBSCRIPTION.FIELDS.NO_PAYMENT_METHOD') }}
+            </dd>
+          }
+        </div>
+      </dl>
+
+      <!-- Auto-renewal management -->
+      <div class="row autorenew-row">
+        <div class="row__text">
+          <p class="row__label autorenew-label">
+            <svg lucideRefreshCw [size]="16" aria-hidden="true"></svg>
+            {{ t('SETTINGS.SUBSCRIPTION.AUTORENEW.TITLE') }}
+          </p>
+          <p class="row__value">
+            @if (isCancelled()) {
+              {{ t('SETTINGS.SUBSCRIPTION.AUTORENEW.HINT_CANCELLED') }}
+            } @else if (isFreePlan()) {
+              {{ t('SETTINGS.SUBSCRIPTION.AUTORENEW.HINT_FREE') }}
+            } @else if (sub.autoRenew && sub.nextBillingDate) {
+              {{
+                t('SETTINGS.SUBSCRIPTION.AUTORENEW.HINT_ON', {
+                  date: formatDate(sub.nextBillingDate),
+                  amount: formatPrice(currentPrice(), currentPlan().currency),
+                })
+              }}
+            } @else {
+              {{
+                t('SETTINGS.SUBSCRIPTION.AUTORENEW.HINT_OFF', {
+                  date: formatDate(sub.currentPeriodEnd),
+                })
+              }}
+            }
+          </p>
+        </div>
+
+        <div class="switch-control">
+          <span class="switch-state" [class.is-on]="sub.autoRenew && canManageAutoRenew()">
+            {{
+              sub.autoRenew && canManageAutoRenew()
+                ? t('SETTINGS.SUBSCRIPTION.AUTORENEW.ENABLED')
+                : t('SETTINGS.SUBSCRIPTION.AUTORENEW.DISABLED')
+            }}
+          </span>
+
+          <button
+            type="button"
+            role="switch"
+            class="toggle-switch"
+            [class.is-checked]="sub.autoRenew && canManageAutoRenew()"
+            [attr.aria-checked]="sub.autoRenew && canManageAutoRenew()"
+            [attr.aria-label]="t('SETTINGS.SUBSCRIPTION.AUTORENEW.TITLE')"
+            [disabled]="!canManageAutoRenew()"
+            (click)="toggleAutoRenew()"
+          >
+            <span class="toggle-switch__thumb" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Subscription usage and limits -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ t('SETTINGS.SUBSCRIPTION.USAGE.TITLE') }}</h2>
+          <p class="card-subtitle">
+            {{
+              t('SETTINGS.SUBSCRIPTION.USAGE.SUBTITLE', {
+                plan: t(currentPlan().nameKey),
+              })
+            }}
+          </p>
+        </div>
+
+        @if (hasHighUsage()) {
+          <button type="button" class="btn btn--sm btn--primary" (click)="openChangePlanModal()">
+            {{ t('SETTINGS.SUBSCRIPTION.USAGE.INCREASE_LIMITS') }}
+          </button>
+        }
+      </div>
+
+      <div class="usage-grid">
+        @for (metric of usageMetrics(); track metric.key) {
+          <article
+            class="usage-tile"
+            [class.usage-tile--warning]="metric.status === 'warning'"
+            [class.usage-tile--exceeded]="metric.status === 'exceeded'"
+          >
+            <div class="usage-tile__top">
+              <div class="usage-tile__identity">
+                <span class="usage-tile__icon" aria-hidden="true">
+                  @switch (metric.key) {
+                    @case ('employees') {
+                      <svg lucideUsers [size]="18"></svg>
+                    }
+                    @case ('activeServices') {
+                      <svg lucideBriefcase [size]="18"></svg>
+                    }
+                    @case ('monthlyBookings') {
+                      <svg lucideCalendarCheck [size]="18"></svg>
+                    }
+                    @case ('businesses') {
+                      <svg lucideStore [size]="18"></svg>
+                    }
+                  }
+                </span>
+                <h3 class="usage-tile__name">{{ t(metric.labelKey) }}</h3>
+              </div>
+
+              <span
+                class="usage-badge"
+                [class.usage-badge--warning]="metric.status === 'warning'"
+                [class.usage-badge--exceeded]="metric.status === 'exceeded'"
+              >
+                @if (metric.overBy > 0) {
+                  {{ t('SETTINGS.SUBSCRIPTION.USAGE.OVER_LIMIT') }}
+                } @else if (metric.percent >= 100) {
+                  {{ t('SETTINGS.SUBSCRIPTION.USAGE.AT_LIMIT') }}
+                } @else {
+                  {{ metric.percent }}%
+                }
+              </span>
+            </div>
+
+            <div class="usage-tile__numbers">
+              <p class="usage-tile__count">
+                <strong class="usage-tile__used">{{ formatNumber(metric.used) }}</strong>
+                <span class="usage-tile__limit">/ {{ formatNumber(metric.limit) }}</span>
+              </p>
+
+              <span class="usage-tile__meta">
+                @if (metric.overBy > 0) {
+                  {{
+                    t('SETTINGS.SUBSCRIPTION.USAGE.EXCEEDED_BY', {
+                      count: formatNumber(metric.overBy),
+                    })
+                  }}
+                } @else {
+                  {{
+                    t('SETTINGS.SUBSCRIPTION.USAGE.REMAINING', {
+                      count: formatNumber(metric.remaining),
+                    })
+                  }}
+                }
+              </span>
+            </div>
+
+            <div
+              class="usage-bar"
+              role="progressbar"
+              [attr.aria-label]="t(metric.labelKey)"
+              [attr.aria-valuenow]="metric.used"
+              aria-valuemin="0"
+              [attr.aria-valuemax]="metric.limit"
+            >
+              <div class="usage-bar__fill" [style.width.%]="metric.barPercent"></div>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+
+    <!-- 3. Billing history -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{{ t('SETTINGS.SUBSCRIPTION.HISTORY.TITLE') }}</h2>
+          <p class="card-subtitle">{{ t('SETTINGS.SUBSCRIPTION.HISTORY.SUBTITLE') }}</p>
+        </div>
+
+        <span class="history-count">
+          <svg lucideReceiptText [size]="15" aria-hidden="true"></svg>
+          {{
+            sub.transactions.length === 1
+              ? t('SETTINGS.SUBSCRIPTION.HISTORY.COUNT_ONE')
+              : t('SETTINGS.SUBSCRIPTION.HISTORY.COUNT', {
+                  count: sub.transactions.length,
+                })
+          }}
+        </span>
+      </div>
+
+      @if (sub.transactions.length === 0) {
+        <p class="empty-history">{{ t('SETTINGS.SUBSCRIPTION.HISTORY.EMPTY') }}</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('SETTINGS.SUBSCRIPTION.HISTORY.COL_DATE') }}</th>
+                <th scope="col">{{ t('SETTINGS.SUBSCRIPTION.HISTORY.COL_DESCRIPTION') }}</th>
+                <th scope="col">{{ t('SETTINGS.SUBSCRIPTION.HISTORY.COL_CARD') }}</th>
+                <th scope="col">{{ t('SETTINGS.SUBSCRIPTION.HISTORY.COL_STATUS') }}</th>
+                <th scope="col" class="col-amount">
+                  {{ t('SETTINGS.SUBSCRIPTION.HISTORY.COL_AMOUNT') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tx of sub.transactions; track tx.id) {
+                <tr>
+                  <td
+                    class="cell-date"
+                    [attr.data-label]="t('SETTINGS.SUBSCRIPTION.HISTORY.COL_DATE')"
+                  >
+                    {{ formatDate(tx.date) }}
+                  </td>
+                  <td
+                    class="cell-desc"
+                    [attr.data-label]="t('SETTINGS.SUBSCRIPTION.HISTORY.COL_DESCRIPTION')"
+                  >
+                    <span class="tx-plan">
+                      {{ t(getTransactionPlanNameKey(tx)) }} ·
+                      {{
+                        tx.billingCycle === 'yearly'
+                          ? t('SETTINGS.SUBSCRIPTION.CYCLE.YEARLY')
+                          : t('SETTINGS.SUBSCRIPTION.CYCLE.MONTHLY')
+                      }}
+                    </span>
+                    <span class="tx-kind">{{ t(getTransactionKindKey(tx)) }}</span>
+                  </td>
+                  <td
+                    class="cell-card"
+                    [attr.data-label]="t('SETTINGS.SUBSCRIPTION.HISTORY.COL_CARD')"
+                  >
+                    @let cardBrand = tx.paymentBrand ?? sub.paymentMethod?.brand;
+                    @let cardLast4 = tx.paymentLast4 ?? sub.paymentMethod?.last4;
+                    @if (cardBrand && cardLast4) {
+                      <span class="tx-card">
+                        <span class="card-brand">{{ cardBrand }}</span>
+                        <span>•••• {{ cardLast4 }}</span>
+                      </span>
+                    } @else {
+                      <span class="tx-kind">—</span>
+                    }
+                  </td>
+                  <td
+                    class="cell-status"
+                    [attr.data-label]="t('SETTINGS.SUBSCRIPTION.HISTORY.COL_STATUS')"
+                  >
+                    <span class="tx-status">
+                      {{ t('SETTINGS.SUBSCRIPTION.HISTORY.STATUS_PAID') }}
+                    </span>
+                  </td>
+                  <td
+                    class="col-amount cell-amount"
+                    [attr.data-label]="t('SETTINGS.SUBSCRIPTION.HISTORY.COL_AMOUNT')"
+                  >
+                    {{ formatPrice(tx.amount, tx.currency) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- Change subscription plan modal -->
+    @if (changePlanModalOpen()) {
+      <app-modal [title]="t('SETTINGS.SUBSCRIPTION.MODAL.TITLE')" (closed)="closeChangePlanModal()">
+        <div class="plan-modal">
+          <p class="plan-modal__subtitle">{{ t('SETTINGS.SUBSCRIPTION.MODAL.SUBTITLE') }}</p>
+
+          <div
+            class="cycle-toggle"
+            role="group"
+            [attr.aria-label]="t('SETTINGS.SUBSCRIPTION.MODAL.BILLING_CYCLE')"
+          >
+            <button
+              type="button"
+              class="cycle-toggle__btn"
+              [class.is-active]="selectedCycle() === 'monthly'"
+              [attr.aria-pressed]="selectedCycle() === 'monthly'"
+              (click)="setSelectedCycle('monthly')"
+            >
+              {{ t('SETTINGS.SUBSCRIPTION.CYCLE.MONTHLY') }}
+            </button>
+
+            <button
+              type="button"
+              class="cycle-toggle__btn"
+              [class.is-active]="selectedCycle() === 'yearly'"
+              [attr.aria-pressed]="selectedCycle() === 'yearly'"
+              (click)="setSelectedCycle('yearly')"
+            >
+              <span>{{ t('SETTINGS.SUBSCRIPTION.CYCLE.YEARLY') }}</span>
+              <span class="save-chip">{{ t('SETTINGS.SUBSCRIPTION.MODAL.SAVE_YEARLY') }}</span>
+            </button>
+          </div>
+
+          <div
+            class="plan-options"
+            role="radiogroup"
+            [attr.aria-label]="t('SETTINGS.SUBSCRIPTION.MODAL.CHOOSE_PLAN')"
+          >
+            @for (plan of plans; track plan.id) {
+              <button
+                type="button"
+                role="radio"
+                class="plan-option"
+                [class.is-selected]="selectedPlanId() === plan.id"
+                [class.is-current]="isCurrentSelection(plan)"
+                [class.is-blocked]="isPlanBlocked(plan)"
+                [attr.aria-checked]="selectedPlanId() === plan.id"
+                (click)="selectPlan(plan.id)"
+              >
+                <div class="plan-option__head">
+                  <div class="plan-option__title-wrap">
+                    <span class="plan-option__name">{{ t(plan.nameKey) }}</span>
+                    @if (isCurrentSelection(plan)) {
+                      <span class="plan-tag plan-tag--current">
+                        {{ t('SETTINGS.SUBSCRIPTION.MODAL.CURRENT_BADGE') }}
+                      </span>
+                    } @else if (isPlanBlocked(plan)) {
+                      <span class="plan-tag plan-tag--blocked">
+                        {{ t('SETTINGS.SUBSCRIPTION.USAGE.OVER_LIMIT') }}
+                      </span>
+                    } @else if (plan.popular) {
+                      <span class="plan-tag plan-tag--popular">
+                        {{ t('SETTINGS.SUBSCRIPTION.MODAL.POPULAR_BADGE') }}
+                      </span>
+                    }
+                  </div>
+
+                  <span class="plan-radio" aria-hidden="true"></span>
+                </div>
+
+                <div class="plan-option__price">
+                  <strong>{{ formatPrice(planPriceForSelectedCycle(plan), plan.currency) }}</strong>
+                  <span>
+                    /
+                    {{
+                      plan.id !== 'free' && selectedCycle() === 'yearly'
+                        ? t('SETTINGS.SUBSCRIPTION.CYCLE.PER_YEAR')
+                        : t('SETTINGS.SUBSCRIPTION.CYCLE.PER_MONTH')
+                    }}
+                  </span>
+                </div>
+
+                @if (selectedCycle() === 'yearly' && plan.yearlyPrice > 0) {
+                  <p class="plan-option__equiv">
+                    {{
+                      t('SETTINGS.SUBSCRIPTION.MODAL.MONTHLY_EQUIV', {
+                        amount: formatPrice(planMonthlyEquivalent(plan), plan.currency),
+                      })
+                    }}
+                  </p>
+                }
+
+                <ul class="plan-option__limits">
+                  <li>
+                    <svg lucideCheck [size]="14" aria-hidden="true"></svg>
+                    {{
+                      t('SETTINGS.SUBSCRIPTION.MODAL.LIMIT_EMPLOYEES', {
+                        count: formatNumber(plan.limits.employees),
+                      })
+                    }}
+                  </li>
+                  <li>
+                    <svg lucideCheck [size]="14" aria-hidden="true"></svg>
+                    {{
+                      t('SETTINGS.SUBSCRIPTION.MODAL.LIMIT_SERVICES', {
+                        count: formatNumber(plan.limits.activeServices),
+                      })
+                    }}
+                  </li>
+                  <li>
+                    <svg lucideCheck [size]="14" aria-hidden="true"></svg>
+                    {{
+                      t('SETTINGS.SUBSCRIPTION.MODAL.LIMIT_BOOKINGS', {
+                        count: formatNumber(plan.limits.monthlyBookings),
+                      })
+                    }}
+                  </li>
+                  <li>
+                    <svg lucideCheck [size]="14" aria-hidden="true"></svg>
+                    {{
+                      plan.limits.businesses === 1
+                        ? t('SETTINGS.SUBSCRIPTION.MODAL.LIMIT_BUSINESS_ONE')
+                        : t('SETTINGS.SUBSCRIPTION.MODAL.LIMIT_BUSINESSES', {
+                            count: formatNumber(plan.limits.businesses),
+                          })
+                    }}
+                  </li>
+                </ul>
+
+                <span class="plan-option__action-hint">
+                  {{ t(planActionLabelKey(plan)) }}
+                </span>
+              </button>
+            }
+          </div>
+
+          @if (downgradeViolations().length > 0 && changeDirection() !== 'same') {
+            <div class="downgrade-blocked" role="alert">
+              <p class="downgrade-blocked__title">
+                {{ t('SETTINGS.SUBSCRIPTION.MODAL.DOWNGRADE_BLOCKED_TITLE') }}
+              </p>
+              <p class="downgrade-blocked__body">
+                {{
+                  t('SETTINGS.SUBSCRIPTION.MODAL.DOWNGRADE_BLOCKED_BODY', {
+                    plan: t(selectedPlan().nameKey),
+                  })
+                }}
+              </p>
+              <ul class="downgrade-blocked__list">
+                @for (v of downgradeViolations(); track v.key) {
+                  <li>
+                    <strong>{{ t(v.labelKey) }}</strong>: {{ formatNumber(v.used) }} /
+                    {{ formatNumber(v.limit) }}
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <div class="plan-modal__footer">
+            <div class="plan-modal__summary">
+              @if (changeDirection() === 'same') {
+                <span>{{ t('SETTINGS.SUBSCRIPTION.MODAL.NO_CHANGE') }}</span>
+              } @else if (downgradeViolations().length > 0) {
+                <span class="plan-modal__summary-blocked">
+                  {{ t('SETTINGS.SUBSCRIPTION.MODAL.DOWNGRADE_BLOCKED_SUMMARY') }}
+                </span>
+              } @else {
+                <span class="plan-modal__summary-label">
+                  {{
+                    t('SETTINGS.SUBSCRIPTION.MODAL.SUMMARY', {
+                      plan: t(selectedPlan().nameKey),
+                      amount: formatPrice(selectedPlanPrice(), selectedPlan().currency),
+                      period:
+                        selectedPlan().id !== 'free' && selectedCycle() === 'yearly'
+                          ? t('SETTINGS.SUBSCRIPTION.CYCLE.PER_YEAR')
+                          : t('SETTINGS.SUBSCRIPTION.CYCLE.PER_MONTH'),
+                    })
+                  }}
+                </span>
+              }
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn" (click)="closeChangePlanModal()">
+                {{ t('SETTINGS.COMMON.CANCEL') }}
+              </button>
+              <button
+                type="button"
+                class="btn btn--primary"
+                [disabled]="!canConfirmPlanChange()"
+                (click)="confirmPlanChange()"
+              >
+                @switch (changeDirection()) {
+                  @case ('upgrade') {
+                    {{ t('SETTINGS.SUBSCRIPTION.MODAL.CONFIRM_UPGRADE') }}
+                  }
+                  @case ('downgrade') {
+                    {{ t('SETTINGS.SUBSCRIPTION.MODAL.CONFIRM_DOWNGRADE') }}
+                  }
+                  @case ('cycle') {
+                    {{ t('SETTINGS.SUBSCRIPTION.MODAL.CONFIRM_CYCLE') }}
+                  }
+                  @default {
+                    {{ t('SETTINGS.SUBSCRIPTION.MODAL.CONFIRM_CHANGE') }}
+                  }
+                }
+              </button>
+            </div>
+          </div>
+        </div>
+      </app-modal>
+    }
+
+    <!-- Update payment card modal -->
+    @if (paymentModalOpen()) {
+      <app-modal
+        [title]="t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.TITLE')"
+        (closed)="closePaymentModal()"
+      >
+        <form
+          class="form payment-form"
+          [formGroup]="paymentForm"
+          (ngSubmit)="savePaymentMethod()"
+          novalidate
+        >
+          <p class="plan-modal__subtitle">
+            {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.SUBTITLE') }}
+          </p>
+
+          <label class="field">
+            <span class="field__label">
+              {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.HOLDER_NAME') }}
+            </span>
+            <input
+              class="input"
+              formControlName="holderName"
+              autocomplete="cc-name"
+              [placeholder]="t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.HOLDER_PLACEHOLDER')"
+            />
+            @if (
+              paymentForm.controls.holderName.touched && paymentForm.controls.holderName.invalid
+            ) {
+              <span class="field-error">
+                {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.HOLDER_ERROR') }}
+              </span>
+            }
+          </label>
+
+          <label class="field">
+            <div class="field-label-row">
+              <span class="field__label">
+                {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.CARD_NUMBER') }}
+              </span>
+              @if (detectedCardBrand(); as brand) {
+                <span class="card-brand">{{ brand }}</span>
+              }
+            </div>
+            <div class="input-group">
+              <svg lucideCreditCard [size]="16" aria-hidden="true"></svg>
+              <input
+                class="input"
+                formControlName="cardNumber"
+                inputmode="numeric"
+                autocomplete="cc-number"
+                maxlength="19"
+                placeholder="4242 4242 4242 4242"
+                (input)="onCardNumberInput($event)"
+              />
+            </div>
+            @if (paymentForm.controls.cardNumber.touched) {
+              @if (paymentForm.controls.cardNumber.hasError('unsupportedBrand')) {
+                <span class="field-error">
+                  {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.CARD_BRAND_ERROR') }}
+                </span>
+              } @else if (paymentForm.controls.cardNumber.invalid) {
+                <span class="field-error">
+                  {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.CARD_NUMBER_ERROR') }}
+                </span>
+              }
+            }
+          </label>
+
+          <div class="form-grid">
+            <label class="field">
+              <span class="field__label">
+                {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.EXPIRY') }}
+              </span>
+              <input
+                class="input"
+                formControlName="expiry"
+                inputmode="numeric"
+                autocomplete="cc-exp"
+                maxlength="5"
+                [placeholder]="t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.EXPIRY_PLACEHOLDER')"
+                (input)="onExpiryInput($event)"
+              />
+              @if (paymentForm.controls.expiry.touched) {
+                @if (paymentForm.controls.expiry.hasError('expired')) {
+                  <span class="field-error">
+                    {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.EXPIRY_PAST_ERROR') }}
+                  </span>
+                } @else if (paymentForm.controls.expiry.invalid) {
+                  <span class="field-error">
+                    {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.EXPIRY_ERROR') }}
+                  </span>
+                }
+              }
+            </label>
+
+            <label class="field">
+              <span class="field__label">
+                {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.CVC') }}
+              </span>
+              <input
+                class="input"
+                type="password"
+                formControlName="cvc"
+                inputmode="numeric"
+                autocomplete="cc-csc"
+                maxlength="4"
+                placeholder="123"
+                (input)="onCvcInput($event)"
+              />
+              @if (paymentForm.controls.cvc.touched && paymentForm.controls.cvc.invalid) {
+                <span class="field-error">
+                  {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.CVC_ERROR') }}
+                </span>
+              }
+            </label>
+          </div>
+
+          <p class="payment-security">
+            <svg lucideShieldCheck [size]="15" aria-hidden="true"></svg>
+            {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.SECURITY_NOTE') }}
+          </p>
+
+          <div class="form-actions">
+            <button type="button" class="btn" (click)="closePaymentModal()">
+              {{ t('SETTINGS.COMMON.CANCEL') }}
+            </button>
+            <button type="submit" class="btn btn--primary">
+              {{ t('SETTINGS.SUBSCRIPTION.PAYMENT_MODAL.SAVE_BTN') }}
+            </button>
+          </div>
+        </form>
+      </app-modal>
+    }
+
+    <!-- Cancel subscription confirmation modal -->
+    @if (cancelModalOpen()) {
+      <app-modal
+        [title]="t('SETTINGS.SUBSCRIPTION.CANCEL_MODAL.TITLE')"
+        (closed)="closeCancelModal()"
+      >
+        <div class="cancel-modal">
+          <div class="cancel-summary">
+            <strong class="cancel-summary__plan">
+              {{ t(currentPlan().nameKey) }} ·
+              {{
+                sub.billingCycle === 'yearly'
+                  ? t('SETTINGS.SUBSCRIPTION.CYCLE.YEARLY')
+                  : t('SETTINGS.SUBSCRIPTION.CYCLE.MONTHLY')
+              }}
+            </strong>
+            <span class="cancel-summary__meta">
+              {{ formatPrice(currentPrice(), currentPlan().currency) }} /
+              {{
+                sub.billingCycle === 'yearly'
+                  ? t('SETTINGS.SUBSCRIPTION.CYCLE.PER_YEAR')
+                  : t('SETTINGS.SUBSCRIPTION.CYCLE.PER_MONTH')
+              }}
+            </span>
+            <span class="cancel-summary__meta">
+              {{
+                t('SETTINGS.SUBSCRIPTION.FIELDS.ACCESS_UNTIL', {
+                  date: formatDate(sub.currentPeriodEnd),
+                })
+              }}
+            </span>
+          </div>
+
+          <p class="cancel-modal__message">
+            {{
+              t('SETTINGS.SUBSCRIPTION.CANCEL_MODAL.MESSAGE', {
+                date: formatDate(sub.currentPeriodEnd),
+              })
+            }}
+          </p>
+
+          <div class="form-actions">
+            <button type="button" class="btn" (click)="closeCancelModal()">
+              {{ t('SETTINGS.SUBSCRIPTION.CANCEL_MODAL.KEEP') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn--danger-solid"
+              (click)="confirmCancelSubscription()"
+            >
+              {{ t('SETTINGS.SUBSCRIPTION.CANCEL_MODAL.CONFIRM') }}
+            </button>
+          </div>
+        </div>
+      </app-modal>
+    }
+  }
+</ng-container>

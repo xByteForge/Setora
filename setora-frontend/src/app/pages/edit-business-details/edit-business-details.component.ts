@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  HostListener,
   computed,
   effect,
   inject,
@@ -9,18 +11,23 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { TranslocoModule } from '@ngneat/transloco';
-import { distinctUntilChanged, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
+import { distinctUntilChanged, forkJoin, map, of, switchMap, tap, timer } from 'rxjs';
 import {
   LucideArrowRightLeft,
   LucideBriefcase,
   LucideCalendar,
+  LucideEye,
+  LucideEyeOff,
   LucideStore,
+  LucideTrash,
   LucideUsers,
 } from '@lucide/angular';
 import { Business } from '../../core/models/business.model';
+import { BusinessDiscoveryService } from '../../core/services/business-discovery.service';
 import { BusinessService } from '../../core/services/business.service';
+import { ToastService } from '../../core/services/toast.service';
 import { BusinessRegistrationComponent } from '../business-registration/business-registration.component';
 import { AppointmentsComponent } from '../appointments/appointments.component';
 import { BusinessServicesComponent } from './business-services/business-services.component';
@@ -30,7 +37,9 @@ import type {
   EmployeeSaveEvent,
   ManagedEmployee,
   ManagedService,
+  ManagedServiceSaveEvent,
 } from './business-management.model';
+import type { ServiceType } from '../../core/models/service-type.model';
 import { BusinessDetail } from '../../core/ui-models/business-detail.model';
 import { ApiError } from '../../core/api/api-error.interceptor';
 import { BusinessManagementApi } from '../../core/api/business-management.api';
@@ -85,6 +94,9 @@ const VALID_TABS: readonly EditBusinessTab[] = [
     LucideStore,
     LucideCalendar,
     LucideBriefcase,
+    LucideEye,
+    LucideEyeOff,
+    LucideTrash,
     LucideUsers,
     LucideArrowRightLeft,
     BusinessRegistrationComponent,
@@ -100,7 +112,11 @@ const VALID_TABS: readonly EditBusinessTab[] = [
 export class EditBusinessDetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly businessService = inject(BusinessService);
+  private readonly discoveryService = inject(BusinessDiscoveryService);
+  private readonly toast = inject(ToastService);
+  private readonly transloco = inject(TranslocoService);
   private readonly managementApi = inject(BusinessManagementApi);
   private readonly existingUserEmployeeApi = inject(ExistingUserEmployeeApi);
   private readonly servicesComponent = viewChild(BusinessServicesComponent);
@@ -128,8 +144,25 @@ export class EditBusinessDetailsComponent {
   readonly businessName = computed(() => this.business()?.name ?? '');
   readonly serviceBusinessReady = computed(() => this.business()?.id === this.routeId());
 
+  readonly confirmingDeleteBusiness = signal(false);
+  readonly deleteConfirmName = signal('');
+  readonly deletePassword = signal('');
+  readonly showDeletePassword = signal(false);
+  readonly deletingBusiness = signal(false);
+  readonly deleteBusinessError = signal<string | null>(null);
+  readonly canConfirmDeleteBusiness = computed(() => {
+    const expected = this.businessName().trim();
+    return (
+      expected.length > 0 &&
+      this.deleteConfirmName().trim() === expected &&
+      this.deletePassword().trim().length > 0
+    );
+  });
+
   readonly services = signal<ManagedService[]>([]);
   readonly servicePageItems = signal<ManagedService[]>([]);
+  readonly serviceTypes = signal<ServiceType[]>([]);
+  readonly serviceTypesLoading = signal(false);
   readonly servicePage = signal(1);
   readonly servicePageSize = signal(4);
   readonly serviceTotal = signal(0);
@@ -138,6 +171,7 @@ export class EditBusinessDetailsComponent {
   readonly serviceMutationPending = signal(false);
   readonly serviceMutationError = signal<string | null>(null);
   private readonly serviceRefreshCounter = signal(0);
+  private readonly serviceTypesRefreshCounter = signal(0);
   private loadedServiceBusinessId: number | null = null;
 
   readonly employees = signal<ManagedEmployee[]>([]);
@@ -187,6 +221,12 @@ export class EditBusinessDetailsComponent {
         this.servicePage.set(1);
         this.serviceMutationPending.set(false);
         this.serviceMutationError.set(null);
+        this.confirmingDeleteBusiness.set(false);
+        this.deleteConfirmName.set('');
+        this.deletePassword.set('');
+        this.showDeletePassword.set(false);
+        this.deletingBusiness.set(false);
+        this.deleteBusinessError.set(null);
       });
     });
 
@@ -197,6 +237,33 @@ export class EditBusinessDetailsComponent {
         this.employeeMutationPending.set(false);
         this.employeeMutationError.set(null);
       });
+    });
+
+    effect((onCleanup) => {
+      const biz = this.business();
+      this.serviceTypesRefreshCounter();
+
+      if (!biz) {
+        this.serviceTypes.set([]);
+        this.serviceTypesLoading.set(false);
+        return;
+      }
+
+      const categoryId = biz.category?.id ?? null;
+      this.serviceTypesLoading.set(true);
+
+      const sub = this.managementApi.getServiceTypes(categoryId).subscribe({
+        next: (types) => {
+          this.serviceTypes.set(types);
+          this.serviceTypesLoading.set(false);
+        },
+        error: () => {
+          this.serviceTypes.set([]);
+          this.serviceTypesLoading.set(false);
+        },
+      });
+
+      onCleanup(() => sub.unsubscribe());
     });
 
     effect((onCleanup) => {
@@ -244,6 +311,33 @@ export class EditBusinessDetailsComponent {
           this.servicePageItems.set([]);
           this.servicesLoadError.set(this.serviceErrorMessage(error, 'Failed to load services.'));
           this.servicesLoading.set(false);
+        },
+      });
+
+      onCleanup(() => sub.unsubscribe());
+    });
+
+    effect((onCleanup) => {
+      const biz = this.business();
+      this.serviceTypesRefreshCounter();
+
+      if (!biz) {
+        this.serviceTypes.set([]);
+        this.serviceTypesLoading.set(false);
+        return;
+      }
+
+      const categoryId = biz.category?.id ?? null;
+      this.serviceTypesLoading.set(true);
+
+      const sub = this.managementApi.getServiceTypes(categoryId).subscribe({
+        next: (types) => {
+          this.serviceTypes.set(types);
+          this.serviceTypesLoading.set(false);
+        },
+        error: () => {
+          this.serviceTypes.set([]);
+          this.serviceTypesLoading.set(false);
         },
       });
 
@@ -324,6 +418,80 @@ export class EditBusinessDetailsComponent {
     this.businessService.updateOwnedBusiness(biz.id, payload);
   }
 
+  startDeleteBusiness(): void {
+    this.confirmingDeleteBusiness.set(true);
+    this.deleteConfirmName.set('');
+    this.deletePassword.set('');
+    this.showDeletePassword.set(false);
+    this.deleteBusinessError.set(null);
+  }
+
+  cancelDeleteBusiness(): void {
+    if (this.deletingBusiness()) return;
+    this.confirmingDeleteBusiness.set(false);
+    this.deleteConfirmName.set('');
+    this.deletePassword.set('');
+    this.showDeletePassword.set(false);
+    this.deleteBusinessError.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.confirmingDeleteBusiness()) {
+      this.cancelDeleteBusiness();
+    }
+  }
+
+  onDeleteConfirmInput(event: Event): void {
+    this.deleteConfirmName.set((event.target as HTMLInputElement).value);
+    this.deleteBusinessError.set(null);
+  }
+
+  onDeletePasswordInput(event: Event): void {
+    this.deletePassword.set((event.target as HTMLInputElement).value);
+    this.deleteBusinessError.set(null);
+  }
+
+  toggleDeletePasswordVisibility(): void {
+    this.showDeletePassword.update((v) => !v);
+  }
+
+  confirmDeleteBusiness(): void {
+    const biz = this.business();
+    if (!biz || this.deletingBusiness() || !this.canConfirmDeleteBusiness()) return;
+
+    this.deletingBusiness.set(true);
+    this.deleteBusinessError.set(null);
+
+    forkJoin([this.businessService.deleteBusiness(biz.id, this.deletePassword()), timer(900)])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.deletingBusiness.set(false);
+          this.confirmingDeleteBusiness.set(false);
+          this.discoveryService.refresh();
+          this.toast.show('EDIT_BUSINESS.DELETE.SUCCESS_TOAST');
+          void this.router.navigate(['/my-businesses']);
+        },
+        error: (error: unknown) => {
+          this.deletingBusiness.set(false);
+          this.deleteBusinessError.set(this.deleteBusinessErrorMessage(error));
+        },
+      });
+  }
+
+  private deleteBusinessErrorMessage(error: unknown): string {
+    const fallback = this.transloco.translate('EDIT_BUSINESS.DELETE.ERROR_FALLBACK');
+    if (!(error instanceof ApiError)) return fallback;
+    if (error.status === 401)
+      return this.transloco.translate('EDIT_BUSINESS.DELETE.ERROR_UNAUTHORIZED');
+    if (error.status === 403)
+      return this.transloco.translate('EDIT_BUSINESS.DELETE.ERROR_FORBIDDEN');
+    if (error.status === 404)
+      return this.transloco.translate('EDIT_BUSINESS.DELETE.ERROR_NOT_FOUND');
+    return error.message.startsWith('ERRORS.') ? fallback : error.message;
+  }
+
   onServicePageChanged(page: number): void {
     if (Number.isInteger(page) && page >= 1) this.servicePage.set(page);
   }
@@ -338,7 +506,7 @@ export class EditBusinessDetailsComponent {
     this.serviceMutationError.set(null);
   }
 
-  onServiceSaved(event: { id: number | null; data: Omit<ManagedService, 'id'> }): void {
+  onServiceSaved(event: ManagedServiceSaveEvent): void {
     if (this.serviceMutationPending()) return;
 
     const businessId = this.routeId();
@@ -349,8 +517,10 @@ export class EditBusinessDetailsComponent {
       description: event.data.description || null,
       price: event.data.price,
       durationMinutes: event.data.durationMinutes,
-      active: event.data.active ?? true,
-      paymentMethod: event.data.paymentMethod ?? 'PHYSICAL',
+      active: event.data.active,
+      paymentMethod: event.data.paymentMethod,
+      serviceTypeId: event.data.serviceTypeId,
+      serviceTypeName: event.data.serviceTypeName,
     };
 
     this.serviceMutationPending.set(true);
@@ -368,6 +538,10 @@ export class EditBusinessDetailsComponent {
         this.servicesComponent()?.closeFormModal(true);
         if (event.id === null) this.servicePage.set(1);
         this.serviceRefreshCounter.update((value) => value + 1);
+        if (request.serviceTypeName) {
+          this.serviceTypesRefreshCounter.update((value) => value + 1);
+        }
+        this.discoveryService.refresh();
       },
       error: (error: unknown) => {
         if (this.routeId() !== businessId) return;
@@ -395,6 +569,7 @@ export class EditBusinessDetailsComponent {
         const lastPage = Math.max(1, Math.ceil(remaining / this.servicePageSize()));
         if (this.servicePage() > lastPage) this.servicePage.set(lastPage);
         this.serviceRefreshCounter.update((value) => value + 1);
+        this.discoveryService.refresh();
       },
       error: (error: unknown) => {
         if (this.routeId() !== businessId) return;

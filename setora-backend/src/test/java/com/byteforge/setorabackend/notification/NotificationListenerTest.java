@@ -18,7 +18,7 @@ import com.byteforge.setorabackend.notification.preference.NotificationPreferenc
 import com.byteforge.setorabackend.payment.events.RefundSnapshot;
 import com.byteforge.setorabackend.review.Review;
 import com.byteforge.setorabackend.review.events.ReviewSnapshot;
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserService;
 import java.math.BigDecimal;

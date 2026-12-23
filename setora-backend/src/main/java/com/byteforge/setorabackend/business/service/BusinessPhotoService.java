@@ -5,6 +5,7 @@ import com.byteforge.setorabackend.common.storage.ImageProcessor;
 import com.byteforge.setorabackend.common.storage.ImageProfile;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -63,5 +64,9 @@ public class BusinessPhotoService {
 
     public void deleteAllQuietly(List<String> storageKeys) {
         fileStorageService.deleteAllQuietly(storageKeys);
+    }
+
+    public void deleteAllByUrlsQuietly(Collection<String> photoUrls) {
+        fileStorageService.deleteByPublicUrlsQuietly(photoUrls);
     }
 }

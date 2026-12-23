@@ -13,6 +13,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     Page<Notification> findByRecipientId(int recipientId, Pageable pageable);
 
+    Page<Notification> findByRecipientIdAndReadFalse(int recipientId, Pageable pageable);
+
     long countByRecipientIdAndReadFalse(int recipientId);
 
     // everyone involved in the appointment is fetched, so they can be read outside a transaction
