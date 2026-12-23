@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import com.byteforge.setorabackend.business.dtos.*;
+import com.byteforge.setorabackend.business.events.BusinessSnapshot;
 import com.byteforge.setorabackend.business.mapper.BusinessMapper;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.model.Category;
@@ -49,6 +50,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.multipart.MultipartFile;
 
 @ExtendWith(MockitoExtension.class)
@@ -758,5 +760,84 @@ class BusinessServiceTest {
         item.setServiceType(serviceType);
         item.setPrice(price);
         return item;
+    }
+
+    // deleteBusiness
+    @Test
+    void deleteBusiness_whenOwner_deletesPublishesEventAndCleansUpPhotos() {
+        User owner = new User();
+        owner.setId(10);
+
+        Business business = createBusiness(42, "Studio Armonia");
+        business.setSlug("studio-armonia");
+        business.setOwner(owner);
+        business.setPhotoUrls(new String[] {"/uploads/businesses/1.jpg", "/uploads/businesses/2.jpg"});
+        business.setThumbnailUrl("/uploads/businesses/1.jpg");
+
+        when(businessRepository.findById(42)).thenReturn(Optional.of(business));
+
+        businessService.deleteBusiness(42, 10);
+
+        verify(businessRepository).delete(business);
+        verify(businessRepository).flush();
+        verify(businessPhotoService)
+                .deleteAllByUrlsQuietly(
+                        List.of("/uploads/businesses/1.jpg", "/uploads/businesses/2.jpg", "/uploads/businesses/1.jpg"));
+
+        ArgumentCaptor<DomainEvent> eventCaptor = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(eventPublisher).publishEvent(eventCaptor.capture());
+        DomainEvent event = eventCaptor.getValue();
+        assertThat(event.type()).isEqualTo(ActionType.BUSINESS_DELETED);
+        assertThat(event.actorId()).isEqualTo(10);
+        assertThat(event.payload()).isEqualTo(new BusinessSnapshot(42, "Studio Armonia", "studio-armonia"));
+    }
+
+    @Test
+    void deleteBusiness_whenOwnerAndNoPhotos_skipsPhotoCleanup() {
+        User owner = new User();
+        owner.setId(10);
+
+        Business business = createBusiness(42, "Studio Armonia");
+        business.setSlug("studio-armonia");
+        business.setOwner(owner);
+
+        when(businessRepository.findById(42)).thenReturn(Optional.of(business));
+
+        businessService.deleteBusiness(42, 10);
+
+        verify(businessRepository).delete(business);
+        verify(businessRepository).flush();
+        verifyNoInteractions(businessPhotoService);
+        verify(eventPublisher).publishEvent(any(DomainEvent.class));
+    }
+
+    @Test
+    void deleteBusiness_whenNotOwner_throwsAccessDenied() {
+        User owner = new User();
+        owner.setId(10);
+
+        Business business = createBusiness(42, "Studio Armonia");
+        business.setOwner(owner);
+
+        when(businessRepository.findById(42)).thenReturn(Optional.of(business));
+
+        assertThatThrownBy(() -> businessService.deleteBusiness(42, 999))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessage("You cannot manage this business");
+
+        verify(businessRepository, never()).delete(any(Business.class));
+        verifyNoInteractions(businessPhotoService, eventPublisher);
+    }
+
+    @Test
+    void deleteBusiness_whenNotFound_throwsEntityNotFound() {
+        when(businessRepository.findById(99)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> businessService.deleteBusiness(99, 10))
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessage("Business not found");
+
+        verify(businessRepository, never()).delete(any(Business.class));
+        verifyNoInteractions(businessPhotoService, eventPublisher);
     }
 }
