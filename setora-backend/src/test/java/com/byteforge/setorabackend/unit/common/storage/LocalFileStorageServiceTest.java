@@ -116,6 +116,34 @@ class LocalFileStorageServiceTest {
         assertTrue(filesInFolder("businesses").isEmpty());
     }
 
+    // extractStorageKey & deleteByPublicUrlsQuietly
+    @Test
+    void extractStorageKey_stripsLocalPrefixAndIgnoresExternalOrInvalidUrls() {
+        assertEquals(
+                Optional.of("businesses/photo.jpg"), storageService.extractStorageKey("/uploads/businesses/photo.jpg"));
+        assertTrue(storageService
+                .extractStorageKey("https://cdn.example.com/photo.jpg")
+                .isEmpty());
+        assertTrue(storageService.extractStorageKey("/assets/mock/salon.jpg").isEmpty());
+        assertTrue(storageService.extractStorageKey("/uploads/").isEmpty());
+        assertTrue(storageService.extractStorageKey(null).isEmpty());
+        assertTrue(storageService.extractStorageKey("   ").isEmpty());
+    }
+
+    @Test
+    void deleteByPublicUrlsQuietly_deletesMatchingLocalFilesAndIgnoresExternalUrls() throws IOException {
+        String key1 = storageService.store("businesses", "p1.jpg", new byte[] {1}, "image/jpeg");
+        String key2 = storageService.store("businesses", "p2.jpg", new byte[] {2}, "image/jpeg");
+        String url1 = storageService.toPublicUrl(key1);
+        String url2 = storageService.toPublicUrl(key2);
+
+        storageService.deleteByPublicUrlsQuietly(
+                List.of(url1, url2, url1, "/assets/mock/ignore.jpg", "https://cdn.example.com/ignore.jpg"));
+        assertDoesNotThrow(() -> storageService.deleteByPublicUrlsQuietly(null));
+
+        assertTrue(filesInFolder("businesses").isEmpty());
+    }
+
     // resolvePath
     @Test
     void resolvePath_validFile_returnsNormalizedPathInsideFolder() {

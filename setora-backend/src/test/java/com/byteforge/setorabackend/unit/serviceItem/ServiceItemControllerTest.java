@@ -7,9 +7,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.byteforge.setorabackend.appointment.PaymentMethod;
-import com.byteforge.setorabackend.serviceItem.ServiceItemController;
-import com.byteforge.setorabackend.serviceItem.ServiceItemService;
+import com.byteforge.setorabackend.serviceItem.controller.ServiceItemController;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
+import com.byteforge.setorabackend.serviceItem.service.ServiceItemService;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;

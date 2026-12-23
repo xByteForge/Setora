@@ -25,13 +25,28 @@
 
   <p class="comment">{{ review().comment }}</p>
 
-  <p class="meta">
-    {{ review().createdAt | date: 'mediumDate' }}
-    @if (review().serviceName) {
-      · {{ review().serviceName }}
+  <footer>
+    <p class="meta">
+      {{ review().createdAt | date: 'mediumDate' }}
+      @if (review().serviceName) {
+        · {{ review().serviceName }}
+      }
+      @if (review().employeeName) {
+        · {{ review().employeeName }}
+      }
+    </p>
+
+    @if (canDelete()) {
+      <button
+        type="button"
+        class="delete-btn"
+        [disabled]="deleting()"
+        [attr.aria-label]="'BUSINESS_DETAIL.DELETE_REVIEW_ARIA' | transloco"
+        (click)="deleteReview.emit(review())"
+      >
+        <svg lucideTrash [size]="14" aria-hidden="true"></svg>
+        <span>{{ 'BUSINESS_DETAIL.DELETE_REVIEW' | transloco }}</span>
+      </button>
     }
-    @if (review().employeeName) {
-      · {{ review().employeeName }}
-    }
-  </p>
+  </footer>
 </article>

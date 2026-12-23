@@ -2,7 +2,7 @@ package com.byteforge.setorabackend.appointment;
 
 import com.byteforge.setorabackend.common.DateTimeInterval;
 import com.byteforge.setorabackend.employees.model.Employee;
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 import com.byteforge.setorabackend.user.User;
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;

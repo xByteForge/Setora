@@ -1,4 +1,4 @@
-package com.byteforge.setorabackend.serviceItem;
+package com.byteforge.setorabackend.serviceItem.model;
 
 import com.byteforge.setorabackend.business.model.Category;
 import jakarta.persistence.*;

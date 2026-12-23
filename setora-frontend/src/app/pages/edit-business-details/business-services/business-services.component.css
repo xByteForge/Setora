@@ -28,6 +28,10 @@
 }
 
 .cell-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
   font-size: 15px;
   font-weight: 700;
   color: var(--ink);
@@ -125,8 +129,19 @@
 
 .service-inactive {
   display: inline-block;
-  margin-left: 8px;
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 500;
+}
+
+.service-type-badge {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mint-wash);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import com.byteforge.setorabackend.business.dtos.*;
+import com.byteforge.setorabackend.business.events.BusinessSnapshot;
 import com.byteforge.setorabackend.business.mapper.BusinessMapper;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.business.model.Category;
@@ -19,8 +20,9 @@ import com.byteforge.setorabackend.common.event.ActionType;
 import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
-import com.byteforge.setorabackend.serviceItem.ServiceType;
+import com.byteforge.setorabackend.error.exceptions.InvalidPasswordException;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.model.ServiceType;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
@@ -49,6 +51,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.multipart.MultipartFile;
 
 @ExtendWith(MockitoExtension.class)
@@ -71,6 +75,9 @@ class BusinessServiceTest {
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
     @InjectMocks
     private BusinessService businessService;
@@ -758,5 +765,108 @@ class BusinessServiceTest {
         item.setServiceType(serviceType);
         item.setPrice(price);
         return item;
+    }
+
+    // deleteBusiness
+    @Test
+    void deleteBusiness_whenOwner_deletesPublishesEventAndCleansUpPhotos() {
+        User owner = new User();
+        owner.setId(10);
+        owner.setPasswordHash("hashed-pw");
+
+        Business business = createBusiness(42, "Studio Armonia");
+        business.setSlug("studio-armonia");
+        business.setOwner(owner);
+        business.setPhotoUrls(new String[] {"/uploads/businesses/1.jpg", "/uploads/businesses/2.jpg"});
+        business.setThumbnailUrl("/uploads/businesses/1.jpg");
+
+        when(businessRepository.findById(42)).thenReturn(Optional.of(business));
+        when(passwordEncoder.matches("secret", "hashed-pw")).thenReturn(true);
+
+        businessService.deleteBusiness(42, 10, "secret");
+
+        verify(businessRepository).delete(business);
+        verify(businessRepository).flush();
+        verify(businessPhotoService)
+                .deleteAllByUrlsQuietly(
+                        List.of("/uploads/businesses/1.jpg", "/uploads/businesses/2.jpg", "/uploads/businesses/1.jpg"));
+
+        ArgumentCaptor<DomainEvent> eventCaptor = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(eventPublisher).publishEvent(eventCaptor.capture());
+        DomainEvent event = eventCaptor.getValue();
+        assertThat(event.type()).isEqualTo(ActionType.BUSINESS_DELETED);
+        assertThat(event.actorId()).isEqualTo(10);
+        assertThat(event.payload()).isEqualTo(new BusinessSnapshot(42, "Studio Armonia", "studio-armonia"));
+    }
+
+    @Test
+    void deleteBusiness_whenOwnerAndNoPhotos_skipsPhotoCleanup() {
+        User owner = new User();
+        owner.setId(10);
+        owner.setPasswordHash("hashed-pw");
+
+        Business business = createBusiness(42, "Studio Armonia");
+        business.setSlug("studio-armonia");
+        business.setOwner(owner);
+
+        when(businessRepository.findById(42)).thenReturn(Optional.of(business));
+        when(passwordEncoder.matches("secret", "hashed-pw")).thenReturn(true);
+
+        businessService.deleteBusiness(42, 10, "secret");
+
+        verify(businessRepository).delete(business);
+        verify(businessRepository).flush();
+        verifyNoInteractions(businessPhotoService);
+        verify(eventPublisher).publishEvent(any(DomainEvent.class));
+    }
+
+    @Test
+    void deleteBusiness_whenPasswordIncorrect_throwsInvalidPassword() {
+        User owner = new User();
+        owner.setId(10);
+        owner.setPasswordHash("hashed-pw");
+
+        Business business = createBusiness(42, "Studio Armonia");
+        business.setOwner(owner);
+
+        when(businessRepository.findById(42)).thenReturn(Optional.of(business));
+        when(passwordEncoder.matches("wrong", "hashed-pw")).thenReturn(false);
+
+        assertThatThrownBy(() -> businessService.deleteBusiness(42, 10, "wrong"))
+                .isInstanceOf(InvalidPasswordException.class)
+                .hasMessage("Current password is incorrect.");
+
+        verify(businessRepository, never()).delete(any(Business.class));
+        verifyNoInteractions(businessPhotoService, eventPublisher);
+    }
+
+    @Test
+    void deleteBusiness_whenNotOwner_throwsAccessDenied() {
+        User owner = new User();
+        owner.setId(10);
+
+        Business business = createBusiness(42, "Studio Armonia");
+        business.setOwner(owner);
+
+        when(businessRepository.findById(42)).thenReturn(Optional.of(business));
+
+        assertThatThrownBy(() -> businessService.deleteBusiness(42, 999, "secret"))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessage("You cannot manage this business");
+
+        verify(businessRepository, never()).delete(any(Business.class));
+        verifyNoInteractions(businessPhotoService, eventPublisher, passwordEncoder);
+    }
+
+    @Test
+    void deleteBusiness_whenNotFound_throwsEntityNotFound() {
+        when(businessRepository.findById(99)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> businessService.deleteBusiness(99, 10, "secret"))
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessage("Business not found");
+
+        verify(businessRepository, never()).delete(any(Business.class));
+        verifyNoInteractions(businessPhotoService, eventPublisher, passwordEncoder);
     }
 }

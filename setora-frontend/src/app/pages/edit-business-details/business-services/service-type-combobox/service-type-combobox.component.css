@@ -1,0 +1,136 @@
+:host {
+  display: block;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.combobox-wrap {
+  position: relative;
+}
+
+.input-wrap {
+  position: relative;
+}
+
+input[role='combobox'] {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 38px 11px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+:host-context(body.dark-theme) input[role='combobox'] {
+  background: #132033;
+  border-color: var(--border-color);
+}
+
+input[role='combobox']::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.8;
+}
+
+input[role='combobox']:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+input[role='combobox'][aria-invalid='true'] {
+  border-color: var(--status-cancelled);
+  box-shadow: 0 0 0 1px var(--status-cancelled);
+}
+
+.ico-chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.new-type-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-text);
+}
+
+.listbox {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: min(220px, 40dvh);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px;
+  background: var(--paper);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+}
+
+.listbox-section-label {
+  padding: 6px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.listbox-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border-color);
+}
+
+.listbox-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.listbox-item svg {
+  flex-shrink: 0;
+}
+
+.listbox-item.active,
+.listbox-item:hover {
+  background: var(--mint-wash);
+  color: var(--accent-text);
+}
+
+.listbox-item.selected {
+  font-weight: 600;
+}
+
+.listbox-item--create {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .listbox-item {
+    min-height: 44px;
+  }
+}

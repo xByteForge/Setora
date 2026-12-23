@@ -36,7 +36,10 @@ import { BusinessServicesComponent } from './business-services/business-services
 import { BusinessTeamComponent } from './business-team/business-team.component';
 import { EmployeeServicesModalComponent } from './employee-services-modal/employee-services-modal.component';
 import { BookingModalComponent } from './booking-modal/booking-modal.component';
+import { ConfirmModalComponent } from '../../core/layout/confirm-modal/confirm-modal.component';
 import { ToastService } from '../../core/services/toast.service';
+
+const REVIEWS_PAGE_SIZE = 4;
 
 interface ReviewData {
   summary: ReviewSummary;
@@ -57,6 +60,7 @@ interface ReviewData {
     BusinessReviewsComponent,
     EmployeeServicesModalComponent,
     BookingModalComponent,
+    ConfirmModalComponent,
   ],
   templateUrl: './business-detail.component.html',
   styleUrl: './business-detail.component.css',
@@ -84,6 +88,8 @@ export class BusinessDetailComponent {
   readonly reviewPage = signal<ReviewPage | null>(null);
   readonly loadingMore = signal(false);
   readonly bookings = signal<ReviewableBooking[]>([]);
+  readonly reviewToDelete = signal<Review | null>(null);
+  readonly deletingReviewId = signal<number | null>(null);
 
   readonly selectedEmployee = signal<TeamMember | null>(null);
   readonly employeeServices = signal<ServiceOffer[]>([]);
@@ -100,7 +106,7 @@ export class BusinessDetailComponent {
   readonly photos = computed(() => this.business()?.photoUrls ?? []);
   readonly hasMoreReviews = computed(() => {
     const page = this.reviewPage();
-    return page !== null && page.number + 1 < page.totalPages;
+    return page !== null && this.reviews().length < page.totalElements;
   });
 
   constructor() {
@@ -159,6 +165,8 @@ export class BusinessDetailComponent {
           this.failed.set(false);
           this.employeeSelection$.next(null);
           this.selectedService.set(null);
+          this.reviewToDelete.set(null);
+          this.deletingReviewId.set(null);
         }),
         switchMap((id) => this.loadAll(id)),
         takeUntilDestroyed(),
@@ -187,22 +195,92 @@ export class BusinessDetailComponent {
       .subscribe();
   }
 
+  onDeleteReviewRequested(review: Review): void {
+    if (this.deletingReviewId() !== null) return;
+    this.reviewToDelete.set(review);
+  }
+
+  dismissDeleteReview(): void {
+    if (this.deletingReviewId() !== null) return;
+    this.reviewToDelete.set(null);
+  }
+
+  confirmDeleteReview(): void {
+    const target = this.reviewToDelete();
+    const id = this.business()?.id;
+    if (!target || id === undefined || this.deletingReviewId() !== null) return;
+
+    this.deletingReviewId.set(target.id);
+    this.reviewToDelete.set(null);
+
+    this.reviewApi
+      .delete(target.id)
+      .pipe(
+        switchMap(() =>
+          forkJoin({
+            summary: this.reviewApi.getSummary(id),
+            bookings: this.reviewApi.getUnreviewedBookings(id),
+          }),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ summary, bookings }) => {
+          if (this.business()?.id !== id) return;
+          this.reviews.update((list) => list.filter((r) => r.id !== target.id));
+          this.reviewPage.update((page) =>
+            page ? { ...page, totalElements: Math.max(0, page.totalElements - 1) } : null,
+          );
+          this.summary.set(summary);
+          this.bookings.set(bookings);
+          this.deletingReviewId.set(null);
+          this.toast.show('BUSINESS_DETAIL.REVIEW_DELETED');
+          if (this.reviews().length === 0 && this.hasMoreReviews()) {
+            this.loadMoreReviews();
+          }
+        },
+        error: () => {
+          this.deletingReviewId.set(null);
+          this.toast.show('BUSINESS_DETAIL.REVIEW_DELETE_ERROR');
+        },
+      });
+  }
+
   loadMoreReviews(): void {
     const current = this.reviewPage();
     const id = this.business()?.id;
     if (!current || id === undefined || this.loadingMore()) return;
 
+    const loaded = this.reviews().length;
+    const basePage = Math.floor(loaded / REVIEWS_PAGE_SIZE);
+    const misaligned = loaded % REVIEWS_PAGE_SIZE !== 0;
+    const hasFollowingPage = (basePage + 1) * REVIEWS_PAGE_SIZE < current.totalElements;
+
+    const pages$: Observable<ReviewPage[]> =
+      misaligned && hasFollowingPage
+        ? forkJoin([
+            this.withAvatars(this.reviewApi.getReviews(id, basePage, REVIEWS_PAGE_SIZE)),
+            this.withAvatars(this.reviewApi.getReviews(id, basePage + 1, REVIEWS_PAGE_SIZE)),
+          ])
+        : this.withAvatars(this.reviewApi.getReviews(id, basePage, REVIEWS_PAGE_SIZE)).pipe(
+            map((page) => [page]),
+          );
+
     this.loadingMore.set(true);
-    this.withAvatars(this.reviewApi.getReviews(id, current.number + 1))
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (page) => {
-          this.reviewPage.set(page);
-          this.reviews.update((list) => [...list, ...page.content]);
-          this.loadingMore.set(false);
-        },
-        error: () => this.loadingMore.set(false),
-      });
+    pages$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (pages) => {
+        if (this.business()?.id !== id) return;
+        const lastPage = pages[pages.length - 1];
+        this.reviewPage.set(lastPage);
+        this.reviews.update((list) => {
+          const seen = new Set(list.map((r) => r.id));
+          const incoming = pages.flatMap((p) => p.content).filter((r) => !seen.has(r.id));
+          return [...list, ...incoming];
+        });
+        this.loadingMore.set(false);
+      },
+      error: () => this.loadingMore.set(false),
+    });
   }
 
   openEmployee(member: TeamMember): void {
@@ -238,7 +316,7 @@ export class BusinessDetailComponent {
   private reviewData$(id: number): Observable<ReviewData> {
     return forkJoin({
       summary: this.reviewApi.getSummary(id),
-      reviews: this.withAvatars(this.reviewApi.getReviews(id, 0)),
+      reviews: this.withAvatars(this.reviewApi.getReviews(id, 0, REVIEWS_PAGE_SIZE)),
       bookings: this.reviewApi.getUnreviewedBookings(id),
     });
   }

@@ -13,12 +13,14 @@ import com.byteforge.setorabackend.common.event.ActionType;
 import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.error.exceptions.InvalidPasswordException;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -31,8 +33,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
@@ -50,6 +56,7 @@ public class BusinessService {
 
     private final BusinessMapper businessMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final PasswordEncoder passwordEncoder;
 
     public Business findById(int businessId) {
         if (businessId <= 0) throw new InvalidInputException("Business id must be positive");
@@ -189,6 +196,71 @@ public class BusinessService {
                     ex);
             businessPhotoService.deleteAllQuietly(gallery.storageKeys());
             throw ex;
+        }
+    }
+
+    @Transactional
+    public void deleteBusiness(int businessId, int currentUserId, String currentPassword) {
+        Business business = findById(businessId);
+        if (business.getOwner().getId() != currentUserId) {
+            log.warn("Business deletion rejected: userId={} is not owner of businessId={}", currentUserId, businessId);
+            throw new AccessDeniedException("You cannot manage this business");
+        }
+
+        if (currentPassword == null
+                || currentPassword.isBlank()
+                || !passwordEncoder.matches(currentPassword, business.getOwner().getPasswordHash())) {
+            log.warn(
+                    "Business deletion rejected: invalid password for userId={} businessId={}",
+                    currentUserId,
+                    businessId);
+            throw new InvalidPasswordException("Current password is incorrect.");
+        }
+
+        BusinessSnapshot snapshot = BusinessSnapshot.from(business);
+        List<String> photoUrls = collectPhotoUrls(business);
+
+        businessRepository.delete(business);
+        businessRepository.flush();
+
+        eventPublisher.publishEvent(DomainEvent.of(ActionType.BUSINESS_DELETED, currentUserId, snapshot));
+        deletePhotosAfterCommit(photoUrls);
+
+        log.info(
+                "Successfully deleted business id={} slug='{}' for ownerId={}",
+                businessId,
+                snapshot.slug(),
+                currentUserId);
+    }
+
+    private List<String> collectPhotoUrls(Business business) {
+        List<String> urls = new ArrayList<>();
+        if (business.getPhotoUrls() != null) {
+            for (String url : business.getPhotoUrls()) {
+                if (url != null && !url.isBlank()) {
+                    urls.add(url);
+                }
+            }
+        }
+        if (business.getThumbnailUrl() != null && !business.getThumbnailUrl().isBlank()) {
+            urls.add(business.getThumbnailUrl());
+        }
+        return urls;
+    }
+
+    private void deletePhotosAfterCommit(List<String> photoUrls) {
+        if (photoUrls.isEmpty()) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    businessPhotoService.deleteAllByUrlsQuietly(photoUrls);
+                }
+            });
+        } else {
+            businessPhotoService.deleteAllByUrlsQuietly(photoUrls);
         }
     }
 

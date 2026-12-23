@@ -2,7 +2,7 @@ package com.byteforge.setorabackend.common;
 
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 
 // checks that a business, its services and its employees fit together
 public final class BusinessConsistency {
