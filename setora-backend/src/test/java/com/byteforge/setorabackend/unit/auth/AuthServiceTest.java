@@ -18,6 +18,7 @@ import com.byteforge.setorabackend.error.exceptions.AccountConflictException;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidCredentialsException;
 import com.byteforge.setorabackend.error.exceptions.InvalidPasswordException;
+import com.byteforge.setorabackend.subscription.repository.SubscriptionRepository;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserRepository;
 import com.byteforge.setorabackend.user.UserRole;
@@ -69,6 +70,9 @@ class AuthServiceTest {
     @Mock
     private RefreshJwtVerifier refreshJwtVerifier;
 
+    @Mock
+    private SubscriptionRepository subscriptionRepository;
+
     private AuthService authService;
 
     private static final int USER_ID = 1;
@@ -84,7 +88,8 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         // real UserService, so the shared user creation code is tested too
-        UserService userService = new UserService(userRepository, passwordEncoder, refreshTokenRepository);
+        UserService userService =
+                new UserService(userRepository, passwordEncoder, refreshTokenRepository, subscriptionRepository);
         authService = new AuthService(
                 userRepository,
                 userService,

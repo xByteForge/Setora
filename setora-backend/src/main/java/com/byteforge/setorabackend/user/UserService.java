@@ -4,6 +4,8 @@ import com.byteforge.setorabackend.auth.refresh_tokens.RefreshTokenRepository;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidPasswordException;
+import com.byteforge.setorabackend.subscription.model.Subscription;
+import com.byteforge.setorabackend.subscription.repository.SubscriptionRepository;
 import com.byteforge.setorabackend.user.dtos.CreateUserRequestDto;
 import com.byteforge.setorabackend.user.dtos.UpdateUserRequestDto;
 import com.byteforge.setorabackend.user.dtos.UserResponseDto;
@@ -23,6 +25,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final SubscriptionRepository subscriptionRepository;
 
     public User findByEmail(String email) {
         return userRepository.findByEmail(email).orElseThrow(() -> new EntityNotFoundException("User not found"));
@@ -89,7 +92,11 @@ public class UserService {
         user.setRole(UserRole.EMPLOYEE);
         applyCreateData(user, request);
 
-        return toResponseDto(saveOrConflict(user, "User information conflicts with database constraints"));
+        User savedUser = saveOrConflict(user, "User information conflicts with database constraints");
+
+        ensureDefaultSubscription(savedUser);
+
+        return toResponseDto(savedUser);
     }
 
     @Transactional
@@ -197,5 +204,18 @@ public class UserService {
             throw new InvalidInputException("Id must be positive");
         }
         return userRepository.findById(userId).orElseThrow(() -> new EntityNotFoundException("User not found."));
+    }
+
+    public void ensureDefaultSubscription(User user) {
+        if (subscriptionRepository.existsById(user.getId())) {
+            return;
+        }
+
+        Subscription subscription = new Subscription();
+        subscription.setUser(user);
+        subscription.setPlan("free");
+        subscription.setStatus("free");
+
+        subscriptionRepository.save(subscription);
     }
 }

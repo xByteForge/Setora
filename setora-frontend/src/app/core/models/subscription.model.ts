@@ -2,7 +2,9 @@ export type SubscriptionPlanId = 'free' | 'basic' | 'pro' | 'enterprise';
 
 export type BillingCycle = 'monthly' | 'yearly';
 
-export type SubscriptionStatus = 'ACTIVE' | 'CANCELLED';
+export type SubscriptionStatus = 'ACTIVE' | 'CANCELED' | 'TRIALING' | 'PAST_DUE';
+
+export type InvoiceStatus = 'PAID' | 'OPEN' | 'VOID' | 'UNCOLLECTIBLE';
 
 export type UsageResourceKey = 'employees' | 'activeServices' | 'monthlyBookings' | 'businesses';
 
@@ -27,14 +29,15 @@ export interface SubscriptionPlan {
 }
 
 export interface PaymentMethodInfo {
-  brand: 'Visa' | 'Mastercard';
+  brand: string;
   last4: string;
   expiryMonth: number;
   expiryYear: number;
   holderName: string;
 }
 
-export type TransactionKind = 'RENEWAL' | 'UPGRADE' | 'DOWNGRADE' | 'CYCLE_SWITCH' | 'INITIAL';
+export type TransactionKind =
+  'INITIAL' | 'RENEWAL' | 'UPGRADE' | 'DOWNGRADE' | 'CYCLE_SWITCH' | 'PLAN_UPDATE';
 
 export interface BillingTransaction {
   id: string;
@@ -44,7 +47,7 @@ export interface BillingTransaction {
   kind: TransactionKind;
   amount: number;
   currency: string;
-  status: 'PAID';
+  status: InvoiceStatus;
   paymentBrand?: 'Visa' | 'Mastercard';
   paymentLast4?: string;
 }

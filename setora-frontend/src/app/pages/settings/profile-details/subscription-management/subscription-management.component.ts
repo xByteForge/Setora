@@ -7,14 +7,6 @@ import {
   input,
   signal,
 } from '@angular/core';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { TranslocoModule } from '@ngneat/transloco';
 import {
   LucideArrowLeftRight,
@@ -27,11 +19,9 @@ import {
   LucideCircleX,
   LucideCreditCard,
   LucideCrown,
-  LucidePencil,
   LucideReceiptText,
   LucideRefreshCw,
   LucideRotateCcw,
-  LucideShieldCheck,
   LucideStore,
   LucideUsers,
 } from '@lucide/angular';
@@ -44,8 +34,6 @@ import {
   SubscriptionPlanId,
   UsageResourceKey,
   exceedsPlanLimits,
-  getPlanById,
-  getPlanPrice,
 } from '../../../../core/models/subscription.model';
 import { User } from '../../../../core/models/user.model';
 import { BusinessService } from '../../../../core/services/business.service';
@@ -76,56 +64,9 @@ export interface PlanLimitViolation {
   limit: number;
 }
 
-function parseIsoDate(iso: string): Date {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
-}
-
-function detectCardBrand(digits: string): 'Visa' | 'Mastercard' | null {
-  if (digits.startsWith('4')) return 'Visa';
-  if (digits.startsWith('5') || digits.startsWith('2')) return 'Mastercard';
-  return null;
-}
-
-function trimmedHolderNameValidator(control: AbstractControl): ValidationErrors | null {
-  const trimmed = String(control.value ?? '').trim();
-  if (!trimmed) return { required: true };
-  if (trimmed.length < 2) return { minlength: true };
-  if (trimmed.length > 80) return { maxlength: true };
-  return null;
-}
-
-function cardNumberValidator(control: AbstractControl): ValidationErrors | null {
-  const digits = String(control.value ?? '').replace(/\D/g, '');
-  if (!digits) return { required: true };
-  if (!detectCardBrand(digits)) return { unsupportedBrand: true };
-  return digits.length === 16 ? null : { cardLength: true };
-}
-
-function cardExpiryValidator(control: AbstractControl): ValidationErrors | null {
-  const raw = String(control.value ?? '').trim();
-  if (!raw) return { required: true };
-  const match = /^(\d{2})\/(\d{2})$/.exec(raw);
-  if (!match) return { expiryFormat: true };
-
-  const month = Number(match[1]);
-  const year = 2000 + Number(match[2]);
-  if (month < 1 || month > 12) return { expiryFormat: true };
-
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
-  if (year < currentYear || (year === currentYear && month < currentMonth)) {
-    return { expired: true };
-  }
-  return null;
-}
-
 @Component({
   selector: 'app-subscription-management',
   imports: [
-    RouterLink,
-    ReactiveFormsModule,
     TranslocoModule,
     ModalComponent,
     LucideArrowLeftRight,
@@ -138,11 +79,9 @@ function cardExpiryValidator(control: AbstractControl): ValidationErrors | null 
     LucideCircleX,
     LucideCreditCard,
     LucideCrown,
-    LucidePencil,
     LucideReceiptText,
     LucideRefreshCw,
     LucideRotateCcw,
-    LucideShieldCheck,
     LucideStore,
     LucideUsers,
   ],
@@ -151,11 +90,10 @@ function cardExpiryValidator(control: AbstractControl): ValidationErrors | null 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SubscriptionManagementComponent {
-  private readonly subscriptionService = inject(SubscriptionService);
+  readonly subscriptionService = inject(SubscriptionService);
   private readonly businessService = inject(BusinessService);
   private readonly language = inject(LanguageService);
   private readonly toast = inject(ToastService);
-  private readonly fb = inject(FormBuilder);
 
   readonly user = input.required<User>();
 
@@ -164,41 +102,46 @@ export class SubscriptionManagementComponent {
   readonly currentPlan = this.subscriptionService.currentPlan;
   readonly currentPrice = this.subscriptionService.currentPrice;
   readonly usage = this.subscriptionService.usage;
+  readonly loading = this.subscriptionService.loading;
+  readonly error = this.subscriptionService.error;
 
   readonly ownedCount = this.businessService.ownedCount;
+
   readonly loadingBusinessStatus = computed(() => this.ownedCount() === null);
+
   readonly hasBusiness = this.businessService.hasOwnedBusinesses;
 
   readonly changePlanModalOpen = signal(false);
   readonly cancelModalOpen = signal(false);
-  readonly paymentModalOpen = signal(false);
   readonly selectedCycle = signal<BillingCycle>('monthly');
-  readonly selectedPlanId = signal<SubscriptionPlanId>('enterprise');
-  readonly cardDigitsPreview = signal('');
-
-  readonly paymentForm = this.fb.nonNullable.group({
-    holderName: ['', [trimmedHolderNameValidator]],
-    cardNumber: ['', [cardNumberValidator]],
-    expiry: ['', [cardExpiryValidator]],
-    cvc: ['', [Validators.required, Validators.pattern(/^\d{3,4}$/)]],
-  });
-
-  readonly detectedCardBrand = computed<'Visa' | 'Mastercard' | null>(() =>
-    detectCardBrand(this.cardDigitsPreview()),
-  );
+  readonly selectedPlanId = signal<SubscriptionPlanId>('free');
+  readonly actionLoading = signal(false);
 
   private readonly locale = computed(() =>
     this.language.currentLang() === 'ro' ? 'ro-RO' : 'en-US',
   );
 
   readonly isActive = computed(() => this.subscription()?.status === 'ACTIVE');
-  readonly isCancelled = computed(() => this.subscription()?.status === 'CANCELLED');
+
+  readonly isCancelled = computed(() => this.subscription()?.status === 'CANCELED');
+
   readonly isFreePlan = computed(() => this.subscription()?.planId === 'free');
-  readonly canCancel = computed(() => this.isActive() && !this.isFreePlan());
+
+  readonly isCancellationScheduled = computed(() => {
+    const sub = this.subscription();
+
+    return !!sub && !this.isFreePlan() && this.isActive() && !sub.autoRenew;
+  });
+
+  readonly canCancel = computed(
+    () => this.isActive() && !this.isFreePlan() && !this.isCancellationScheduled(),
+  );
+
   readonly canManageAutoRenew = computed(() => this.isActive() && !this.isFreePlan());
 
   readonly effectiveBusinessesCount = computed(() => {
     const owned = this.ownedCount();
+
     return owned !== null && owned > 0 ? owned : this.usage().businesses;
   });
 
@@ -208,26 +151,31 @@ export class SubscriptionManagementComponent {
   }));
 
   readonly usageMetrics = computed<UsageMetricView[]>(() => {
-    const u = this.usage();
+    const usage = this.usage();
     const limits = this.currentPlan().limits;
 
-    const specs: { key: UsageResourceKey; labelKey: string; used: number; limit: number }[] = [
+    const specs: {
+      key: UsageResourceKey;
+      labelKey: string;
+      used: number;
+      limit: number;
+    }[] = [
       {
         key: 'employees',
         labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.EMPLOYEES',
-        used: u.employees,
+        used: usage.employees,
         limit: limits.employees,
       },
       {
         key: 'activeServices',
         labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.ACTIVE_SERVICES',
-        used: u.activeServices,
+        used: usage.activeServices,
         limit: limits.activeServices,
       },
       {
         key: 'monthlyBookings',
         labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.MONTHLY_BOOKINGS',
-        used: u.monthlyBookings,
+        used: usage.monthlyBookings,
         limit: limits.monthlyBookings,
       },
       {
@@ -246,6 +194,7 @@ export class SubscriptionManagementComponent {
       const overBy = Math.max(0, item.used - item.limit);
 
       let status: UsageStatus = 'normal';
+
       if (item.used > item.limit || percent >= 100) {
         status = 'exceeded';
       } else if (percent >= 80) {
@@ -264,18 +213,25 @@ export class SubscriptionManagementComponent {
   });
 
   readonly hasHighUsage = computed(() =>
-    this.usageMetrics().some((m) => m.status === 'warning' || m.status === 'exceeded'),
+    this.usageMetrics().some(
+      (metric) => metric.status === 'warning' || metric.status === 'exceeded',
+    ),
   );
 
-  readonly selectedPlan = computed<SubscriptionPlan>(() => getPlanById(this.selectedPlanId()));
+  readonly selectedPlan = computed<SubscriptionPlan>(() =>
+    this.subscriptionService.getPlan(this.selectedPlanId()),
+  );
 
   readonly selectedPlanPrice = computed(() =>
-    getPlanPrice(this.selectedPlan(), this.selectedCycle()),
+    this.subscriptionService.getPlanPrice(this.selectedPlan(), this.selectedCycle()),
   );
 
   readonly changeDirection = computed<PlanChangeDirection>(() => {
     const sub = this.subscription();
-    if (!sub) return 'same';
+
+    if (!sub) {
+      return 'same';
+    }
 
     const targetId = this.selectedPlanId();
     const targetCycle = this.selectedCycle();
@@ -283,75 +239,60 @@ export class SubscriptionManagementComponent {
     if (sub.planId === targetId && (targetId === 'free' || sub.billingCycle === targetCycle)) {
       return 'same';
     }
+
     if (sub.planId === targetId) {
       return 'cycle';
     }
 
-    const currentPlan = getPlanById(sub.planId);
-    const targetPlan = getPlanById(targetId);
-    return targetPlan.monthlyPrice > currentPlan.monthlyPrice ? 'upgrade' : 'downgrade';
+    return this.getPlanRank(targetId) > this.getPlanRank(sub.planId) ? 'upgrade' : 'downgrade';
   });
 
   readonly downgradeViolations = computed<PlanLimitViolation[]>(() => {
-    const plan = this.selectedPlan();
-    const u = this.effectiveUsage();
-    const violations: PlanLimitViolation[] = [];
-
-    if (u.employees > plan.limits.employees) {
-      violations.push({
-        key: 'employees',
-        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.EMPLOYEES',
-        used: u.employees,
-        limit: plan.limits.employees,
-      });
-    }
-    if (u.activeServices > plan.limits.activeServices) {
-      violations.push({
-        key: 'activeServices',
-        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.ACTIVE_SERVICES',
-        used: u.activeServices,
-        limit: plan.limits.activeServices,
-      });
-    }
-    if (u.monthlyBookings > plan.limits.monthlyBookings) {
-      violations.push({
-        key: 'monthlyBookings',
-        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.MONTHLY_BOOKINGS',
-        used: u.monthlyBookings,
-        limit: plan.limits.monthlyBookings,
-      });
-    }
-    if (u.businesses > plan.limits.businesses) {
-      violations.push({
-        key: 'businesses',
-        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.BUSINESSES',
-        used: u.businesses,
-        limit: plan.limits.businesses,
-      });
+    if (this.changeDirection() !== 'downgrade') {
+      return [];
     }
 
-    return violations;
+    return this.getPlanLimitViolations(this.selectedPlan());
   });
 
-  readonly canConfirmPlanChange = computed(
-    () => this.changeDirection() !== 'same' && this.downgradeViolations().length === 0,
-  );
+  readonly planLimitWarnings = computed<PlanLimitViolation[]>(() => {
+    if (this.changeDirection() !== 'upgrade') {
+      return [];
+    }
+
+    return this.getPlanLimitViolations(this.selectedPlan());
+  });
+
+  readonly canConfirmPlanChange = computed(() => {
+    const direction = this.changeDirection();
+
+    return (
+      direction !== 'same' &&
+      (direction !== 'downgrade' || this.downgradeViolations().length === 0) &&
+      !this.actionLoading()
+    );
+  });
 
   constructor() {
     effect((onCleanup) => {
       const currentUser = this.user();
-      this.subscriptionService.loadForUser(currentUser);
-      const sub = this.businessService.ensureOwnedStatus(currentUser.id).subscribe();
-      onCleanup(() => sub.unsubscribe());
+
+      this.subscriptionService.loadForUser();
+
+      const request = this.businessService.ensureOwnedStatus(currentUser.id).subscribe();
+
+      onCleanup(() => request.unsubscribe());
     });
   }
 
   openChangePlanModal(): void {
     const sub = this.subscription();
+
     if (sub) {
       this.selectedPlanId.set(sub.planId);
       this.selectedCycle.set(sub.billingCycle);
     }
+
     this.changePlanModalOpen.set(true);
   }
 
@@ -368,37 +309,43 @@ export class SubscriptionManagementComponent {
   }
 
   confirmPlanChange(): void {
-    const direction = this.changeDirection();
-    if (direction === 'same') return;
-
-    if (this.downgradeViolations().length > 0) {
-      this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.DOWNGRADE_BLOCKED', 'danger');
+    if (!this.canConfirmPlanChange()) {
       return;
     }
 
-    const updated = this.subscriptionService.changePlan(
-      this.selectedPlanId(),
-      this.selectedCycle(),
-      this.effectiveUsage(),
-    );
-    if (!updated) {
-      this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.DOWNGRADE_BLOCKED', 'danger');
-      return;
-    }
+    const targetPlan = this.selectedPlanId();
 
-    this.changePlanModalOpen.set(false);
+    this.actionLoading.set(true);
 
-    const toastKey =
-      direction === 'upgrade'
-        ? 'SETTINGS.SUBSCRIPTION.TOAST.UPGRADED'
-        : direction === 'downgrade'
-          ? 'SETTINGS.SUBSCRIPTION.TOAST.DOWNGRADED'
-          : 'SETTINGS.SUBSCRIPTION.TOAST.CYCLE_SWITCHED';
-    this.toast.show(toastKey, 'success');
+    this.subscriptionService
+      .changePlan(targetPlan, this.selectedCycle(), this.effectiveUsage())
+      .subscribe({
+        next: (success) => {
+          this.actionLoading.set(false);
+
+          if (!success) {
+            this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.DOWNGRADE_BLOCKED', 'danger');
+            return;
+          }
+
+          this.changePlanModalOpen.set(false);
+
+          if (targetPlan === 'free') {
+            this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.CANCELLED', 'success');
+          }
+        },
+        error: (error: unknown) => {
+          this.actionLoading.set(false);
+          this.showRequestError(error);
+        },
+      });
   }
 
   openCancelModal(): void {
-    if (!this.canCancel()) return;
+    if (!this.canCancel()) {
+      return;
+    }
+
     this.cancelModalOpen.set(true);
   }
 
@@ -407,112 +354,115 @@ export class SubscriptionManagementComponent {
   }
 
   confirmCancelSubscription(): void {
-    this.subscriptionService.cancelSubscription();
-    this.cancelModalOpen.set(false);
-    this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.CANCELLED', 'danger');
+    if (this.actionLoading()) {
+      return;
+    }
+
+    this.actionLoading.set(true);
+
+    this.subscriptionService.cancelSubscription().subscribe({
+      next: () => {
+        this.actionLoading.set(false);
+        this.cancelModalOpen.set(false);
+
+        this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.CANCELLED', 'success');
+      },
+      error: (error: unknown) => {
+        this.actionLoading.set(false);
+        this.showRequestError(error);
+      },
+    });
   }
 
   resumeSubscription(): void {
-    this.subscriptionService.resumeSubscription();
-    this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.RESUMED', 'success');
+    if (this.actionLoading()) {
+      return;
+    }
+
+    this.actionLoading.set(true);
+
+    this.subscriptionService.resumeSubscription().subscribe({
+      next: () => {
+        this.actionLoading.set(false);
+
+        this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.RESUMED', 'success');
+      },
+      error: (error: unknown) => {
+        this.actionLoading.set(false);
+        this.showRequestError(error);
+      },
+    });
   }
 
   toggleAutoRenew(): void {
     const sub = this.subscription();
-    if (!sub || !this.canManageAutoRenew()) return;
+
+    if (!sub || !this.canManageAutoRenew() || this.actionLoading()) {
+      return;
+    }
 
     const nextState = !sub.autoRenew;
-    this.subscriptionService.setAutoRenew(nextState);
-    this.toast.show(
-      nextState
-        ? 'SETTINGS.SUBSCRIPTION.TOAST.AUTORENEW_ON'
-        : 'SETTINGS.SUBSCRIPTION.TOAST.AUTORENEW_OFF',
-      'success',
-    );
-  }
 
-  openPaymentModal(): void {
-    const u = this.user();
-    const existing = this.subscription()?.paymentMethod;
-    const defaultName = existing?.holderName || `${u.firstName} ${u.lastName}`.trim() || u.username;
+    this.actionLoading.set(true);
 
-    this.paymentForm.reset({
-      holderName: defaultName,
-      cardNumber: '',
-      expiry: '',
-      cvc: '',
+    this.subscriptionService.setAutoRenew(nextState).subscribe({
+      next: () => {
+        this.actionLoading.set(false);
+
+        this.toast.show(
+          nextState
+            ? 'SETTINGS.SUBSCRIPTION.TOAST.AUTORENEW_ON'
+            : 'SETTINGS.SUBSCRIPTION.TOAST.AUTORENEW_OFF',
+          'success',
+        );
+      },
+      error: (error: unknown) => {
+        this.actionLoading.set(false);
+        this.showRequestError(error);
+      },
     });
-    this.cardDigitsPreview.set('');
-    this.paymentModalOpen.set(true);
   }
 
-  closePaymentModal(): void {
-    this.paymentModalOpen.set(false);
-  }
-
-  onCardNumberInput(event: Event): void {
-    const inputEl = event.target as HTMLInputElement;
-    const digits = inputEl.value.replace(/\D/g, '').slice(0, 16);
-    const formatted = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
-    this.cardDigitsPreview.set(digits);
-    this.paymentForm.controls.cardNumber.setValue(formatted, { emitEvent: false });
-    inputEl.value = formatted;
-  }
-
-  onExpiryInput(event: Event): void {
-    const inputEl = event.target as HTMLInputElement;
-    const digits = inputEl.value.replace(/\D/g, '').slice(0, 4);
-    const formatted = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
-    this.paymentForm.controls.expiry.setValue(formatted, { emitEvent: false });
-    inputEl.value = formatted;
-  }
-
-  onCvcInput(event: Event): void {
-    const inputEl = event.target as HTMLInputElement;
-    const digits = inputEl.value.replace(/\D/g, '').slice(0, 4);
-    this.paymentForm.controls.cvc.setValue(digits, { emitEvent: false });
-    inputEl.value = digits;
-  }
-
-  savePaymentMethod(): void {
-    if (this.paymentForm.invalid) {
-      this.paymentForm.markAllAsTouched();
+  managePaymentMethod(): void {
+    if (this.actionLoading()) {
       return;
     }
 
-    const raw = this.paymentForm.getRawValue();
-    const digits = raw.cardNumber.replace(/\D/g, '');
-    const brand = detectCardBrand(digits);
-    if (!brand) {
-      this.paymentForm.controls.cardNumber.markAsTouched();
-      return;
-    }
-    const [monthStr, yearStr] = raw.expiry.split('/');
+    this.actionLoading.set(true);
 
-    this.subscriptionService.updatePaymentMethod({
-      brand,
-      last4: digits.slice(-4),
-      expiryMonth: Number(monthStr),
-      expiryYear: 2000 + Number(yearStr),
-      holderName: raw.holderName.trim(),
+    this.subscriptionService.openBillingPortal().subscribe({
+      next: () => this.actionLoading.set(false),
+      error: (error: unknown) => {
+        this.actionLoading.set(false);
+        this.showRequestError(error);
+      },
     });
-
-    this.paymentModalOpen.set(false);
-    this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.PAYMENT_UPDATED', 'success');
   }
 
   isCurrentSelection(plan: SubscriptionPlan): boolean {
     const sub = this.subscription();
-    if (!sub || sub.planId !== plan.id) return false;
+
+    if (!sub || sub.planId !== plan.id) {
+      return false;
+    }
+
     return plan.id === 'free' || sub.billingCycle === this.selectedCycle();
   }
 
   isPlanBlocked(plan: SubscriptionPlan): boolean {
-    return !this.isCurrentSelection(plan) && exceedsPlanLimits(this.effectiveUsage(), plan);
+    const currentPlanId = this.subscriptionService.subscription()?.planId ?? 'free';
+
+    const isDowngrade = this.getPlanRank(plan.id) < this.getPlanRank(currentPlanId);
+
+    return (
+      !this.isCurrentSelection(plan) &&
+      isDowngrade &&
+      exceedsPlanLimits(this.effectiveUsage(), plan)
+    );
   }
 
   planPriceForSelectedCycle(plan: SubscriptionPlan): number {
-    return getPlanPrice(plan, this.selectedCycle());
+    return this.subscriptionService.getPlanPrice(plan, this.selectedCycle());
   }
 
   planMonthlyEquivalent(plan: SubscriptionPlan): number {
@@ -521,28 +471,48 @@ export class SubscriptionManagementComponent {
 
   planActionLabelKey(plan: SubscriptionPlan): string {
     const sub = this.subscription();
-    if (!sub) return 'SETTINGS.SUBSCRIPTION.MODAL.SELECT';
+
+    if (!sub) {
+      return 'SETTINGS.SUBSCRIPTION.MODAL.SELECT';
+    }
 
     if (this.isCurrentSelection(plan)) {
       return 'SETTINGS.SUBSCRIPTION.MODAL.CURRENT_BADGE';
     }
+
     if (this.isPlanBlocked(plan)) {
       return 'SETTINGS.SUBSCRIPTION.MODAL.CANNOT_DOWNGRADE';
     }
+
     if (sub.planId === plan.id) {
       return this.selectedCycle() === 'yearly'
         ? 'SETTINGS.SUBSCRIPTION.MODAL.SWITCH_YEARLY'
         : 'SETTINGS.SUBSCRIPTION.MODAL.SWITCH_MONTHLY';
     }
 
-    const current = getPlanById(sub.planId);
-    return plan.monthlyPrice > current.monthlyPrice
+    return this.getPlanRank(plan.id) > this.getPlanRank(sub.planId)
       ? 'SETTINGS.SUBSCRIPTION.MODAL.UPGRADE'
       : 'SETTINGS.SUBSCRIPTION.MODAL.DOWNGRADE';
   }
 
-  formatDate(isoDate: string): string {
-    const date = parseIsoDate(isoDate);
+  formatDate(isoDate: string | null): string {
+    if (!isoDate) {
+      return '—';
+    }
+
+    const datePart = isoDate.slice(0, 10);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
+
+    if (!match) {
+      return '—';
+    }
+
+    const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+
+    if (Number.isNaN(date.getTime())) {
+      return '—';
+    }
+
     return new Intl.DateTimeFormat(this.locale(), {
       year: 'numeric',
       month: 'short',
@@ -550,14 +520,19 @@ export class SubscriptionManagementComponent {
     }).format(date);
   }
 
-  formatDateRange(startIso: string, endIso: string): string {
+  formatDateRange(startIso: string | null, endIso: string | null): string {
+    if (!startIso || !endIso) {
+      return '—';
+    }
+
     return `${this.formatDate(startIso)} – ${this.formatDate(endIso)}`;
   }
 
   formatPrice(amount: number, currency = 'RON'): string {
     const formatted = new Intl.NumberFormat(this.locale(), {
-      maximumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(amount);
+
     return `${formatted} ${currency}`;
   }
 
@@ -570,10 +545,68 @@ export class SubscriptionManagementComponent {
   }
 
   getTransactionPlanNameKey(tx: BillingTransaction): string {
-    return getPlanById(tx.planId).nameKey;
+    return this.subscriptionService.getPlan(tx.planId).nameKey;
   }
 
   getTransactionKindKey(tx: BillingTransaction): string {
     return `SETTINGS.SUBSCRIPTION.HISTORY.KIND.${tx.kind}`;
+  }
+
+  private getPlanRank(planId: SubscriptionPlanId): number {
+    const planOrder: SubscriptionPlanId[] = ['free', 'basic', 'pro', 'enterprise'];
+
+    return planOrder.indexOf(planId);
+  }
+
+  private getPlanLimitViolations(plan: SubscriptionPlan): PlanLimitViolation[] {
+    const usage = this.effectiveUsage();
+    const violations: PlanLimitViolation[] = [];
+
+    if (usage.employees > plan.limits.employees) {
+      violations.push({
+        key: 'employees',
+        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.EMPLOYEES',
+        used: usage.employees,
+        limit: plan.limits.employees,
+      });
+    }
+
+    if (usage.activeServices > plan.limits.activeServices) {
+      violations.push({
+        key: 'activeServices',
+        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.ACTIVE_SERVICES',
+        used: usage.activeServices,
+        limit: plan.limits.activeServices,
+      });
+    }
+
+    if (usage.monthlyBookings > plan.limits.monthlyBookings) {
+      violations.push({
+        key: 'monthlyBookings',
+        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.MONTHLY_BOOKINGS',
+        used: usage.monthlyBookings,
+        limit: plan.limits.monthlyBookings,
+      });
+    }
+
+    if (usage.businesses > plan.limits.businesses) {
+      violations.push({
+        key: 'businesses',
+        labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.BUSINESSES',
+        used: usage.businesses,
+        limit: plan.limits.businesses,
+      });
+    }
+
+    return violations;
+  }
+
+  private showRequestError(error: unknown): void {
+    console.error('Subscription action failed:', error);
+
+    const message =
+      error instanceof Error ? error.message : 'The subscription request failed. Please try again.';
+
+    this.toast.show(message, 'danger');
   }
 }
