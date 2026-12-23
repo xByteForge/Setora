@@ -93,6 +93,13 @@ public class BusinessController {
         return ResponseEntity.created(location).body(created);
     }
 
+    @DeleteMapping("/{businessId}")
+    public ResponseEntity<Void> deleteBusiness(@PathVariable int businessId, @AuthenticationPrincipal Jwt jwt) {
+        int ownerId = Integer.parseInt(Objects.requireNonNull(jwt.getSubject()));
+        businessService.deleteBusiness(businessId, ownerId);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/me")
     public ResponseEntity<Page<BusinessResponseDto>> getMyBusinesses(
             @AuthenticationPrincipal Jwt jwt,
