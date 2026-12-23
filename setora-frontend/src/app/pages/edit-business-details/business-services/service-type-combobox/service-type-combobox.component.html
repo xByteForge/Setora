@@ -1,0 +1,69 @@
+<div class="combobox-wrap" *transloco="let t">
+  <div class="input-wrap">
+    <input
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      aria-autocomplete="list"
+      aria-controls="service-type-listbox"
+      [id]="inputId()"
+      [value]="query()"
+      [disabled]="isDisabled()"
+      [placeholder]="placeholder()"
+      [attr.aria-expanded]="open()"
+      [attr.aria-invalid]="invalid()"
+      (focus)="openList()"
+      (click)="openList()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+      (blur)="onBlur($event)"
+    />
+    <svg class="ico-chevron" lucideChevronDown [size]="16" aria-hidden="true"></svg>
+  </div>
+
+  @if (isPendingNew()) {
+    <p class="new-type-hint">{{ t('EDIT_BUSINESS.SERVICES.TYPE_NEW_BADGE') }}</p>
+  }
+
+  @if (open() && !loading() && (filteredTypes().length > 0 || canCreateNew())) {
+    <div class="listbox" id="service-type-listbox" role="listbox">
+      @if (filteredTypes().length > 0) {
+        @if (canCreateNew()) {
+          <div class="listbox-section-label">
+            {{ t('EDIT_BUSINESS.SERVICES.TYPE_SUGGESTIONS_LABEL') }}
+          </div>
+        }
+        @for (type of filteredTypes(); track type.id; let i = $index) {
+          <div
+            class="listbox-item"
+            role="option"
+            [class.active]="activeIndex() === i"
+            [class.selected]="selectedId() === type.id"
+            [attr.aria-selected]="selectedId() === type.id"
+            (mousedown)="$event.preventDefault(); selectExisting(type)"
+          >
+            {{ type.name }}
+          </div>
+        }
+      }
+
+      @if (canCreateNew()) {
+        @if (filteredTypes().length > 0) {
+          <div class="listbox-divider" role="separator"></div>
+        }
+        <div
+          class="listbox-item listbox-item--create"
+          role="option"
+          [class.active]="activeIndex() === filteredTypes().length"
+          [attr.aria-selected]="false"
+          (mousedown)="$event.preventDefault(); selectCreateNew()"
+        >
+          <svg lucidePlus [size]="15" aria-hidden="true"></svg>
+          <span>{{
+            t('EDIT_BUSINESS.SERVICES.TYPE_CREATE_OPTION', { name: normalizedQuery() })
+          }}</span>
+        </div>
+      }
+    </div>
+  }
+</div>

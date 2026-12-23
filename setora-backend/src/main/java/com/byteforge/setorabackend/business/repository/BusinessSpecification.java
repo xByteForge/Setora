@@ -5,7 +5,7 @@ import com.byteforge.setorabackend.business.dtos.BusinessSortBy;
 import com.byteforge.setorabackend.business.model.Business;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.employees.model.WorkSchedule;
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 import jakarta.persistence.criteria.*;
 import java.math.BigDecimal;
 import java.util.ArrayList;

@@ -13,7 +13,7 @@ import com.byteforge.setorabackend.common.event.NoOpTransactionManager;
 import com.byteforge.setorabackend.employees.model.Employee;
 import com.byteforge.setorabackend.notification.delivery.DeliveryChannel;
 import com.byteforge.setorabackend.notification.preference.NotificationPreferenceService;
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserService;
 import java.math.BigDecimal;

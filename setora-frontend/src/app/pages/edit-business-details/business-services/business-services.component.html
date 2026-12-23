@@ -35,6 +35,9 @@
             <div class="row-main">
               <div class="cell-name">
                 {{ service.name }}
+                @if (service.type) {
+                  <span class="service-type-badge">{{ service.type.name }}</span>
+                }
                 @if (service.active === false) {
                   <span class="service-inactive">{{
                     t('EDIT_BUSINESS.EMPLOYEES.STATUS_INACTIVE')
@@ -144,6 +147,21 @@
             />
             @if (showError('name')) {
               <p class="field-error" role="alert">{{ t('EDIT_BUSINESS.SERVICES.ERROR_NAME') }}</p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="service-type">{{ t('EDIT_BUSINESS.SERVICES.FIELD_TYPE') }}</label>
+            <app-service-type-combobox
+              inputId="service-type"
+              formControlName="serviceType"
+              [serviceTypes]="serviceTypes()"
+              [loading]="serviceTypesLoading()"
+              [placeholder]="t('EDIT_BUSINESS.SERVICES.FIELD_TYPE_PLACEHOLDER')"
+              [invalid]="showError('serviceType')"
+            />
+            @if (showError('serviceType')) {
+              <p class="field-error" role="alert">{{ t('EDIT_BUSINESS.SERVICES.ERROR_TYPE') }}</p>
             }
           </div>
 

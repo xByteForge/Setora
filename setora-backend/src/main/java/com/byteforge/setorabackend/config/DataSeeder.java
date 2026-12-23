@@ -47,10 +47,10 @@ import com.byteforge.setorabackend.employees.repository.WorkScheduleRepository;
 import com.byteforge.setorabackend.preferredBusiness.PreferredBusiness;
 import com.byteforge.setorabackend.preferredBusiness.PreferredBusinessRepository;
 import com.byteforge.setorabackend.review.*;
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
-import com.byteforge.setorabackend.serviceItem.ServiceItemRepository;
-import com.byteforge.setorabackend.serviceItem.ServiceType;
-import com.byteforge.setorabackend.serviceItem.ServiceTypeRepository;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.model.ServiceType;
+import com.byteforge.setorabackend.serviceItem.repository.ServiceItemRepository;
+import com.byteforge.setorabackend.serviceItem.repository.ServiceTypeRepository;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserRepository;
 import com.byteforge.setorabackend.user.UserService;
@@ -79,9 +79,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
+@Profile("!test")
 @Slf4j
 @Component
-@Profile("!test")
 @RequiredArgsConstructor
 public class DataSeeder implements CommandLineRunner {
 

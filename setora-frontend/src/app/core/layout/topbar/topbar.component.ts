@@ -4,10 +4,11 @@ import {
   ElementRef,
   HostListener,
   computed,
+  effect,
   inject,
   input,
-  output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -32,10 +33,12 @@ import { ConfirmModalComponent } from '../confirm-modal/confirm-modal.component'
 import { BreadcrumbService } from '../../services/breadcrumb.service';
 import { UserService } from '../../services/user.service';
 import { LanguageService } from '../../services/language.service';
+import { NotificationPreviewComponent } from '../notification-preview/notification-preview.component';
+import { NotificationService } from '../../services/notifcations.service';
 
 export interface Breadcrumb {
-  label?: string; // text brut (ex: numele business-ului)
-  labelKey?: string; // cheie Transloco (ex: 'NAV.APPOINTMENTS')
+  label?: string;
+  labelKey?: string;
   url?: string;
 }
 
@@ -54,6 +57,7 @@ export interface Breadcrumb {
     UniversalSearchComponent,
     LucideLogOut,
     ConfirmModalComponent,
+    NotificationPreviewComponent,
   ],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.css',
@@ -67,6 +71,7 @@ export class TopbarComponent {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly auth = inject(AuthService);
+  readonly notifications = inject(NotificationService);
 
   readonly hideSidebar = input(false);
   readonly isLanding = input(false);
@@ -75,16 +80,16 @@ export class TopbarComponent {
   readonly backLabelKey = input<string | null>(null);
   readonly businessName = input<string | null>(null);
 
-  readonly unreadCount = input(0);
-  readonly notificationsClicked = output<void>();
-
   readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('q');
 
   readonly language = inject(LanguageService);
   readonly languages = ['ro', 'en'] as const;
   readonly langMenuOpen = signal(false);
 
-  // paginile din rutele active, recalculate la fiecare navigare
+  readonly previewOpen = signal(false);
+
+  readonly logoutConfirmOpen = signal(false);
+
   private readonly routeCrumbs = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
@@ -104,7 +109,26 @@ export class TopbarComponent {
     return [{ label: 'Setora' }, ...this.routeCrumbs()];
   });
 
-  readonly logoutConfirmOpen = signal(false);
+  constructor() {
+    effect(() => {
+      if (this.auth.isAuthenticated()) {
+        untracked(() => {
+          this.notifications.refresh();
+          this.notifications.connect();
+        });
+      } else {
+        untracked(() => this.notifications.reset());
+      }
+    });
+  }
+
+  togglePreview(): void {
+    const open = !this.previewOpen();
+    this.previewOpen.set(open);
+    if (open) {
+      this.notifications.refresh();
+    }
+  }
 
   confirmLogout(): void {
     this.logoutConfirmOpen.set(false);
@@ -134,13 +158,16 @@ export class TopbarComponent {
 
   @HostListener('document:click', ['$event'])
   onDocClick(e: MouseEvent): void {
+    // Clicurile din interiorul topbar-ului (inclusiv din popover) nu închid nimic.
     if (!this.host.nativeElement.contains(e.target as Node)) {
       this.langMenuOpen.set(false);
+      this.previewOpen.set(false);
     }
   }
 
   @HostListener('document:keydown.escape')
   onEsc(): void {
     this.langMenuOpen.set(false);
+    this.previewOpen.set(false);
   }
 }

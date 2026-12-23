@@ -1,0 +1,42 @@
+<div class="panel" role="dialog" [attr.aria-label]="'NOTIFICATIONS.TITLE' | transloco">
+  <h2 class="head">{{ 'NOTIFICATIONS.TITLE' | transloco }}</h2>
+
+  @if (notifications.previewLoading() && notifications.preview().length === 0) {
+    <p class="state">{{ 'NOTIFICATIONS.LOADING' | transloco }}</p>
+  } @else if (notifications.preview().length === 0) {
+    <p class="state">{{ 'NOTIFICATIONS.PREVIEW_EMPTY' | transloco }}</p>
+  } @else {
+    <ul class="list">
+      @for (n of notifications.preview(); track n.id) {
+        <li class="row">
+          <app-notification-icon [kind]="n.kind" />
+
+          <div class="text">
+            <p class="msg">{{ n.title }}</p>
+            @if (n.body) {
+              <p class="body">{{ n.body }}</p>
+            }
+            <time class="time" [attr.datetime]="n.createdAt">
+              {{ n.createdAt | date: 'd MMM, HH:mm' }}
+            </time>
+          </div>
+
+          <button
+            type="button"
+            class="mark"
+            (click)="markRead(n)"
+            [attr.aria-label]="'NOTIFICATIONS.MARK_READ' | transloco"
+            [attr.title]="'NOTIFICATIONS.MARK_READ' | transloco"
+          >
+            <svg lucideCheck [size]="14" aria-hidden="true"></svg>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <a class="see-all" routerLink="/notifications" (click)="closed.emit()">
+    <span>{{ 'NOTIFICATIONS.SEE_ALL' | transloco }}</span>
+    <svg lucideArrowRight [size]="16" aria-hidden="true"></svg>
+  </a>
+</div>
