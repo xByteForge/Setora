@@ -1,0 +1,429 @@
+# Who gets notified about an action. Run the whole file top to bottom on freshly seeded data.
+# Uses seeded business 100: owner100 owns it, employee397 works there (Mon-Fri 9-17), client1 books, client2 is
+# added and removed as an employee. Each check reads the recipient's newest in-app notification.
+# The file cleans up after itself (cancels bookings, deletes the time off, the review and the added employee),
+# so it can be run again. If a run stops halfway, client2 may still be an employee: delete it before rerunning.
+
+@host = http://localhost:8080
+@businessId = 100
+
+### 1. login as the owner of business 100
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "owner100@setora.test", "password": "#nr1Password" }
+
+> {%
+    client.global.set("ownerToken", response.body.accessToken);
+    client.global.set("ownerId", response.body.user.id);
+
+    // a weekday about a week ahead, when the employee works
+    const d = new Date();
+    d.setDate(d.getDate() + 7);
+    while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+    const pad = n => String(n).padStart(2, "0");
+    client.global.set("date", `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);
+%}
+
+### 2. login as the employee
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "employee397@setora.test", "password": "#nr1Password" }
+
+> {%
+    client.global.set("employeeToken", response.body.accessToken);
+    client.global.set("employeeUserId", response.body.user.id);
+%}
+
+### 3. login as the client
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "client1@setora.test", "password": "#nr1Password" }
+
+> {%
+    client.global.set("clientToken", response.body.accessToken);
+    client.global.set("clientId", response.body.user.id);
+%}
+
+### 4. login as client2 (will be added as an employee)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "client2@setora.test", "password": "#nr1Password" }
+
+> {%
+    client.global.set("client2Token", response.body.accessToken);
+    client.global.set("client2Id", response.body.user.id);
+%}
+
+### 5. find employee397 and one of their services
+GET {{host}}/api/businesses/{{businessId}}/employees
+Authorization: Bearer {{clientToken}}
+
+> {%
+    const employee = response.body.find(e => e.email === "employee397@setora.test");
+    client.test("employee397 works at business 100", () => {
+        client.assert(employee !== undefined, "employee397 not found in business 100");
+    });
+    client.global.set("employeeId", employee.id);
+    client.global.set("serviceId", employee.serviceIds[0]);
+%}
+
+
+### A1. free slot
+# A. Client books -> client gets the confirmation, employee and owner get "New booking from ..."
+GET {{host}}/api/businesses/{{businessId}}/availability?date={{date}}&serviceId={{serviceId}}&employeeId={{employeeId}}
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("there is a free slot", () => client.assert(response.body.length > 0, "no free slot on " + client.global.get("date")));
+    client.global.set("startTime", response.body[0]);
+%}
+
+### A2. client books
+POST {{host}}/api/appointments
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "businessId": {{businessId}},
+  "serviceId": {{serviceId}},
+  "employeeId": {{employeeId}},
+  "clientId": {{clientId}},
+  "date": "{{date}}",
+  "startTime": "{{startTime}}",
+  "paymentMethod": "PHYSICAL",
+  "clientNote": "notification test"
+}
+
+> {%
+    client.test("booked", () => client.assert(response.status === 201, "status " + response.status));
+    client.global.set("appointmentId", response.body.id);
+%}
+
+### A3. employee got "New booking"
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{employeeToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("employee: BOOKING_CONFIRMED", () => client.assert(newest.kind === "BOOKING_CONFIRMED", newest.kind));
+    client.test("employee: staff text", () => client.assert(newest.body.startsWith("New booking from"), newest.body));
+%}
+
+### A4. owner got "New booking"
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{ownerToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("owner: BOOKING_CONFIRMED", () => client.assert(newest.kind === "BOOKING_CONFIRMED", newest.kind));
+    client.test("owner: staff text with client line", () => client.assert(newest.body.includes("Client:"), newest.body));
+%}
+
+### A5. client got the confirmation (kept although the client did the action)
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{clientToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("client: BOOKING_CONFIRMED", () => client.assert(newest.kind === "BOOKING_CONFIRMED", newest.kind));
+    client.test("client: client text", () => client.assert(newest.body.startsWith("Your booking is confirmed."), newest.body));
+%}
+
+
+### B1. client updates the note
+# B. Client changes the note -> staff get "A booking was updated", the client gets nothing
+PATCH {{host}}/api/appointments/{{appointmentId}}
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "clientNote": "notification test, note changed" }
+
+> {% client.test("updated", () => client.assert(response.status === 200, "status " + response.status)); %}
+
+### B2. employee got BOOKING_UPDATED
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{employeeToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("employee: BOOKING_UPDATED", () => client.assert(newest.kind === "BOOKING_UPDATED", newest.kind));
+%}
+
+### B3. client did not get a notification about their own change
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{clientToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("client: newest is still the confirmation", () => client.assert(newest.kind === "BOOKING_CONFIRMED", newest.kind));
+%}
+
+
+### C1. client cancels
+# C. Client cancels -> staff get "A booking was cancelled", the client gets nothing
+PATCH {{host}}/api/appointments/{{appointmentId}}/cancel
+Authorization: Bearer {{clientToken}}
+
+> {% client.test("cancelled", () => client.assert(response.status === 200, "status " + response.status)); %}
+
+### C2. owner got BOOKING_CANCELLED
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{ownerToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("owner: BOOKING_CANCELLED", () => client.assert(newest.kind === "BOOKING_CANCELLED", newest.kind));
+    client.test("owner: staff text", () => client.assert(newest.body.startsWith("A booking was cancelled."), newest.body));
+%}
+
+### C3. employee got BOOKING_CANCELLED
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{employeeToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("employee: BOOKING_CANCELLED", () => client.assert(newest.kind === "BOOKING_CANCELLED", newest.kind));
+%}
+
+### C4. client did not get a notification about their own cancellation
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{clientToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("client: no BOOKING_CANCELLED", () => client.assert(newest.kind !== "BOOKING_CANCELLED", newest.kind));
+%}
+
+
+### D1. free slot
+# D. Owner cancels a client's booking -> the client gets "Your booking was cancelled", the owner gets nothing
+GET {{host}}/api/businesses/{{businessId}}/availability?date={{date}}&serviceId={{serviceId}}&employeeId={{employeeId}}
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("there is a free slot", () => client.assert(response.body.length > 0, "no free slot"));
+    client.global.set("startTime", response.body[0]);
+%}
+
+### D2. client books again
+POST {{host}}/api/appointments
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "businessId": {{businessId}},
+  "serviceId": {{serviceId}},
+  "employeeId": {{employeeId}},
+  "clientId": {{clientId}},
+  "date": "{{date}}",
+  "startTime": "{{startTime}}",
+  "paymentMethod": "PHYSICAL"
+}
+
+> {% client.global.set("appointmentId", response.body.id); %}
+
+### D3. owner cancels it
+PATCH {{host}}/api/appointments/{{appointmentId}}/cancel
+Authorization: Bearer {{ownerToken}}
+
+> {% client.test("cancelled by owner", () => client.assert(response.status === 200, "status " + response.status)); %}
+
+### D4. client got "Your booking was cancelled"
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{clientToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("client: BOOKING_CANCELLED", () => client.assert(newest.kind === "BOOKING_CANCELLED", newest.kind));
+    client.test("client: client text", () => client.assert(newest.body.startsWith("Your booking was cancelled."), newest.body));
+%}
+
+### D5. owner did not get a notification about their own cancellation
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{ownerToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("owner: newest is the booking from D2", () => client.assert(newest.kind === "BOOKING_CONFIRMED", newest.kind));
+%}
+
+
+### E1. free slot
+# E. Time off over a booking -> the booking is cancelled automatically and the client is notified
+GET {{host}}/api/businesses/{{businessId}}/availability?date={{date}}&serviceId={{serviceId}}&employeeId={{employeeId}}
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("there is a free slot", () => client.assert(response.body.length > 0, "no free slot"));
+    client.global.set("startTime", response.body[0]);
+%}
+
+### E2. client books
+POST {{host}}/api/appointments
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "businessId": {{businessId}},
+  "serviceId": {{serviceId}},
+  "employeeId": {{employeeId}},
+  "clientId": {{clientId}},
+  "date": "{{date}}",
+  "startTime": "{{startTime}}",
+  "paymentMethod": "PHYSICAL"
+}
+
+> {%
+    client.global.set("appointmentId", response.body.id);
+    client.global.set("endTime", response.body.endTime);
+%}
+
+### E3. owner blocks exactly that interval for the employee
+POST {{host}}/api/employees/{{employeeId}}/unavailable-slots
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "type": "BLOCKED",
+  "reason": "notification test",
+  "date": "{{date}}",
+  "start": "{{startTime}}",
+  "end": "{{endTime}}"
+}
+
+> {%
+    client.test("slot created", () => client.assert(response.status === 201, "status " + response.status));
+    client.test("booking cancelled", () => client.assert(
+        response.body.cancelledAppointmentIds.includes(Number(client.global.get("appointmentId"))),
+        JSON.stringify(response.body.cancelledAppointmentIds)));
+    client.global.set("slotId", response.body.slot.id);
+%}
+
+### E4. client got "Your booking was cancelled"
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{clientToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("client: BOOKING_CANCELLED", () => client.assert(newest.kind === "BOOKING_CANCELLED", newest.kind));
+%}
+
+### E5. employee got "A booking was cancelled" (the owner did the action)
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{employeeToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("employee: BOOKING_CANCELLED", () => client.assert(newest.kind === "BOOKING_CANCELLED", newest.kind));
+%}
+
+### E6. clean up: delete the time off
+DELETE {{host}}/api/employees/{{employeeId}}/unavailable-slots/{{slotId}}
+Authorization: Bearer {{ownerToken}}
+
+> {% client.test("slot deleted", () => client.assert(response.status === 204, "status " + response.status)); %}
+
+
+### F1. a past booking to review
+# F. Client reviews a past booking -> the owner gets "Review received"
+#    (needs a past confirmed booking of client1 at business 100 without a review; the seeder creates some)
+GET {{host}}/api/reviews/{{businessId}}/unreviewed-bookings
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("client1 has an unreviewed past booking", () => client.assert(response.body.length > 0, "none left: reseed the database"));
+    client.global.set("reviewAppointmentId", response.body[0].id);
+%}
+
+### F2. client leaves a review
+POST {{host}}/api/reviews
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "businessId": {{businessId}},
+  "appointmentId": {{reviewAppointmentId}},
+  "rating": 5,
+  "content": "notification test"
+}
+
+> {%
+    client.test("review created", () => client.assert(response.status === 201, "status " + response.status));
+    client.global.set("reviewId", response.body.id);
+%}
+
+### F3. owner got REVIEW_RECEIVED
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{ownerToken}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("owner: REVIEW_RECEIVED", () => client.assert(newest.kind === "REVIEW_RECEIVED", newest.kind));
+    client.test("owner: rating in text", () => client.assert(newest.body.includes("Rating: 5/5"), newest.body));
+%}
+
+### F4. clean up: delete the review (frees the booking for the next run)
+DELETE {{host}}/api/reviews/{{reviewId}}
+Authorization: Bearer {{clientToken}}
+
+> {% client.test("review deleted", () => client.assert(response.status === 204, "status " + response.status)); %}
+
+
+### G1. owner adds client2 as an employee
+# G. Owner adds and removes an employee -> that user is notified each time
+POST {{host}}/api/businesses/{{businessId}}/employees
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "userId": {{client2Id}}, "employmentRole": "Tester" }
+
+> {%
+    client.test("employee added", () => client.assert(response.status === 201, "status " + response.status));
+    client.global.set("addedEmployeeId", response.body.id);
+%}
+
+### G2. client2 got "You were added"
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{client2Token}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("client2: EMPLOYMENT_CHANGED", () => client.assert(newest.kind === "EMPLOYMENT_CHANGED", newest.kind));
+    client.test("client2: added text", () => client.assert(newest.body.startsWith("You were added as an employee"), newest.body));
+%}
+
+### G3. owner removes client2
+DELETE {{host}}/api/businesses/{{businessId}}/employees/{{addedEmployeeId}}
+Authorization: Bearer {{ownerToken}}
+
+> {% client.test("employee removed", () => client.assert(response.status === 204, "status " + response.status)); %}
+
+### G4. client2 got "You were removed"
+GET {{host}}/api/notifications?page=0&size=1
+Authorization: Bearer {{client2Token}}
+
+> {%
+    const newest = response.body.content[0];
+    client.test("client2: EMPLOYMENT_CHANGED", () => client.assert(newest.kind === "EMPLOYMENT_CHANGED", newest.kind));
+    client.test("client2: removed text", () => client.assert(newest.body.startsWith("You were removed"), newest.body));
+%}
+
+
+### H1. client preferences (only valid while client1 has not saved these boxes)
+# H. Default email preferences: new kinds are in-app only, refunds send email
+#    (REFUND_RECEIVED itself cannot be triggered yet: nothing publishes REFUND_ISSUED)
+GET {{host}}/api/notifications/preferences
+Authorization: Bearer {{clientToken}}
+
+> {%
+    const email = kind => response.body.find(p => p.kind === kind && p.channel === "EMAIL").enabled;
+    client.test("BOOKING_CONFIRMED email on", () => client.assert(email("BOOKING_CONFIRMED") === true));
+    client.test("BOOKING_UPDATED email off", () => client.assert(email("BOOKING_UPDATED") === false));
+    client.test("REVIEW_RECEIVED email off", () => client.assert(email("REVIEW_RECEIVED") === false));
+    client.test("EMPLOYMENT_CHANGED email off", () => client.assert(email("EMPLOYMENT_CHANGED") === false));
+    client.test("REFUND_RECEIVED email on", () => client.assert(email("REFUND_RECEIVED") === true));
+%}

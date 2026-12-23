@@ -45,7 +45,7 @@ class NotificationServiceTest {
                 .thenAnswer(inv -> new PageImpl<>(List.of(notification), inv.getArgument(1), 1));
 
         PagedModel<NotificationResponseDto> result =
-                notificationService.getMyNotifications(USER_ID, new PaginationParams(0, 10));
+                notificationService.getMyNotifications(USER_ID, new PaginationParams(0, 10), false);
 
         NotificationResponseDto dto = result.getContent().getFirst();
         assertEquals(NOTIFICATION_ID, dto.id());
@@ -59,10 +59,56 @@ class NotificationServiceTest {
         when(notificationRepository.findByRecipientId(eq(USER_ID), any(Pageable.class)))
                 .thenAnswer(inv -> new PageImpl<>(List.of(), inv.getArgument(1), 0));
 
-        notificationService.getMyNotifications(USER_ID, new PaginationParams(0, 10));
+        notificationService.getMyNotifications(USER_ID, new PaginationParams(0, 10), false);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
         verify(notificationRepository).findByRecipientId(eq(USER_ID), captor.capture());
+        assertEquals(
+                Sort.Direction.DESC,
+                captor.getValue().getSort().getOrderFor("createdAt").getDirection());
+    }
+
+    @Test
+    void getMyNotifications_unreadOnlyFalse_doesNotFilterByRead() {
+        when(notificationRepository.findByRecipientId(eq(USER_ID), any(Pageable.class)))
+                .thenAnswer(inv -> new PageImpl<>(List.of(), inv.getArgument(1), 0));
+
+        notificationService.getMyNotifications(USER_ID, new PaginationParams(0, 10), false);
+
+        verify(notificationRepository, never()).findByRecipientIdAndReadFalse(anyInt(), any(Pageable.class));
+    }
+
+    @Test
+    void getMyNotifications_unreadOnlyTrue_queriesOnlyUnread() {
+        when(notificationRepository.findByRecipientIdAndReadFalse(eq(USER_ID), any(Pageable.class)))
+                .thenAnswer(inv -> new PageImpl<>(List.of(), inv.getArgument(1), 0));
+
+        notificationService.getMyNotifications(USER_ID, new PaginationParams(0, 10), true);
+
+        verify(notificationRepository, never()).findByRecipientId(anyInt(), any(Pageable.class));
+    }
+
+    @Test
+    void getMyNotifications_unreadOnlyTrue_returnsMappedPage() {
+        Notification notification = notification(USER_ID);
+        when(notificationRepository.findByRecipientIdAndReadFalse(eq(USER_ID), any(Pageable.class)))
+                .thenAnswer(inv -> new PageImpl<>(List.of(notification), inv.getArgument(1), 1));
+
+        PagedModel<NotificationResponseDto> result =
+                notificationService.getMyNotifications(USER_ID, new PaginationParams(0, 10), true);
+
+        assertEquals(NOTIFICATION_ID, result.getContent().getFirst().id());
+    }
+
+    @Test
+    void getMyNotifications_unreadOnlyTrue_sortsNewestFirst() {
+        when(notificationRepository.findByRecipientIdAndReadFalse(eq(USER_ID), any(Pageable.class)))
+                .thenAnswer(inv -> new PageImpl<>(List.of(), inv.getArgument(1), 0));
+
+        notificationService.getMyNotifications(USER_ID, new PaginationParams(0, 10), true);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(notificationRepository).findByRecipientIdAndReadFalse(eq(USER_ID), captor.capture());
         assertEquals(
                 Sort.Direction.DESC,
                 captor.getValue().getSort().getOrderFor("createdAt").getDirection());

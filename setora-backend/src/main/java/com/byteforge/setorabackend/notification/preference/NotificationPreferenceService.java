@@ -84,6 +84,6 @@ public class NotificationPreferenceService {
 
     private boolean isEnabled(Map<Key, NotificationPreference> saved, NotificationKind kind, DeliveryChannel channel) {
         NotificationPreference preference = saved.get(new Key(kind, channel));
-        return preference != null ? preference.isEnabled() : channel.isEnabledByDefault();
+        return preference != null ? preference.isEnabled() : channel.isEnabledByDefault() && kind.isExternalByDefault();
     }
 }

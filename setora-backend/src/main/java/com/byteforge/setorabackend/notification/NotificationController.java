@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -32,8 +33,10 @@ public class NotificationController {
 
     @GetMapping
     public ResponseEntity<@NonNull PagedModel<@NonNull NotificationResponseDto>> getMyNotifications(
-            @AuthenticationPrincipal Jwt jwt, @Valid @ModelAttribute PaginationParams pageParams) {
-        return ResponseEntity.ok(notificationService.getMyNotifications(currentUserId(jwt), pageParams));
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @ModelAttribute PaginationParams pageParams,
+            @RequestParam(defaultValue = "false") boolean unreadOnly) {
+        return ResponseEntity.ok(notificationService.getMyNotifications(currentUserId(jwt), pageParams, unreadOnly));
     }
 
     @GetMapping("/unread-count")

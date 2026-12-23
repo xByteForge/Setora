@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -56,8 +58,11 @@ public class EmployeeController {
     @PostMapping("/{employeeId}/unavailable-slots")
     @ResponseStatus(HttpStatus.CREATED)
     public CreateSlotResponse createUnavailableSlot(
-            @PathVariable("employeeId") int employeeId, @RequestBody UnavailableSlotRequest request) {
-        return employeeService.createUnavailableSlot(employeeId, request);
+            @PathVariable("employeeId") int employeeId,
+            @RequestBody UnavailableSlotRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        int userId = Integer.parseInt(jwt.getSubject());
+        return employeeService.createUnavailableSlot(employeeId, request, userId);
     }
 
     @DeleteMapping("/{employeeId}/unavailable-slots/{slotId}")
