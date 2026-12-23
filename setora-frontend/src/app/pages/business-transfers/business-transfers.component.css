@@ -1,0 +1,170 @@
+:host {
+  display: block;
+  font-family: Arimo, Arial, Helvetica, sans-serif;
+  color: var(--ink);
+}
+
+.business-transfers {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 720px;
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: 32px;
+}
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+}
+
+.state {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.state--error {
+  color: var(--status-cancelled);
+}
+.state--ok {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.badge {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--mint-wash);
+  color: var(--accent-text);
+}
+.business {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 20px;
+}
+
+.status {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--mint-wash);
+  color: var(--ink);
+}
+.status--accepted {
+  color: var(--accent-text);
+}
+.status--declined,
+.status--cancelled {
+  background: var(--appt-cancelled-bg);
+  color: var(--status-cancelled);
+}
+
+.desc {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.details {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.details div {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 8px;
+}
+.details dt {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.details dd {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.actions:empty {
+  display: none;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.2, 0, 0, 1),
+    transform 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+.btn:hover:not(:disabled) {
+  background: var(--mint-wash);
+  color: var(--accent-text);
+  border-color: var(--brand-mint);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn--primary {
+  background: var(--brand-mint);
+  border-color: transparent;
+  color: #064e43;
+}
+.btn--primary:hover:not(:disabled) {
+  background: var(--brand-mint-hover);
+  color: #064e43;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .intro h1 {
+    font-size: 26px;
+  }
+  .details div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

@@ -19,6 +19,11 @@
             <time class="time" [attr.datetime]="n.createdAt">
               {{ n.createdAt | date: 'd MMM, HH:mm' }}
             </time>
+            @if (linkFor(n)) {
+              <button type="button" class="open" (click)="open(n)">
+                {{ 'NOTIFICATIONS.OPEN_REQUEST' | transloco }}
+              </button>
+            }
           </div>
 
           <button

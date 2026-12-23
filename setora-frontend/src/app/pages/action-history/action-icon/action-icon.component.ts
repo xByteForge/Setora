@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import {
+  LucideArrowRightLeft,
   LucideCalendarCog,
   LucideCalendarPlus,
   LucideCalendarX,
@@ -17,6 +18,7 @@ import { ActionIconName } from '../../../core/ui-models/action-history.model';
   selector: 'app-action-icon',
   standalone: true,
   imports: [
+    LucideArrowRightLeft,
     LucideCalendarPlus,
     LucideCalendarX,
     LucideHistory,

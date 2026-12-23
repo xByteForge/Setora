@@ -52,6 +52,12 @@
               }
 
               <footer class="item-foot">
+                @if (linkFor(n)) {
+                  <button type="button" class="mark open" (click)="open(n)">
+                    <span>{{ 'NOTIFICATIONS.OPEN_REQUEST' | transloco }}</span>
+                    <svg lucideArrowRight [size]="14" aria-hidden="true"></svg>
+                  </button>
+                }
                 @if (n.read) {
                   <span class="read-label">{{ 'NOTIFICATIONS.READ' | transloco }}</span>
                 } @else {

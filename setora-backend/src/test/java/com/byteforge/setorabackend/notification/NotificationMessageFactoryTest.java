@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.byteforge.setorabackend.appointment.AppointmentStatus;
 import com.byteforge.setorabackend.appointment.events.AppointmentSnapshot;
+import com.byteforge.setorabackend.business.transfer.events.BusinessTransferSnapshot;
 import com.byteforge.setorabackend.common.event.ActionType;
 import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.employees.events.EmployeeSnapshot;
@@ -136,6 +137,53 @@ class NotificationMessageFactoryTest {
     }
 
     @Test
+    void create_transferRequested_bodyNamesSenderAndBusiness() {
+        String body = createTransfer(ActionType.BUSINESS_TRANSFER_REQUESTED).body();
+
+        assertTrue(body.startsWith("Ana Pop wants to transfer Studio Test to you."));
+    }
+
+    @Test
+    void create_transfer_bodyListsOwnerAndNewOwner() {
+        String body = createTransfer(ActionType.BUSINESS_TRANSFER_REQUESTED).body();
+
+        assertTrue(body.contains("\nOwner: Ana Pop\nNew owner: George Ionescu"));
+    }
+
+    @Test
+    void create_transferAccepted_bodyNamesReceiver() {
+        String body = createTransfer(ActionType.BUSINESS_TRANSFER_ACCEPTED).body();
+
+        assertTrue(body.startsWith("George Ionescu accepted the transfer of Studio Test"));
+    }
+
+    @Test
+    void create_transferDeclined_bodySaysOwnerUnchanged() {
+        String body = createTransfer(ActionType.BUSINESS_TRANSFER_DECLINED).body();
+
+        assertTrue(body.contains("You are still the owner."));
+    }
+
+    @Test
+    void create_transferCancelled_bodySaysCancelled() {
+        String body = createTransfer(ActionType.BUSINESS_TRANSFER_CANCELLED).body();
+
+        assertTrue(body.startsWith("Ana Pop cancelled the transfer of Studio Test to you."));
+    }
+
+    @Test
+    void create_transfer_referenceIdIsTransferId() {
+        NotificationMessage message = createTransfer(ActionType.BUSINESS_TRANSFER_REQUESTED);
+
+        assertEquals(15L, message.referenceId());
+    }
+
+    @Test
+    void create_employeeAdded_hasNoReferenceId() {
+        assertNull(createEmployment(ActionType.EMPLOYEE_ADDED).referenceId());
+    }
+
+    @Test
     void create_refundReceived_bodyDescribesRefund() {
         DomainEvent event = DomainEvent.of(
                 ActionType.REFUND_ISSUED,
@@ -198,6 +246,16 @@ class NotificationMessageFactoryTest {
                 AppointmentStatus.CONFIRMED,
                 BigDecimal.valueOf(60));
         return factory.create(kind, DomainEvent.of(type, 100, snapshot), recipient, EnumSet.of(DeliveryChannel.EMAIL));
+    }
+
+    private NotificationMessage createTransfer(ActionType type) {
+        DomainEvent event = DomainEvent.of(
+                type, 30, new BusinessTransferSnapshot(15, 10, "Studio Test", 30, "Ana Pop", 50, "George Ionescu"));
+        return factory.create(
+                NotificationKind.BUSINESS_TRANSFER,
+                event,
+                new Recipient(50, "george@example.com", null, false),
+                EnumSet.of(DeliveryChannel.EMAIL));
     }
 
     private NotificationMessage createEmployment(ActionType type) {

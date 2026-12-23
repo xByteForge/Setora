@@ -31,6 +31,7 @@ public class InAppNotificationSender implements NotificationSender {
         notification.setTitle(message.title());
         notification.setBody(message.body());
         notification.setCreatedAt(Instant.now());
+        notification.setReferenceId(message.referenceId());
 
         Notification saved = notificationRepository.save(notification);
 

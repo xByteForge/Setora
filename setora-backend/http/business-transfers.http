@@ -1,0 +1,57 @@
+@host = http://localhost:8080
+@businessId = 4
+
+### gives business 4 back to owner1, run the requests in order
+
+### login (as the current owner, client2)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "client2@setora.test",
+  "password": "#nr1Password"
+}
+
+> {% client.global.set("fromToken", response.body.accessToken); %}
+
+
+### login (as the new owner, owner1)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "owner1@setora.test",
+  "password": "#nr1Password"
+}
+
+> {% client.global.set("toToken", response.body.accessToken); %}
+
+
+### client2 requests the transfer to owner1
+POST {{host}}/api/businesses/{{businessId}}/transfers
+Authorization: Bearer {{fromToken}}
+Content-Type: application/json
+
+{
+  "email": "owner1@setora.test"
+}
+
+> {%
+    // 403 here means client2 is not the owner (business 4 already belongs to owner1)
+    client.global.set("transferId", response.status === 201 ? response.body.id : "none");
+%}
+
+
+### client2 sees the pending request of the business (204 if there is none)
+GET {{host}}/api/businesses/{{businessId}}/transfers/pending
+Authorization: Bearer {{fromToken}}
+
+
+### owner1 accepts
+POST {{host}}/api/business-transfers/{{transferId}}/accept
+Authorization: Bearer {{toToken}}
+
+
+### check: ownerId should be 11
+GET {{host}}/api/businesses/{{businessId}}
+Authorization: Bearer {{toToken}}

@@ -3,6 +3,7 @@ package com.byteforge.setorabackend.notification;
 import com.byteforge.setorabackend.appointment.Appointment;
 import com.byteforge.setorabackend.appointment.events.AppointmentSnapshot;
 import com.byteforge.setorabackend.business.model.Business;
+import com.byteforge.setorabackend.business.transfer.events.BusinessTransferSnapshot;
 import com.byteforge.setorabackend.common.event.ActionType;
 import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.employees.events.EmployeeSnapshot;
@@ -76,6 +77,11 @@ public class NotificationListener {
                     case EmployeeSnapshot snapshot ->
                         List.of(Recipient.of(userService.findActiveUserById(snapshot.userId()), false));
                     case RefundSnapshot snapshot -> List.of(client(appointment(snapshot.appointmentId())));
+                    // both sides; the one who acted is filtered out below
+                    case BusinessTransferSnapshot snapshot ->
+                        List.of(
+                                Recipient.of(userService.findActiveUserById(snapshot.fromUserId()), false),
+                                Recipient.of(userService.findActiveUserById(snapshot.toUserId()), false));
                     case null, default -> {
                         log.debug("No notification for {}: unsupported payload", event.type());
                         yield List.of();

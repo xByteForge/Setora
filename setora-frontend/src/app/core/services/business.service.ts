@@ -8,10 +8,12 @@ import { CreateBusinessRequest, SlugAvailabilityResponse } from '../models/busin
 import { PageResult } from '../ui-models/page-result.model';
 import { BusinessListItem } from '../ui-models/business-list-item.model';
 import { BusinessDetail } from '../ui-models/business-detail.model';
+import { UserService } from './user.service';
 
 @Injectable({ providedIn: 'root' })
 export class BusinessService {
   private readonly http = inject(HttpClient);
+  private readonly users = inject(UserService);
   private readonly baseUrl = inject(API_BASE_URL);
   private readonly apiUrl = `${this.baseUrl}/businesses`;
 
@@ -127,6 +129,8 @@ export class BusinessService {
         this.setCurrent(created);
         this.ownedCountSignal.update((c) => Math.max(1, (c ?? 0) + 1));
         this.refreshOwned();
+        // creatorul devine ADMIN în backend: reîncărcăm profilul ca să aibă noul rol
+        this.users.loadCurrentUser().subscribe();
       }),
     );
   }
