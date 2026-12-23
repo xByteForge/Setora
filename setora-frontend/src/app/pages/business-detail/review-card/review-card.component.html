@@ -44,7 +44,7 @@
         [attr.aria-label]="'BUSINESS_DETAIL.DELETE_REVIEW_ARIA' | transloco"
         (click)="deleteReview.emit(review())"
       >
-        <svg lucideTrash2 [size]="14" aria-hidden="true"></svg>
+        <svg lucideTrash [size]="14" aria-hidden="true"></svg>
         <span>{{ 'BUSINESS_DETAIL.DELETE_REVIEW' | transloco }}</span>
       </button>
     }

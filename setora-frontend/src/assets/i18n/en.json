@@ -773,6 +773,8 @@
       "ITEM_REVIEWS": "All customer reviews, saved entries, and uploaded photos",
       "BUTTON": "Delete business",
       "CONFIRM_PROMPT": "Type \"{{name}}\" to confirm permanent deletion:",
+      "PASSWORD_LABEL": "Current password",
+      "PASSWORD_PLACEHOLDER": "Enter your current password",
       "CONFIRM_BUTTON": "Permanently delete business",
       "DELETING": "Deleting...",
       "SUCCESS_TOAST": "Business deleted successfully.",

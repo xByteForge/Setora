@@ -773,6 +773,8 @@
       "ITEM_REVIEWS": "Toate recenziile, salvările clienților și fotografiile încărcate",
       "BUTTON": "Șterge afacerea",
       "CONFIRM_PROMPT": "Scrie „{{name}}” pentru a confirma ștergerea permanentă:",
+      "PASSWORD_LABEL": "Parola curentă",
+      "PASSWORD_PLACEHOLDER": "Introdu parola curentă",
       "CONFIRM_BUTTON": "Șterge definitiv afacerea",
       "DELETING": "Se șterge...",
       "SUCCESS_TOAST": "Afacerea a fost ștearsă cu succes.",

@@ -13,6 +13,7 @@ import com.byteforge.setorabackend.common.event.ActionType;
 import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
+import com.byteforge.setorabackend.error.exceptions.InvalidPasswordException;
 import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserService;
@@ -33,6 +34,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -54,6 +56,7 @@ public class BusinessService {
 
     private final BusinessMapper businessMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final PasswordEncoder passwordEncoder;
 
     public Business findById(int businessId) {
         return businessRepository.findById(businessId).orElseThrow(() -> {
@@ -196,11 +199,21 @@ public class BusinessService {
     }
 
     @Transactional
-    public void deleteBusiness(int businessId, int currentUserId) {
+    public void deleteBusiness(int businessId, int currentUserId, String currentPassword) {
         Business business = findById(businessId);
         if (business.getOwner().getId() != currentUserId) {
             log.warn("Business deletion rejected: userId={} is not owner of businessId={}", currentUserId, businessId);
             throw new AccessDeniedException("You cannot manage this business");
+        }
+
+        if (currentPassword == null
+                || currentPassword.isBlank()
+                || !passwordEncoder.matches(currentPassword, business.getOwner().getPasswordHash())) {
+            log.warn(
+                    "Business deletion rejected: invalid password for userId={} businessId={}",
+                    currentUserId,
+                    businessId);
+            throw new InvalidPasswordException("Current password is incorrect.");
         }
 
         BusinessSnapshot snapshot = BusinessSnapshot.from(business);

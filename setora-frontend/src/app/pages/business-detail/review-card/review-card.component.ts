@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslocoModule } from '@ngneat/transloco';
-import { LucideStar, LucideTrash, LucideTrash2 } from '@lucide/angular';
+import { LucideStar, LucideTrash } from '@lucide/angular';
 import { Review } from '../../../core/ui-models/business-detail-view.model';
 
 const STAR_SLOTS = [1, 2, 3, 4, 5];
@@ -9,7 +9,7 @@ const STAR_SLOTS = [1, 2, 3, 4, 5];
 @Component({
   selector: 'app-review-card',
   standalone: true,
-  imports: [TranslocoModule, DatePipe, LucideStar, LucideTrash2, LucideTrash],
+  imports: [TranslocoModule, DatePipe, LucideStar, LucideTrash],
   templateUrl: './review-card.component.html',
   styleUrl: './review-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
