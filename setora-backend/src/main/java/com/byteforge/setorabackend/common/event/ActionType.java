@@ -9,6 +9,7 @@ public enum ActionType {
     APPOINTMENT_UPDATED("Appointment updated"),
     APPOINTMENT_CANCELLED("Appointment cancelled"),
     BUSINESS_CREATED("Business created"),
+    BUSINESS_UPDATED("Business updated"),
     BUSINESS_DELETED("Business deleted"),
     EMPLOYEE_ADDED("Employee added"),
     EMPLOYEE_REMOVED("Employee removed"),

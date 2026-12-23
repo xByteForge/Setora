@@ -21,6 +21,7 @@ import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidPasswordException;
+import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
 import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 import com.byteforge.setorabackend.serviceItem.model.ServiceType;
 import com.byteforge.setorabackend.user.User;
@@ -765,6 +766,157 @@ class BusinessServiceTest {
         item.setServiceType(serviceType);
         item.setPrice(price);
         return item;
+    }
+
+    // updateBusiness
+    @Test
+    void updateBusiness_whenOwner_updatesDiffsPhotosPublishesEventAndDeletesRemoved() {
+        User owner = new User();
+        owner.setId(10);
+
+        Category category = new Category();
+        category.setId(1);
+        category.setName("Barbershop");
+
+        Business business = createBusiness(42, "Old Name");
+        business.setOwner(owner);
+        business.setCategory(category);
+        business.setSlug("old-name");
+        business.setEmail("old@example.com");
+        business.setPhotoUrls(new String[] {"/uploads/businesses/keep.jpg", "/uploads/businesses/remove.jpg"});
+        business.setThumbnailUrl("/uploads/businesses/remove.jpg");
+
+        UpdateBusinessRequestDto request = createValidUpdateRequest(
+                1,
+                List.of("/uploads/businesses/keep.jpg", "/uploads/businesses/foreign-ignored.jpg"),
+                "/uploads/businesses/keep.jpg",
+                null);
+        MultipartFile newPhoto = new MockMultipartFile("photos", "new.jpg", "image/jpeg", new byte[] {1, 2, 3});
+        UploadedGallery gallery = new UploadedGallery(
+                List.of("businesses/new.jpg"), List.of("/uploads/businesses/new.jpg"), "/uploads/businesses/new.jpg");
+        BusinessDetailedResponseDto expectedDto = createDetailedDto(42, "Studio Verde Updated");
+
+        when(businessRepository.findById(42)).thenReturn(Optional.of(business));
+        when(businessRepository.existsBySlugIgnoreCaseAndIdNot("studio-verde", 42))
+                .thenReturn(false);
+        when(businessRepository.existsByEmailIgnoreCaseAndIdNot("contact@studioverde.ro", 42))
+                .thenReturn(false);
+        when(businessPhotoService.storeAll(List.of(newPhoto), null)).thenReturn(gallery);
+        when(businessRepository.saveAndFlush(business)).thenReturn(business);
+        when(businessMapper.toDetailedResponseDto(business)).thenReturn(expectedDto);
+
+        BusinessDetailedResponseDto result = businessService.updateBusiness(42, 10, request, List.of(newPhoto));
+
+        assertThat(result).isEqualTo(expectedDto);
+        verify(businessPhotoService).validateSelection(List.of(newPhoto), null);
+        verify(businessPhotoService).validateTotalCount(1, 1);
+        verify(businessMapper)
+                .applyUpdate(
+                        eq(business),
+                        eq(request),
+                        eq(category),
+                        eq(ZoneId.of("Europe/Bucharest")),
+                        eq(List.of("/uploads/businesses/keep.jpg", "/uploads/businesses/new.jpg")),
+                        eq("/uploads/businesses/keep.jpg"));
+        verify(businessPhotoService).deleteAllByUrlsQuietly(List.of("/uploads/businesses/remove.jpg"));
+
+        ArgumentCaptor<DomainEvent> eventCaptor = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(eventPublisher).publishEvent(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().type()).isEqualTo(ActionType.BUSINESS_UPDATED);
+        assertThat(eventCaptor.getValue().actorId()).isEqualTo(10);
+    }
+
+    @Test
+    void updateBusiness_whenCategoryChangesWithExistingServices_throwsInvalidState() {
+        User owner = new User();
+        owner.setId(10);
+
+        Category category = new Category();
+        category.setId(1);
+
+        Business business = createBusiness(42, "Studio");
+        business.setOwner(owner);
+        business.setCategory(category);
+        business.setServiceItems(List.of(createServiceItem(true, null, BigDecimal.TEN)));
+
+        UpdateBusinessRequestDto request = createValidUpdateRequest(2, List.of(), null, null);
+        when(businessRepository.findById(42)).thenReturn(Optional.of(business));
+
+        assertThatThrownBy(() -> businessService.updateBusiness(42, 10, request, List.of()))
+                .isInstanceOf(InvalidStateException.class)
+                .hasMessage("Remove existing services before changing the business category.");
+
+        verifyNoInteractions(businessPhotoService, eventPublisher);
+        verify(businessRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void updateBusiness_whenNotOwner_throwsAccessDenied() {
+        User owner = new User();
+        owner.setId(10);
+
+        Business business = createBusiness(42, "Studio");
+        business.setOwner(owner);
+
+        when(businessRepository.findById(42)).thenReturn(Optional.of(business));
+
+        assertThatThrownBy(() -> businessService.updateBusiness(
+                        42, 999, createValidUpdateRequest(1, List.of(), null, null), List.of()))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessage("You cannot manage this business");
+
+        verifyNoInteractions(businessPhotoService, eventPublisher);
+    }
+
+    @Test
+    void updateBusiness_whenSaveFails_rollsBackOnlyNewPhotos() {
+        User owner = new User();
+        owner.setId(10);
+
+        Category category = new Category();
+        category.setId(1);
+
+        Business business = createBusiness(42, "Studio");
+        business.setOwner(owner);
+        business.setCategory(category);
+        business.setPhotoUrls(new String[] {"/uploads/businesses/old.jpg"});
+
+        MultipartFile newPhoto = new MockMultipartFile("photos", "new.jpg", "image/jpeg", new byte[] {1, 2, 3});
+        UploadedGallery gallery = new UploadedGallery(
+                List.of("businesses/new.jpg"), List.of("/uploads/businesses/new.jpg"), "/uploads/businesses/new.jpg");
+
+        when(businessRepository.findById(42)).thenReturn(Optional.of(business));
+        when(businessRepository.existsBySlugIgnoreCaseAndIdNot("studio-verde", 42))
+                .thenReturn(false);
+        when(businessRepository.existsByEmailIgnoreCaseAndIdNot("contact@studioverde.ro", 42))
+                .thenReturn(false);
+        when(businessPhotoService.storeAll(List.of(newPhoto), 0)).thenReturn(gallery);
+        when(businessRepository.saveAndFlush(business)).thenThrow(new DataIntegrityViolationException("duplicate key"));
+
+        assertThatThrownBy(() -> businessService.updateBusiness(
+                        42, 10, createValidUpdateRequest(1, List.of(), null, 0), List.of(newPhoto)))
+                .isInstanceOf(DataConflictException.class);
+
+        verify(businessPhotoService).deleteAllQuietly(List.of("businesses/new.jpg"));
+        verify(businessPhotoService, never()).deleteAllByUrlsQuietly(any());
+        verifyNoInteractions(eventPublisher);
+    }
+
+    private UpdateBusinessRequestDto createValidUpdateRequest(
+            int categoryId, List<String> existingPhotoUrls, String coverPhotoUrl, Integer coverPhotoIndex) {
+        return new UpdateBusinessRequestDto(
+                "Studio Verde Updated",
+                "studio-verde",
+                "Updated description",
+                categoryId,
+                new BusinessLocationRequestDto("Piezisa", "Piezisa nr. 4", 46.77, 23.59),
+                "+40740123456",
+                "contact@studioverde.ro",
+                "Europe/Bucharest",
+                List.of("barbershop"),
+                existingPhotoUrls,
+                coverPhotoUrl,
+                coverPhotoIndex);
     }
 
     // deleteBusiness

@@ -124,6 +124,26 @@ public class BusinessMapper {
         return business;
     }
 
+    public void applyUpdate(
+            Business business,
+            UpdateBusinessRequestDto dto,
+            Category category,
+            ZoneId timezone,
+            List<String> photoUrls,
+            String thumbnailUrl) {
+        business.setCategory(category);
+        business.setName(dto.name().trim());
+        business.setSlug(dto.slug().trim().toLowerCase(Locale.ROOT));
+        business.setDescription(trimToNull(dto.description()));
+        business.setLocation(toLocationEntity(dto.location()));
+        business.setPhone(trimToNull(dto.phone()));
+        business.setEmail(dto.email().trim().toLowerCase(Locale.ROOT));
+        business.setTimezone(timezone);
+        business.setPhotoUrls(photoUrls.toArray(String[]::new));
+        business.setThumbnailUrl(thumbnailUrl);
+        business.setTags(normalizeTags(dto.tags()));
+    }
+
     public Location toLocationEntity(BusinessLocationRequestDto dto) {
         if (dto == null) {
             return null;
