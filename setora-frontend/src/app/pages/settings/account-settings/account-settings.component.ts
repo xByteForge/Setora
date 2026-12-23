@@ -1,19 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { TranslocoModule } from '@ngneat/transloco';
 import { User } from '../../../core/models/user.model';
-import {
-  NotificationChannel,
-  NotificationEvent,
-  UserNotificationPreference,
-} from '../../../core/models/enums/notification-type.model';
+
 import { UserService } from '../../../core/services/user.service';
 import { ThemeService, Theme } from '../../../core/services/theme.service';
 import {
@@ -25,6 +13,12 @@ import {
   Validators,
 } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { NotificationApi } from '../../../core/api/notifications.api';
+import {
+  NotificationPreference,
+  DELIVERY_CHANNELS,
+  NOTIFICATION_KINDS,
+} from '../../../core/ui-models/notifications.model';
 
 export type ThemeMode = 'light' | 'dark';
 type PasswordField = 'current' | 'new' | 'confirm';
@@ -39,29 +33,6 @@ const passwordsMatchValidator: ValidatorFn = (group: AbstractControl): Validatio
 
   return newPassword === confirmPassword ? null : { passwordMismatch: true };
 };
-
-const NOTIFICATION_ROWS: { event: NotificationEvent; titleKey: string; hintKey: string }[] = [
-  {
-    event: 'APPOINTMENT_CONFIRMED',
-    titleKey: 'SETTINGS.NOTIFICATIONS.CONFIRMED',
-    hintKey: 'SETTINGS.NOTIFICATIONS.CONFIRMED_HINT',
-  },
-  {
-    event: 'APPOINTMENT_CHANGED',
-    titleKey: 'SETTINGS.NOTIFICATIONS.CHANGED',
-    hintKey: 'SETTINGS.NOTIFICATIONS.CHANGED_HINT',
-  },
-  {
-    event: 'REMINDER',
-    titleKey: 'SETTINGS.NOTIFICATIONS.REMINDER',
-    hintKey: 'SETTINGS.NOTIFICATIONS.REMINDER_HINT',
-  },
-];
-
-const CHANNELS: { id: NotificationChannel; labelKey: string }[] = [
-  { id: 'EMAIL', labelKey: 'SETTINGS.NOTIFICATIONS.EMAIL' },
-  { id: 'SMS', labelKey: 'SETTINGS.NOTIFICATIONS.SMS' },
-];
 
 const THEME_OPTIONS: { value: ThemeMode; labelKey: string }[] = [
   { value: 'light', labelKey: 'SETTINGS.APPEARANCE.LIGHT' },
@@ -79,12 +50,11 @@ export class AccountSettingsComponent {
   private readonly fb = inject(FormBuilder);
   private readonly userService = inject(UserService);
   private readonly themeService = inject(ThemeService);
+  private readonly notificationApi = inject(NotificationApi);
 
   readonly user = input.required<User>();
   readonly openProfile = output<void>();
 
-  readonly channels = CHANNELS;
-  readonly notificationRows = NOTIFICATION_ROWS;
   readonly themeOptions = THEME_OPTIONS;
   readonly theme = this.themeService.currentTheme;
 
@@ -97,8 +67,12 @@ export class AccountSettingsComponent {
   readonly passwordSuccess = signal(false);
   readonly passwordError = signal('');
 
-  readonly notifications = signal<UserNotificationPreference[]>([]);
-  readonly notificationError = signal('');
+  readonly preferences = signal<NotificationPreference[]>([]);
+  readonly prefsLoading = signal(true);
+  readonly prefsError = signal('');
+
+  readonly kinds = NOTIFICATION_KINDS;
+  readonly channels = DELIVERY_CHANNELS;
 
   readonly confirmingDelete = signal(false);
   readonly deleteLoading = signal(false);
@@ -130,9 +104,15 @@ export class AccountSettingsComponent {
   });
 
   constructor() {
-    effect(() => {
-      const u = this.user();
-      this.notifications.set(u.notificationPreferences ?? []);
+    this.notificationApi.getPreferences().subscribe({
+      next: (prefs) => {
+        this.preferences.set(prefs);
+        this.prefsLoading.set(false);
+      },
+      error: () => {
+        this.prefsError.set('Unable to load notification preferences.');
+        this.prefsLoading.set(false);
+      },
     });
   }
 
@@ -237,25 +217,27 @@ export class AccountSettingsComponent {
         },
       });
   }
-
-  isChecked(event: NotificationEvent, channel: NotificationChannel): boolean {
-    return this.notifications().some((p) => p.event === event && p.channel === channel);
+  isEnabled(kind: string, channel: string): boolean {
+    return this.preferences().some((p) => p.kind === kind && p.channel === channel && p.enabled);
   }
 
-  toggleNotification(event: NotificationEvent, channel: NotificationChannel): void {
-    this.notificationError.set('');
-    const previous = this.notifications();
-    const exists = previous.some((p) => p.event === event && p.channel === channel);
-    const updated = exists
-      ? previous.filter((p) => !(p.event === event && p.channel === channel))
-      : [...previous, { event, channel }];
+  togglePreference(kind: string, channel: string): void {
+    const previous = this.preferences();
+    const exists = previous.some((p) => p.kind === kind && p.channel === channel);
+    const enabled = !this.isEnabled(kind, channel);
 
-    this.notifications.set(updated);
+    const updated: NotificationPreference[] = exists
+      ? previous.map((p) => (p.kind === kind && p.channel === channel ? { ...p, enabled } : p))
+      : [...previous, { kind, channel, enabled }];
 
-    this.userService.updateNotificationPreferences(updated).subscribe({
+    this.prefsError.set('');
+    this.preferences.set(updated);
+
+    this.notificationApi.updatePreferences(updated).subscribe({
+      next: (saved) => this.preferences.set(saved),
       error: () => {
-        this.notifications.set(previous);
-        this.notificationError.set('Unable to update notification preferences. Please try again.');
+        this.preferences.set(previous);
+        this.prefsError.set('Unable to update notification preferences. Please try again.');
       },
     });
   }

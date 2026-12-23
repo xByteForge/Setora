@@ -12,6 +12,20 @@ export interface ManagedService {
   type?: ServiceType | null;
 }
 
+export interface ManagedServiceSaveEvent {
+  id: number | null;
+  data: {
+    name: string;
+    description: string;
+    price: number;
+    durationMinutes: number;
+    active: boolean;
+    paymentMethod: PaymentMethod;
+    serviceTypeId: number | null;
+    serviceTypeName: string | null;
+  };
+}
+
 export interface ManagedEmployee {
   id: number;
   userId: number;

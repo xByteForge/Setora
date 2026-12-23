@@ -12,7 +12,8 @@
     "MY_BUSINESSES": "Afacerile mele",
     "SAVED_BUSINESSES": "Afaceri salvate",
     "ACTION_HISTORY": "Istoric activitate",
-    "FINANCIALS": "Financiar"
+    "FINANCIALS": "Financiar",
+    "NOTIFICATIONS": "Notificări"
   },
   "HEADER": {
     "SEARCH": "Caută businessuri, servicii...",
@@ -410,7 +411,7 @@
         "CANNOT_DOWNGRADE": "Depășește utilizarea curentă",
         "SWITCH_YEARLY": "Treci la anual",
         "SWITCH_MONTHLY": "Treci la lunar",
-        "DOWNGRADE_BLOCKED_TITLE": "Downgrade indisponibil — utilizarea depășește limitele planului",
+        "DOWNGRADE_BLOCKED_TITLE": "Downgrade indisponibil - utilizarea depășește limitele planului",
         "DOWNGRADE_BLOCKED_BODY": "Redu resursele active sub aceste limite înainte de a trece la planul {{plan}}:",
         "DOWNGRADE_BLOCKED_SUMMARY": "Redu utilizarea în limitele planului selectat pentru a putea face downgrade.",
         "UPGRADE_LIMIT_WARNING_TITLE": "Unele limite de utilizare vor fi în continuare depășite",
@@ -484,13 +485,28 @@
       "SUBTITLE": "Alege cum vrei să fii anunțat.",
       "EMAIL": "Email",
       "SMS": "SMS",
+      "LOADING": "Loading...",
       "PUSH": "Push",
       "CONFIRMED": "Rezervare confirmată",
       "CONFIRMED_HINT": "Imediat după ce business-ul confirmă",
       "CHANGED": "Rezervare anulată sau mutată",
       "CHANGED_HINT": "Când se schimbă ceva la programarea ta",
       "REMINDER": "Reamintire",
-      "REMINDER_HINT": "Cu 1 oră înainte de începere"
+      "REMINDER_HINT": "Cu 1 oră înainte de începere",
+      "IN_APP_NOTE": "Notificările din Setora sunt mereu active. Alege pentru ce tipuri vrei să primești și pe e-mail sau SMS.",
+      "KIND": {
+        "BOOKING_CONFIRMED": "Rezervare confirmată",
+        "BOOKING_CANCELLED": "Rezervare anulată",
+        "REMINDER": "Reamintire programare",
+        "BOOKING_UPDATED": "Rezervare modificată",
+        "REVIEW_RECEIVED": "Recenzie primită",
+        "EMPLOYMENT_CHANGED": "Modificare angajare",
+        "REFUND_RECEIVED": "Rambursare primită"
+      },
+      "CHANNEL": {
+        "EMAIL": "E-mail",
+        "SMS": "SMS"
+      }
     },
     "APPEARANCE": {
       "TITLE": "Aspect",
@@ -773,6 +789,25 @@
       "FAILED_NOTE": "Modificările nu au fost aplicate. Poți reveni la formular și încerca din nou.",
       "RETRY": "Încearcă din nou"
     },
+    "DELETE": {
+      "TITLE": "Șterge afacerea",
+      "DESCRIPTION": "Ștergerea permanentă a acestei afaceri nu poate fi anulată. Vor fi eliminate:",
+      "ITEM_SERVICES": "Toate serviciile, angajații și programele de lucru",
+      "ITEM_APPOINTMENTS": "Toate programările trecute și viitoare",
+      "ITEM_REVIEWS": "Toate recenziile, salvările clienților și fotografiile încărcate",
+      "BUTTON": "Șterge afacerea",
+      "CONFIRM_PROMPT": "Scrie „{{name}}” pentru a confirma ștergerea permanentă:",
+      "PASSWORD_LABEL": "Parola curentă",
+      "PASSWORD_PLACEHOLDER": "Introdu parola curentă",
+      "CONFIRM_BUTTON": "Șterge definitiv afacerea",
+      "LOADING_TITLE": "Se șterge {{name}}…",
+      "LOADING_SUBTITLE": "Se elimină serviciile, programările, recenziile și fotografiile. Te rugăm să aștepți.",
+      "SUCCESS_TOAST": "Afacerea a fost ștearsă cu succes.",
+      "ERROR_FALLBACK": "Afacerea nu a putut fi ștearsă. Încearcă din nou.",
+      "ERROR_UNAUTHORIZED": "Sesiunea a expirat. Te rugăm să te autentifici din nou.",
+      "ERROR_FORBIDDEN": "Nu ai permisiunea să ștergi această afacere.",
+      "ERROR_NOT_FOUND": "Această afacere nu a fost găsită."
+    },
     "SERVICES": {
       "TITLE": "Servicii",
       "ADD_BUTTON": "Adaugă serviciu",
@@ -792,11 +827,17 @@
       "MODAL_EDIT_TITLE": "Editează serviciul",
       "FIELD_NAME": "Nume",
       "FIELD_NAME_PLACEHOLDER": "ex. Tuns & coafat",
+      "FIELD_TYPE": "Tip serviciu",
+      "FIELD_TYPE_PLACEHOLDER": "Caută sau scrie un tip nou de serviciu",
+      "TYPE_SUGGESTIONS_LABEL": "Tipuri existente",
+      "TYPE_CREATE_OPTION": "Creează „{{name}}”",
+      "TYPE_NEW_BADGE": "Tip nou - va fi creat la salvare.",
       "FIELD_DESCRIPTION": "Descriere",
       "FIELD_DESCRIPTION_PLACEHOLDER": "ex. Tuns, spălat și aranjat",
       "FIELD_PRICE": "Preț (RON)",
       "FIELD_DURATION": "Durată (minute)",
       "ERROR_NAME": "Introdu numele serviciului (minim 2 caractere).",
+      "ERROR_TYPE": "Alege un tip existent sau introdu unul nou (2–100 caractere).",
       "ERROR_PRICE": "Introdu un preț valid (0 sau mai mare).",
       "ERROR_DURATION": "Introdu o durată validă (minim 5 minute).",
       "CANCEL": "Anulează",
@@ -926,7 +967,14 @@
     "LATITUDE": "Latitudine",
     "LONGITUDE": "Longitudine",
     "REVIEW_SUBMITTED": "Recenzia ta a fost trimisă.",
-    "REVIEW_SUBMIT_ERROR": "Recenzia nu a putut fi trimisă. Încearcă din nou."
+    "REVIEW_SUBMIT_ERROR": "Recenzia nu a putut fi trimisă. Încearcă din nou.",
+    "DELETE_REVIEW": "Șterge",
+    "DELETE_REVIEW_ARIA": "Șterge recenzia",
+    "DELETE_REVIEW_TITLE": "Ștergi recenzia?",
+    "DELETE_REVIEW_MESSAGE": "Ești sigur că vrei să ștergi această recenzie? Vei putea lăsa din nou o recenzie pentru această programare.",
+    "DELETE_REVIEW_CONFIRM": "Șterge",
+    "REVIEW_DELETED": "Recenzia ta a fost ștearsă.",
+    "REVIEW_DELETE_ERROR": "Recenzia nu a putut fi ștearsă. Încearcă din nou."
   },
   "SAVED": {
     "TITLE": "Afaceri salvate",
@@ -1213,5 +1261,27 @@
       "TERMS_BODY": "SETORA este o platformă pentru descoperirea serviciilor și gestionarea programărilor. Utilizatorii și administratorii de afaceri sunt responsabili pentru acuratețea datelor și respectarea programărilor confirmate.",
       "PRIVACY_BODY": "Datele contului și ale programărilor sunt utilizate exclusiv pentru funcționarea platformei SETORA, notificări și administrarea serviciilor. Nu partajăm datele personale cu terți fără consimțământ."
     }
+  },
+  "NOTIFICATIONS": {
+    "TITLE": "Notificări",
+    "SUBTITLE": "Activitatea altor persoane de pe Setora care te privește.",
+    "SEE_ALL": "Vezi toate notificările",
+    "PREVIEW_EMPTY": "Nu ai notificări încă.",
+    "EMPTY": "Nu ai notificări.",
+    "LOADING": "Se încarcă...",
+    "LOAD_MORE": "Încarcă mai multe",
+    "ERROR": "Nu am putut încărca notificările. Încearcă din nou.",
+    "TODAY": "Azi",
+    "YESTERDAY": "Ieri",
+    "TYPES": {
+      "REVIEW_RECEIVED": "{{actor}} a lăsat o recenzie la {{business}}",
+      "APPOINTMENT_RECEIVED": "{{actor}} a făcut o programare pentru {{detail}}",
+      "APPOINTMENT_CANCELLED_BY_BUSINESS": "{{business}} ți-a anulat programarea",
+      "EMPLOYEE_ADDED_TO_BUSINESS": "{{actor}} te-a adăugat la {{business}}",
+      "REFUND_RECEIVED": "Ai primit o rambursare de {{detail}} de la {{business}}"
+    },
+    "MARK_READ": "Marchează ca citită",
+    "READ": "Citită",
+    "MARK_ERROR": "Nu am putut marca notificarea ca citită. Încearcă din nou."
   }
 }

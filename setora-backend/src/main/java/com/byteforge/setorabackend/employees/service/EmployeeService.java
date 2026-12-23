@@ -13,10 +13,10 @@ import com.byteforge.setorabackend.employees.repository.*;
 import com.byteforge.setorabackend.error.exceptions.ConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
-import com.byteforge.setorabackend.serviceItem.ServiceItemRepository;
 import com.byteforge.setorabackend.serviceItem.dtos.ServiceResponseDto;
 import com.byteforge.setorabackend.serviceItem.mapper.ServiceItemMapper;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.repository.ServiceItemRepository;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserRepository;
 import com.byteforge.setorabackend.user.UserService;
@@ -55,6 +55,9 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public WorkingHours getWorkingHours(int employeeId) {
+        if (employeeId <= 0) {
+            throw new InvalidInputException("Employee id must be positive");
+        }
         Employee employee = findEmployee(employeeId);
         List<WorkingDay> days = workScheduleRepository.findByEmployeeId(employeeId).stream()
                 .sorted(Comparator.comparing(WorkSchedule::getDayOfWeek))
@@ -68,6 +71,9 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public UnavailableSlots getUnavailableSlots(int employeeId, LocalDate date, LocalDate from, LocalDate to) {
+        if (employeeId <= 0) {
+            throw new InvalidInputException("Employee id must be positive");
+        }
         Employee employee = findEmployee(employeeId);
 
         if (date != null && (from != null || to != null)) {
@@ -96,7 +102,10 @@ public class EmployeeService {
 
     @Transactional
     public CreateSlotResponse createUnavailableSlot(Integer employeeId, UnavailableSlotRequest request) {
-        if (employeeId == null || request == null || request.type() == null) {
+        if (employeeId <= 0) {
+            throw new InvalidInputException("Employee id must be positive");
+        }
+        if (request == null || request.type() == null) {
             throw badRequest("employeeId and type are required");
         }
         boolean oneOff = request.date() != null;
@@ -152,6 +161,9 @@ public class EmployeeService {
 
     @Transactional
     public void deleteUnavailableSlot(int employeeId, int slotId) {
+        if (employeeId <= 0) {
+            throw new InvalidInputException("Employee id must be positive");
+        }
         UnavailableSlot slot = unavailableSlotRepository
                 .findById(slotId)
                 .orElseThrow(() -> new EntityNotFoundException("Unavailable slot not found"));
@@ -279,6 +291,9 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public List<EmployeeResponseDto> getEmployeesByBusinessId(int businessId) {
+        if (businessId <= 0) {
+            throw new InvalidInputException("Business id must be positive");
+        }
         return employeeRepository.findByBusinessId(businessId).stream()
                 .map(EmployeeResponseDto::from)
                 .toList();

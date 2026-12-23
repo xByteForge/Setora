@@ -161,6 +161,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/financials/financials.component').then((m) => m.FinancialsComponent),
       },
+      {
+        path: 'notifications',
+        data: { breadcrumb: 'NAV.NOTIFICATIONS' },
+        loadComponent: () =>
+          import('./pages/notifications/notifications.component').then(
+            (m) => m.NotificationsComponent,
+          ),
+      },
 
       // Doar proprietarul (ADMIN)
       {

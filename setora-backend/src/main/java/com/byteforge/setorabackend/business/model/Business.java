@@ -1,6 +1,6 @@
 package com.byteforge.setorabackend.business.model;
 
-import com.byteforge.setorabackend.serviceItem.ServiceItem;
+import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 import com.byteforge.setorabackend.user.User;
 import jakarta.persistence.*;
 import java.time.Instant;

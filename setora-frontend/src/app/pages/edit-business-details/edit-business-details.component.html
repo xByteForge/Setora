@@ -59,6 +59,13 @@
           <span>{{ t('EDIT_BUSINESS.TABS.EMPLOYEES') }}</span>
           <span class="tab-count">{{ employeeTotal() }}</span>
         </button>
+
+        @if (business()) {
+          <button type="button" class="edit-tab edit-tab--danger" (click)="startDeleteBusiness()">
+            <svg lucideTrash [size]="16" aria-hidden="true"></svg>
+            <span>{{ t('EDIT_BUSINESS.DELETE.BUTTON') }}</span>
+          </button>
+        }
       </nav>
     }
 
@@ -86,6 +93,8 @@
               <app-business-services
                 [businessName]="businessName()"
                 [services]="servicePageItems()"
+                [serviceTypes]="serviceTypes()"
+                [serviceTypesLoading]="serviceTypesLoading()"
                 [page]="servicePage()"
                 [pageSize]="servicePageSize()"
                 [total]="serviceTotal()"
@@ -132,4 +141,105 @@
       }
     </div>
   </div>
+
+  @if (confirmingDeleteBusiness() && business(); as biz) {
+    <div class="delete-modal-backdrop" (click)="cancelDeleteBusiness()">
+      <div
+        class="delete-modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-business-title"
+        (click)="$event.stopPropagation()"
+      >
+        @if (deletingBusiness()) {
+          <div class="delete-modal-loading" role="status" aria-live="polite">
+            <span class="delete-modal-spinner" aria-hidden="true"></span>
+            <h2 id="delete-business-title" class="delete-modal-loading__title">
+              {{ t('EDIT_BUSINESS.DELETE.LOADING_TITLE', { name: biz.name }) }}
+            </h2>
+            <p class="delete-modal-loading__subtitle">
+              {{ t('EDIT_BUSINESS.DELETE.LOADING_SUBTITLE') }}
+            </p>
+          </div>
+        } @else {
+          <h2 id="delete-business-title" class="danger-card__title">
+            {{ t('EDIT_BUSINESS.DELETE.TITLE') }}
+          </h2>
+          <p class="danger-card__subtitle">
+            {{ t('EDIT_BUSINESS.DELETE.DESCRIPTION') }}
+          </p>
+          <ul class="danger-card__bullets">
+            <li>{{ t('EDIT_BUSINESS.DELETE.ITEM_SERVICES') }}</li>
+            <li>{{ t('EDIT_BUSINESS.DELETE.ITEM_APPOINTMENTS') }}</li>
+            <li>{{ t('EDIT_BUSINESS.DELETE.ITEM_REVIEWS') }}</li>
+          </ul>
+
+          <form
+            class="danger-confirm"
+            (submit)="$event.preventDefault(); confirmDeleteBusiness()"
+            novalidate
+          >
+            <label class="danger-confirm__label" for="delete-business-confirm-input">
+              {{ t('EDIT_BUSINESS.DELETE.CONFIRM_PROMPT', { name: biz.name }) }}
+            </label>
+            <input
+              id="delete-business-confirm-input"
+              type="text"
+              class="danger-confirm__input"
+              autocomplete="off"
+              [value]="deleteConfirmName()"
+              [placeholder]="biz.name"
+              (input)="onDeleteConfirmInput($event)"
+            />
+
+            <label class="danger-confirm__label" for="delete-business-password-input">
+              {{ t('EDIT_BUSINESS.DELETE.PASSWORD_LABEL') }}
+            </label>
+            <div class="danger-confirm__password-wrap">
+              <input
+                id="delete-business-password-input"
+                class="danger-confirm__input danger-confirm__input--password"
+                autocomplete="current-password"
+                [type]="showDeletePassword() ? 'text' : 'password'"
+                [value]="deletePassword()"
+                [placeholder]="t('EDIT_BUSINESS.DELETE.PASSWORD_PLACEHOLDER')"
+                (input)="onDeletePasswordInput($event)"
+              />
+              <button
+                type="button"
+                class="danger-confirm__toggle"
+                [attr.aria-label]="t('SETTINGS.PASSWORD.TOGGLE')"
+                (click)="toggleDeletePasswordVisibility()"
+              >
+                @if (showDeletePassword()) {
+                  <svg lucideEyeOff [size]="17" aria-hidden="true"></svg>
+                } @else {
+                  <svg lucideEye [size]="17" aria-hidden="true"></svg>
+                }
+              </button>
+            </div>
+
+            @if (deleteBusinessError()) {
+              <p class="danger-confirm__error" role="alert">
+                {{ deleteBusinessError() }}
+              </p>
+            }
+
+            <div class="danger-card__actions">
+              <button type="button" class="btn-danger-cancel" (click)="cancelDeleteBusiness()">
+                {{ t('SETTINGS.COMMON.CANCEL') }}
+              </button>
+              <button
+                type="submit"
+                class="btn-danger-solid"
+                [disabled]="!canConfirmDeleteBusiness()"
+              >
+                {{ t('EDIT_BUSINESS.DELETE.CONFIRM_BUTTON') }}
+              </button>
+            </div>
+          </form>
+        }
+      </div>
+    </div>
+  }
 </div>

@@ -8,7 +8,13 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { TranslocoModule } from '@ngneat/transloco';
 import {
   LucideChevronRight,
@@ -18,8 +24,25 @@ import {
   LucideTrash,
 } from '@lucide/angular';
 import { PaginationComponent } from '../../../core/layout/pagination/pagination.component';
-import { ManagedService } from '../business-management.model';
+import { ManagedService, ManagedServiceSaveEvent } from '../business-management.model';
 import type { PaymentMethod } from '../../../core/models/enums/payment-method.model';
+import type { ServiceType } from '../../../core/models/service-type.model';
+import {
+  ServiceTypeComboboxComponent,
+  ServiceTypeSelection,
+} from './service-type-combobox/service-type-combobox.component';
+
+function serviceTypeValidator(
+  control: AbstractControl<ServiceTypeSelection | null>,
+): ValidationErrors | null {
+  const value = control.value;
+  if (!value) return { required: true };
+  if (value.id != null) return null;
+  const trimmed = value.name.trim().replace(/\s+/g, ' ');
+  if (trimmed.length < 2) return { minlength: true };
+  if (trimmed.length > 100) return { maxlength: true };
+  return null;
+}
 
 @Component({
   selector: 'app-business-services',
@@ -28,6 +51,7 @@ import type { PaymentMethod } from '../../../core/models/enums/payment-method.mo
     TranslocoModule,
     ReactiveFormsModule,
     PaginationComponent,
+    ServiceTypeComboboxComponent,
     LucideChevronRight,
     LucideEllipsisVertical,
     LucidePencil,
@@ -43,8 +67,10 @@ export class BusinessServicesComponent {
 
   readonly businessName = input.required<string>();
   readonly services = input.required<ManagedService[]>();
+  readonly serviceTypes = input<ServiceType[]>([]);
+  readonly serviceTypesLoading = input(false);
 
-  readonly serviceSaved = output<{ id: number | null; data: Omit<ManagedService, 'id'> }>();
+  readonly serviceSaved = output<ManagedServiceSaveEvent>();
   readonly serviceDeleted = output<number>();
   readonly pageChanged = output<number>();
   readonly pageSizeChanged = output<number>();
@@ -71,6 +97,7 @@ export class BusinessServicesComponent {
 
   readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
+    serviceType: this.fb.control<ServiceTypeSelection | null>(null, [serviceTypeValidator]),
     description: ['', [Validators.maxLength(240)]],
     price: [100, [Validators.required, Validators.min(0)]],
     durationMinutes: [60, [Validators.required, Validators.min(5)]],
@@ -98,6 +125,7 @@ export class BusinessServicesComponent {
     this.submitted.set(false);
     this.form.reset({
       name: '',
+      serviceType: null,
       description: '',
       price: 100,
       durationMinutes: 60,
@@ -114,6 +142,7 @@ export class BusinessServicesComponent {
     this.submitted.set(false);
     this.form.reset({
       name: service.name,
+      serviceType: service.type ? { id: service.type.id, name: service.type.name } : null,
       description: service.description,
       price: service.price,
       durationMinutes: service.durationMinutes,
@@ -136,6 +165,7 @@ export class BusinessServicesComponent {
     if (this.form.invalid) return;
 
     const raw = this.form.getRawValue();
+    const selectedType = raw.serviceType;
     this.serviceSaved.emit({
       id: this.editingService()?.id ?? null,
       data: {
@@ -145,7 +175,8 @@ export class BusinessServicesComponent {
         durationMinutes: Number(raw.durationMinutes),
         active: raw.active,
         paymentMethod: raw.paymentMethod,
-        type: this.editingService()?.type ?? null,
+        serviceTypeId: selectedType?.id ?? null,
+        serviceTypeName: selectedType && selectedType.id === null ? selectedType.name.trim() : null,
       },
     });
   }
@@ -168,7 +199,7 @@ export class BusinessServicesComponent {
     this.serviceDeleted.emit(target.id);
   }
 
-  showError(field: 'name' | 'price' | 'durationMinutes'): boolean {
+  showError(field: 'name' | 'serviceType' | 'price' | 'durationMinutes'): boolean {
     const c = this.form.controls[field];
     return c.invalid && (c.touched || this.submitted());
   }

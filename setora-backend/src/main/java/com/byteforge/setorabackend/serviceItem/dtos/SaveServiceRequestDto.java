@@ -9,4 +9,6 @@ public record SaveServiceRequestDto(
         BigDecimal price,
         int durationMinutes,
         Boolean active,
-        PaymentMethod paymentMethod) {}
+        PaymentMethod paymentMethod,
+        Integer serviceTypeId,
+        String serviceTypeName) {}

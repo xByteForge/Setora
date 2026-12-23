@@ -130,4 +130,16 @@ export class BusinessService {
       }),
     );
   }
+
+  deleteBusiness(id: number, currentPassword: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`, { body: { currentPassword } }).pipe(
+      tap(() => {
+        if (this.current()?.id === id) {
+          this.setCurrent(null);
+        }
+        this.ownedCountSignal.update((c) => (c === null ? null : Math.max(0, c - 1)));
+        this.refreshOwned();
+      }),
+    );
+  }
 }

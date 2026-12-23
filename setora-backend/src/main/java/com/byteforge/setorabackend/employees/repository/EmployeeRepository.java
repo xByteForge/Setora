@@ -28,4 +28,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Integer> {
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "5000"))
     @Query("select e from Employee e where e.id = :id")
     Optional<Employee> findByIdForUpdate(@Param("id") int id);
+
+    boolean existsByServiceItemsId(int serviceItemId);
 }

@@ -1,0 +1,83 @@
+<section class="notifications">
+  <header class="intro">
+    <h1>{{ 'NOTIFICATIONS.TITLE' | transloco }}</h1>
+    <p class="subtitle">{{ 'NOTIFICATIONS.SUBTITLE' | transloco }}</p>
+  </header>
+
+  @if (loading()) {
+    <p class="state">{{ 'NOTIFICATIONS.LOADING' | transloco }}</p>
+  } @else if (failed() && items().length === 0) {
+    <p class="state state--error" role="alert">{{ 'NOTIFICATIONS.ERROR' | transloco }}</p>
+  } @else if (items().length === 0) {
+    <p class="state">{{ 'NOTIFICATIONS.EMPTY' | transloco }}</p>
+  }
+
+  @if (markFailed()) {
+    <p class="state state--error" role="alert">{{ 'NOTIFICATIONS.MARK_ERROR' | transloco }}</p>
+  }
+
+  <div class="timeline">
+    @for (group of groups(); track group.key) {
+      <div class="day">
+        <h2 class="day-label">
+          @switch (group.label) {
+            @case ('today') {
+              {{ 'NOTIFICATIONS.TODAY' | transloco }} · {{ group.date | date: 'longDate' }}
+            }
+            @case ('yesterday') {
+              {{ 'NOTIFICATIONS.YESTERDAY' | transloco }} · {{ group.date | date: 'longDate' }}
+            }
+            @default {
+              {{ group.date | date: 'longDate' }}
+            }
+          }
+        </h2>
+
+        @for (n of group.items; track n.id) {
+          <article class="item" [class.unread]="!n.read">
+            <div class="badge">
+              <app-notification-icon [kind]="n.kind" />
+            </div>
+
+            <div class="body">
+              <header class="item-head">
+                <span class="eyebrow">{{ n.title }}</span>
+                <time class="time" [attr.datetime]="n.createdAt">
+                  {{ n.createdAt | date: 'HH:mm' }}
+                </time>
+              </header>
+
+              @if (n.body) {
+                <p class="desc">{{ n.body }}</p>
+              }
+
+              <footer class="item-foot">
+                @if (n.read) {
+                  <span class="read-label">{{ 'NOTIFICATIONS.READ' | transloco }}</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="mark"
+                    [disabled]="updatingId() === n.id"
+                    (click)="markRead(n)"
+                  >
+                    <svg lucideCheck [size]="14" aria-hidden="true"></svg>
+                    <span>{{ 'NOTIFICATIONS.MARK_READ' | transloco }}</span>
+                  </button>
+                }
+              </footer>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+
+  @if (hasMore()) {
+    <div class="more">
+      <button type="button" class="btn" [disabled]="loadingMore()" (click)="loadMore()">
+        {{ (loadingMore() ? 'NOTIFICATIONS.LOADING' : 'NOTIFICATIONS.LOAD_MORE') | transloco }}
+      </button>
+    </div>
+  }
+</section>

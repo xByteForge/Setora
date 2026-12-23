@@ -350,34 +350,48 @@
     <p class="card-subtitle">{{ 'SETTINGS.NOTIFICATIONS.SUBTITLE' | transloco }}</p>
   </div>
 
-  <div class="notif-table" role="table">
-    <div class="notif-row notif-row--head" role="row">
-      <span role="columnheader"></span>
-      @for (c of channels; track c.id) {
-        <span role="columnheader">{{ c.labelKey | transloco }}</span>
+  @if (prefsLoading()) {
+    <p class="card-subtitle">{{ 'SETTINGS.NOTIFICATIONS.LOADING' | transloco }}</p>
+  } @else if (prefsError() && preferences().length === 0) {
+    <p class="form-error" role="alert">{{ prefsError() }}</p>
+  } @else {
+    <p class="hint">{{ 'SETTINGS.NOTIFICATIONS.IN_APP_NOTE' | transloco }}</p>
+
+    <div class="notif-table" role="table">
+      <div class="notif-row notif-row--head" role="row">
+        <span role="columnheader"></span>
+        @for (c of channels; track c) {
+          <span role="columnheader">{{ 'SETTINGS.NOTIFICATIONS.CHANNEL.' + c | transloco }}</span>
+        }
+      </div>
+
+      @for (kind of kinds; track kind) {
+        <div class="notif-row" role="row">
+          <div class="row__text" role="rowheader">
+            <p class="row__label">{{ 'SETTINGS.NOTIFICATIONS.KIND.' + kind | transloco }}</p>
+          </div>
+          @for (c of channels; track c) {
+            <input
+              type="checkbox"
+              class="checkbox"
+              role="checkbox"
+              [checked]="isEnabled(kind, c)"
+              (change)="togglePreference(kind, c)"
+              [attr.aria-label]="
+                ('SETTINGS.NOTIFICATIONS.KIND.' + kind | transloco) +
+                ' · ' +
+                ('SETTINGS.NOTIFICATIONS.CHANNEL.' + c | transloco)
+              "
+            />
+          }
+        </div>
       }
     </div>
 
-    @for (row of notificationRows; track row.event) {
-      <div class="notif-row" role="row">
-        <div class="row__text" role="rowheader">
-          <p class="row__label">{{ row.titleKey | transloco }}</p>
-          <p class="row__value">{{ row.hintKey | transloco }}</p>
-        </div>
-
-        @for (c of channels; track c.id) {
-          <input
-            type="checkbox"
-            class="checkbox"
-            role="checkbox"
-            [checked]="isChecked(row.event, c.id)"
-            (change)="toggleNotification(row.event, c.id)"
-            [attr.aria-label]="(row.titleKey | transloco) + ' · ' + (c.labelKey | transloco)"
-          />
-        }
-      </div>
+    @if (prefsError()) {
+      <p class="form-error" role="alert">{{ prefsError() }}</p>
     }
-  </div>
+  }
 </section>
 
 <!-- Appearance -->
