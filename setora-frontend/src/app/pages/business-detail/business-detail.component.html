@@ -23,7 +23,10 @@
         [bookings]="bookings()"
         [hasMore]="hasMoreReviews()"
         [loadingMore]="loadingMore()"
+        [currentUserId]="currentUserId()"
+        [deletingReviewId]="deletingReviewId()"
         (submitReview)="onSubmitReview($event)"
+        (deleteReview)="onDeleteReviewRequested($event)"
         (loadMore)="loadMoreReviews()"
       />
 
@@ -53,4 +56,15 @@
       (closed)="closeEmployee()"
     />
   }
+
+  <app-confirm-modal
+    [open]="reviewToDelete() !== null"
+    titleKey="BUSINESS_DETAIL.DELETE_REVIEW_TITLE"
+    messageKey="BUSINESS_DETAIL.DELETE_REVIEW_MESSAGE"
+    confirmKey="BUSINESS_DETAIL.DELETE_REVIEW_CONFIRM"
+    cancelKey="SETTINGS.COMMON.CANCEL"
+    variant="danger"
+    (confirm)="confirmDeleteReview()"
+    (dismiss)="dismissDeleteReview()"
+  />
 }

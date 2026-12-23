@@ -924,7 +924,14 @@
     "LATITUDE": "Latitudine",
     "LONGITUDE": "Longitudine",
     "REVIEW_SUBMITTED": "Recenzia ta a fost trimisă.",
-    "REVIEW_SUBMIT_ERROR": "Recenzia nu a putut fi trimisă. Încearcă din nou."
+    "REVIEW_SUBMIT_ERROR": "Recenzia nu a putut fi trimisă. Încearcă din nou.",
+    "DELETE_REVIEW": "Șterge",
+    "DELETE_REVIEW_ARIA": "Șterge recenzia",
+    "DELETE_REVIEW_TITLE": "Ștergi recenzia?",
+    "DELETE_REVIEW_MESSAGE": "Ești sigur că vrei să ștergi această recenzie? Vei putea lăsa din nou o recenzie pentru această programare.",
+    "DELETE_REVIEW_CONFIRM": "Șterge",
+    "REVIEW_DELETED": "Recenzia ta a fost ștearsă.",
+    "REVIEW_DELETE_ERROR": "Recenzia nu a putut fi ștearsă. Încearcă din nou."
   },
   "SAVED": {
     "TITLE": "Afaceri salvate",
