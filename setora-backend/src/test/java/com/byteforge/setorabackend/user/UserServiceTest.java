@@ -11,6 +11,7 @@ import com.byteforge.setorabackend.auth.refresh_tokens.RefreshTokenRepository;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidPasswordException;
+import com.byteforge.setorabackend.subscription.repository.SubscriptionRepository;
 import com.byteforge.setorabackend.user.dtos.CreateUserRequestDto;
 import com.byteforge.setorabackend.user.dtos.UpdateUserRequestDto;
 import com.byteforge.setorabackend.user.dtos.UserResponseDto;
@@ -44,6 +45,9 @@ class UserServiceTest {
 
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
+
+    @Mock
+    private SubscriptionRepository subscriptionRepository;
 
     @InjectMocks
     private UserService userService;
