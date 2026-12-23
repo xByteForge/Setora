@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  HostListener,
   computed,
   effect,
   inject,
@@ -10,12 +11,19 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { TranslocoModule } from '@ngneat/transloco';
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { distinctUntilChanged, forkJoin, map, of, switchMap, tap } from 'rxjs';
-import { LucideBriefcase, LucideCalendar, LucideStore, LucideUsers } from '@lucide/angular';
+import {
+  LucideBriefcase,
+  LucideCalendar,
+  LucideStore,
+  LucideTrash2,
+  LucideUsers,
+} from '@lucide/angular';
 import { Business } from '../../core/models/business.model';
 import { BusinessDiscoveryService } from '../../core/services/business-discovery.service';
 import { BusinessService } from '../../core/services/business.service';
+import { ToastService } from '../../core/services/toast.service';
 import { BusinessRegistrationComponent } from '../business-registration/business-registration.component';
 import { AppointmentsComponent } from '../appointments/appointments.component';
 import { BusinessServicesComponent } from './business-services/business-services.component';
@@ -75,6 +83,7 @@ const VALID_TABS: readonly EditBusinessTab[] = ['details', 'appointments', 'serv
     LucideStore,
     LucideCalendar,
     LucideBriefcase,
+    LucideTrash2,
     LucideUsers,
     BusinessRegistrationComponent,
     AppointmentsComponent,
@@ -90,6 +99,8 @@ export class EditBusinessDetailsComponent {
   private readonly router = inject(Router);
   private readonly businessService = inject(BusinessService);
   private readonly discoveryService = inject(BusinessDiscoveryService);
+  private readonly toast = inject(ToastService);
+  private readonly transloco = inject(TranslocoService);
   private readonly managementApi = inject(BusinessManagementApi);
   private readonly existingUserEmployeeApi = inject(ExistingUserEmployeeApi);
   private readonly servicesComponent = viewChild(BusinessServicesComponent);
@@ -116,6 +127,15 @@ export class EditBusinessDetailsComponent {
 
   readonly businessName = computed(() => this.business()?.name ?? '');
   readonly serviceBusinessReady = computed(() => this.business()?.id === this.routeId());
+
+  readonly confirmingDeleteBusiness = signal(false);
+  readonly deleteConfirmName = signal('');
+  readonly deletingBusiness = signal(false);
+  readonly deleteBusinessError = signal<string | null>(null);
+  readonly canConfirmDeleteBusiness = computed(() => {
+    const expected = this.businessName().trim();
+    return expected.length > 0 && this.deleteConfirmName().trim() === expected;
+  });
 
   readonly services = signal<ManagedService[]>([]);
   readonly servicePageItems = signal<ManagedService[]>([]);
@@ -179,6 +199,10 @@ export class EditBusinessDetailsComponent {
         this.servicePage.set(1);
         this.serviceMutationPending.set(false);
         this.serviceMutationError.set(null);
+        this.confirmingDeleteBusiness.set(false);
+        this.deleteConfirmName.set('');
+        this.deletingBusiness.set(false);
+        this.deleteBusinessError.set(null);
       });
     });
 
@@ -368,6 +392,57 @@ export class EditBusinessDetailsComponent {
 
     this.business.set({ ...biz, ...payload });
     this.businessService.updateOwnedBusiness(biz.id, payload);
+  }
+
+  startDeleteBusiness(): void {
+    this.confirmingDeleteBusiness.set(true);
+    this.deleteConfirmName.set('');
+    this.deleteBusinessError.set(null);
+  }
+
+  cancelDeleteBusiness(): void {
+    if (this.deletingBusiness()) return;
+    this.confirmingDeleteBusiness.set(false);
+    this.deleteConfirmName.set('');
+    this.deleteBusinessError.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.confirmingDeleteBusiness()) {
+      this.cancelDeleteBusiness();
+    }
+  }
+
+  onDeleteConfirmInput(event: Event): void {
+    this.deleteConfirmName.set((event.target as HTMLInputElement).value);
+    this.deleteBusinessError.set(null);
+  }
+
+  confirmDeleteBusiness(): void {
+    const biz = this.business();
+    if (!biz || this.deletingBusiness() || !this.canConfirmDeleteBusiness()) return;
+
+    this.deletingBusiness.set(true);
+    this.deleteBusinessError.set(null);
+
+    this.businessService.deleteBusiness(biz.id).subscribe({
+      next: () => {
+        this.deletingBusiness.set(false);
+        this.discoveryService.refresh();
+        this.toast.show('EDIT_BUSINESS.DELETE.SUCCESS_TOAST');
+        void this.router.navigate(['/my-businesses']);
+      },
+      error: (error: unknown) => {
+        this.deletingBusiness.set(false);
+        this.deleteBusinessError.set(
+          this.serviceErrorMessage(
+            error,
+            this.transloco.translate('EDIT_BUSINESS.DELETE.ERROR_FALLBACK'),
+          ),
+        );
+      },
+    });
   }
 
   onServicePageChanged(page: number): void {

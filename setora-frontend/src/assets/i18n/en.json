@@ -765,6 +765,19 @@
       "FAILED_NOTE": "Your changes were not applied. You can return to the form and try again.",
       "RETRY": "Try again"
     },
+    "DELETE": {
+      "TITLE": "Delete business",
+      "DESCRIPTION": "Permanently deleting this business cannot be undone. This will remove:",
+      "ITEM_SERVICES": "All services, employees, and work schedules",
+      "ITEM_APPOINTMENTS": "All past and upcoming appointments",
+      "ITEM_REVIEWS": "All customer reviews, saved entries, and uploaded photos",
+      "BUTTON": "Delete business",
+      "CONFIRM_PROMPT": "Type \"{{name}}\" to confirm permanent deletion:",
+      "CONFIRM_BUTTON": "Permanently delete business",
+      "DELETING": "Deleting...",
+      "SUCCESS_TOAST": "Business deleted successfully.",
+      "ERROR_FALLBACK": "Failed to delete business. Please try again."
+    },
     "SERVICES": {
       "TITLE": "Services",
       "ADD_BUTTON": "Add service",
