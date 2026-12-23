@@ -40,7 +40,7 @@ public class ServiceTypeService {
             categoryService.existsById(categoryId);
         }
 
-        Sort sort = Sort.by(Sort.Direction.ASC, "name");
+        Sort sort = Sort.by(Sort.Order.asc("name").ignoreCase());
         List<ServiceType> types;
         if (onlyUsed) {
             types = (categoryId != null)
