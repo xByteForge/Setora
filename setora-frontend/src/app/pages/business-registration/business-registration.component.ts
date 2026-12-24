@@ -535,7 +535,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
         if (matched) {
           this.form.controls.city.setValue(matched.name, { emitEvent: false });
           this.formRevision.update((v) => v + 1);
-        } else if (!this.isEditMode()) {
+        } else if (updateDialCode) {
           this.form.controls.city.setValue('');
           this.form.controls.city.markAsUntouched();
         }
@@ -550,7 +550,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
       }
 
       this.citiesData.set({ list: [], byName: new Map() });
-      if (!this.isEditMode()) {
+      if (updateDialCode) {
         this.form.controls.city.setValue('');
         this.form.controls.city.markAsUntouched();
       }

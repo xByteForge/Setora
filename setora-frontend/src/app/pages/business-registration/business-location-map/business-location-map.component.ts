@@ -44,6 +44,7 @@ export class BusinessLocationMapComponent implements OnInit {
 
   private userDraggedPin = false;
   private pinnedCityName: string | null = null;
+  private pinnedCountryCode: string | null = null;
 
   readonly mapOptions: google.maps.MapOptions = {
     streetViewControl: false,
@@ -65,19 +66,28 @@ export class BusinessLocationMapComponent implements OnInit {
       this.pinnedCityName = untracked(() => this.cityName())
         .trim()
         .toLowerCase();
+      this.pinnedCountryCode = untracked(() => this.countryCode())
+        .trim()
+        .toUpperCase();
       this.zoom.set(14);
       this.mapCenter.set(saved);
       this.coordinates.set(saved);
     });
 
-    // Recenter when the user picks a different city
+    // Recenter when the user picks a different city or country
     effect(() => {
       const center = this.cityCenter();
       const currentCity = this.cityName().trim().toLowerCase();
-      if (this.pinnedCityName !== null && (!currentCity || currentCity === this.pinnedCityName)) {
+      const currentCountry = this.countryCode().trim().toUpperCase();
+      if (
+        this.pinnedCityName !== null &&
+        currentCountry === this.pinnedCountryCode &&
+        (!currentCity || currentCity === this.pinnedCityName)
+      ) {
         return;
       }
       this.pinnedCityName = null;
+      this.pinnedCountryCode = null;
       this.userDraggedPin = false;
       this.zoom.set(13);
       this.mapCenter.set(center);
