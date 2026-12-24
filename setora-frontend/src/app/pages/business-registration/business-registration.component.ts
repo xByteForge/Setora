@@ -299,10 +299,12 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     const v = this.values();
     const address = v.address.trim();
     const postalCode = v.postalCode.trim();
+    const country = v.country.trim().toUpperCase();
     return {
       locationName: this.currentCity()?.name ?? this.selectedCity(),
       address: address || null,
       postalCode: postalCode || null,
+      country: country || null,
       latitude: lat,
       longitude: lng,
     };
@@ -414,6 +416,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     this.phoneCodeManual = Boolean(biz.phone);
     this.timezoneManual.set(Boolean(biz.timezone));
 
+    const countryCode = biz.location.country?.trim().toUpperCase() || 'RO';
     const cityName = biz.location.locationName ?? '';
     this.form.patchValue(
       {
@@ -423,7 +426,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
         email: biz.email,
         phoneCode,
         phone: localPhone,
-        country: 'RO',
+        country: countryCode,
         city: cityName,
         address: biz.location.address ?? '',
         postalCode: biz.location.postalCode ?? '',
@@ -433,6 +436,9 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     );
     this.form.controls.slug.updateValueAndValidity({ emitEvent: false });
     this.formRevision.update((v) => v + 1);
+    if (countryCode !== 'RO') {
+      void this.syncCountryLocation(countryCode, false);
+    }
 
     if (biz.location.latitude !== null && biz.location.longitude !== null) {
       const coords = { lat: biz.location.latitude, lng: biz.location.longitude };

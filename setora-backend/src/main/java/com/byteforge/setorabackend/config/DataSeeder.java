@@ -604,6 +604,7 @@ public class DataSeeder implements CommandLineRunner {
                 LOCATIONS.get(locationIndex),
                 ADDRESSES.get(locationIndex) + " " + streetNumber,
                 POSTAL_CODES.get(locationIndex),
+                "RO",
                 COORDINATES[locationIndex][0],
                 COORDINATES[locationIndex][1]));
 
