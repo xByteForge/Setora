@@ -18,9 +18,16 @@ public class Location {
     @Column
     String address; // e.g Piezisa nr. 4
 
+    @Column(name = "postal_code", length = 20)
+    String postalCode;
+
     @Column
     Double latitude;
 
     @Column
     Double longitude;
+
+    public Location(String locationName, String address, Double latitude, Double longitude) {
+        this(locationName, address, null, latitude, longitude);
+    }
 }

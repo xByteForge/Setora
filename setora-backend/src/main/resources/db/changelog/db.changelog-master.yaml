@@ -17,3 +17,7 @@ databaseChangeLog:
       file: db/changelog/changes/007-business-transfers.sql
   - include:
       file: db/changelog/changes/008-business-owners-admin.sql
+  - include:
+      file: db/changelog/changes/009-add-business-updated-action-type.sql
+  - include:
+      file: db/changelog/changes/010-add-business-postal-code.sql
