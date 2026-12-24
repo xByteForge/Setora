@@ -88,10 +88,14 @@ public class BusinessMapper {
 
     private BusinessLocationDto toLocationDto(Location location) {
         if (location == null) {
-            return new BusinessLocationDto(null, null, null, null);
+            return new BusinessLocationDto(null, null, null, null, null);
         }
         return new BusinessLocationDto(
-                location.getLocationName(), location.getAddress(), location.getLatitude(), location.getLongitude());
+                location.getLocationName(),
+                location.getAddress(),
+                location.getLatitude(),
+                location.getLongitude(),
+                location.getPostalCode());
     }
 
     private CategoryDto toCategoryDto(Category category) {
@@ -148,7 +152,12 @@ public class BusinessMapper {
         if (dto == null) {
             return null;
         }
-        return new Location(trimToNull(dto.locationName()), trimToNull(dto.address()), dto.latitude(), dto.longitude());
+        return new Location(
+                trimToNull(dto.locationName()),
+                trimToNull(dto.address()),
+                trimToNull(dto.postalCode()),
+                dto.latitude(),
+                dto.longitude());
     }
 
     private List<String> toList(String[] array) {

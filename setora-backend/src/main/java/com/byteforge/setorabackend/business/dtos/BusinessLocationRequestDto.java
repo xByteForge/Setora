@@ -17,4 +17,12 @@ public record BusinessLocationRequestDto(
 
         @DecimalMin(value = "-180.0", message = "Longitude must be between -180 and 180")
         @DecimalMax(value = "180.0", message = "Longitude must be between -180 and 180")
-        Double longitude) {}
+        Double longitude,
+
+        @Size(max = 20, message = "Postal code must be at most 20 characters")
+        String postalCode) {
+
+    public BusinessLocationRequestDto(String locationName, String address, Double latitude, Double longitude) {
+        this(locationName, address, latitude, longitude, null);
+    }
+}

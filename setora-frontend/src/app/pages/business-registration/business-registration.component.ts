@@ -296,10 +296,13 @@ export class BusinessRegistrationComponent implements AfterViewInit {
 
   readonly location = computed<BusinessLocationRequest>(() => {
     const { lat, lng } = this.coordinates();
-    const address = this.values().address.trim();
+    const v = this.values();
+    const address = v.address.trim();
+    const postalCode = v.postalCode.trim();
     return {
       locationName: this.currentCity()?.name ?? this.selectedCity(),
       address: address || null,
+      postalCode: postalCode || null,
       latitude: lat,
       longitude: lng,
     };
@@ -416,7 +419,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
         country: 'RO',
         city: cityName,
         address: biz.location.address ?? '',
-        postalCode: '',
+        postalCode: biz.location.postalCode ?? '',
         timezone: biz.timezone || 'Europe/Bucharest',
       },
       { emitEvent: false },

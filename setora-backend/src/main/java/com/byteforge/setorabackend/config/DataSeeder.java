@@ -149,6 +149,8 @@ public class DataSeeder implements CommandLineRunner {
     private static final List<String> ADDRESSES = List.of(
             "Str. Memorandumului", "Calea Victoriei", "Str. Republicii", "Str. Nicolae Balcescu", "Piata Unirii");
 
+    private static final List<String> POSTAL_CODES = List.of("400114", "010061", "500030", "550159", "300085");
+
     private static final double[][] COORDINATES = {
         {46.7694, 23.5899},
         {44.4268, 26.1025},
@@ -601,6 +603,7 @@ public class DataSeeder implements CommandLineRunner {
         business.setLocation(new Location(
                 LOCATIONS.get(locationIndex),
                 ADDRESSES.get(locationIndex) + " " + streetNumber,
+                POSTAL_CODES.get(locationIndex),
                 COORDINATES[locationIndex][0],
                 COORDINATES[locationIndex][1]));
 

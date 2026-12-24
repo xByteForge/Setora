@@ -1,6 +1,7 @@
 export interface BusinessLocationRequest {
   locationName: string;
   address: string | null;
+  postalCode?: string | null;
   latitude: number;
   longitude: number;
 }
