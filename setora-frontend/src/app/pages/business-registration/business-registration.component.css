@@ -478,7 +478,7 @@ textarea[aria-invalid='true'] {
   cursor: pointer;
 }
 
-.chip:hover {
+.chip:hover:not(:disabled) {
   background: var(--mint-wash);
 }
 
@@ -486,6 +486,35 @@ textarea[aria-invalid='true'] {
   border-color: var(--focus);
   background: var(--mint-wash);
   color: var(--accent-text);
+}
+
+.chip:disabled {
+  opacity: 0.42;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.chip.active:disabled {
+  opacity: 0.85;
+  border-style: solid;
+}
+
+.category-locked-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--canvas);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.category-locked-note svg {
+  flex-shrink: 0;
 }
 
 .tag-list {
