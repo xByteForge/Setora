@@ -28,6 +28,8 @@ export class BusinessLocationMapComponent implements OnInit {
   private readonly mapRef = viewChild(GoogleMap);
 
   readonly cityCenter = input.required<LatLng>();
+  readonly cityName = input<string>('');
+  readonly initialCoordinates = input<LatLng | null>(null);
   readonly geocodeQuery = input<string>('');
   readonly countryCode = input<string>('RO');
   readonly markerTitle = input<string>('');
@@ -41,6 +43,7 @@ export class BusinessLocationMapComponent implements OnInit {
   readonly coordinates = signal<LatLng>({ lat: 44.447, lng: 26.098 });
 
   private userDraggedPin = false;
+  private pinnedCityName: string | null = null;
 
   readonly mapOptions: google.maps.MapOptions = {
     streetViewControl: false,
@@ -54,9 +57,27 @@ export class BusinessLocationMapComponent implements OnInit {
   }));
 
   constructor() {
+    // Hydrate saved coordinates in edit mode without triggering city/geocode overrides
+    effect(() => {
+      const saved = this.initialCoordinates();
+      if (!saved) return;
+      this.userDraggedPin = true;
+      this.pinnedCityName = untracked(() => this.cityName())
+        .trim()
+        .toLowerCase();
+      this.zoom.set(14);
+      this.mapCenter.set(saved);
+      this.coordinates.set(saved);
+    });
+
     // Recenter when the user picks a different city
     effect(() => {
       const center = this.cityCenter();
+      const currentCity = this.cityName().trim().toLowerCase();
+      if (this.pinnedCityName !== null && (!currentCity || currentCity === this.pinnedCityName)) {
+        return;
+      }
+      this.pinnedCityName = null;
       this.userDraggedPin = false;
       this.zoom.set(13);
       this.mapCenter.set(center);

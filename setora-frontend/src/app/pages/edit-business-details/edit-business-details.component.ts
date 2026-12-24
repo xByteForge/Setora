@@ -23,7 +23,6 @@ import {
   LucideTrash,
   LucideUsers,
 } from '@lucide/angular';
-import { Business } from '../../core/models/business.model';
 import { BusinessDiscoveryService } from '../../core/services/business-discovery.service';
 import { BusinessService } from '../../core/services/business.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -400,12 +399,9 @@ export class EditBusinessDetailsComponent {
     });
   }
 
-  onBusinessSaved(payload: Omit<Business, 'id' | 'ownerId' | 'createdAt'>): void {
-    const biz = this.business();
-    if (!biz) return;
-
-    this.business.set({ ...biz, ...payload });
-    this.businessService.updateOwnedBusiness(biz.id, payload);
+  onBusinessSaved(updated: BusinessDetail): void {
+    this.business.set(updated);
+    this.businessService.setCurrent(updated);
   }
 
   startDeleteBusiness(): void {

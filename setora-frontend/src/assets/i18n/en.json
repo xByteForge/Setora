@@ -600,6 +600,7 @@
       "URL_HANDLE": "URL / public handle",
       "DESCRIPTION": "Description (optional)",
       "CATEGORIES": "Business categories",
+      "CATEGORY_LOCKED_HINT": "Remove existing services before changing the business category.",
       "TAGS": "Tags",
       "SELECTED_TAGS": "Selected tags",
       "NO_TAGS_SELECTED": "No tags selected.",
@@ -1007,6 +1008,7 @@
       "REVIEW_CREATED": "Review submitted",
       "REFUND_RECEIVED": "Refund received",
       "BUSINESS_CREATED": "Business registered",
+      "BUSINESS_UPDATED": "Business updated",
       "BUSINESS_DELETED": "Business deleted",
       "EMPLOYEE_ADDED": "Employee added",
       "EMPLOYEE_REMOVED": "Employee removed"

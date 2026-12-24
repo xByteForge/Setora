@@ -20,6 +20,7 @@ export type ActionType =
   | 'REVIEW_CREATED'
   | 'REFUND_ISSUED'
   | 'BUSINESS_CREATED'
+  | 'BUSINESS_UPDATED'
   | 'BUSINESS_DELETED'
   | 'EMPLOYEE_ADDED'
   | 'EMPLOYEE_REMOVED';
@@ -53,6 +54,11 @@ export const TYPE_STYLE: Record<ActionType, ResolvedStyle & { labelKey: string }
     tone: 'ok',
     labelKey: 'ACTION_HISTORY.TYPES.BUSINESS_CREATED',
   },
+  BUSINESS_UPDATED: {
+    icon: 'store-plus',
+    tone: 'info',
+    labelKey: 'ACTION_HISTORY.TYPES.BUSINESS_UPDATED',
+  },
   BUSINESS_DELETED: {
     icon: 'store-x',
     tone: 'danger',
@@ -78,6 +84,7 @@ export const FILTER_TYPES: ActionType[] = [
   'REVIEW_CREATED',
   'REFUND_ISSUED',
   'BUSINESS_CREATED',
+  'BUSINESS_UPDATED',
   'BUSINESS_DELETED',
   'EMPLOYEE_ADDED',
   'EMPLOYEE_REMOVED',

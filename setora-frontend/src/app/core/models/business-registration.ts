@@ -18,6 +18,11 @@ export interface CreateBusinessRequest {
   coverPhotoIndex: number | null;
 }
 
+export interface UpdateBusinessRequest extends CreateBusinessRequest {
+  existingPhotoUrls: string[];
+  coverPhotoUrl: string | null;
+}
+
 export interface SlugAvailabilityResponse {
   slug: string;
   available: boolean;

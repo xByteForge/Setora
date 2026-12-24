@@ -600,6 +600,7 @@
       "URL_HANDLE": "URL / identificator public",
       "DESCRIPTION": "Descriere (opțional)",
       "CATEGORIES": "Categorii business",
+      "CATEGORY_LOCKED_HINT": "Șterge serviciile existente înainte de a schimba categoria afacerii.",
       "TAGS": "Etichete",
       "SELECTED_TAGS": "Etichete selectate",
       "NO_TAGS_SELECTED": "Nicio etichetă selectată.",
@@ -1007,6 +1008,7 @@
       "REVIEW_CREATED": "Recenzie trimisă",
       "REFUND_RECEIVED": "Rambursare primită",
       "BUSINESS_CREATED": "Business înregistrat",
+      "BUSINESS_UPDATED": "Business actualizat",
       "BUSINESS_DELETED": "Business șters",
       "EMPLOYEE_ADDED": "Angajat adăugat",
       "EMPLOYEE_REMOVED": "Angajat eliminat"
