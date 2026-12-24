@@ -19,4 +19,8 @@ public interface BusinessRepository extends JpaRepository<Business, Integer>, Jp
     boolean existsBySlugIgnoreCase(String slug);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    boolean existsBySlugIgnoreCaseAndIdNot(String slug, int id);
+
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, int id);
 }

@@ -93,6 +93,16 @@ public class BusinessController {
         return ResponseEntity.created(location).body(created);
     }
 
+    @PutMapping(value = "/{businessId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<@NonNull BusinessDetailedResponseDto> updateBusiness(
+            @PathVariable int businessId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestPart("data") UpdateBusinessRequestDto request,
+            @RequestPart(value = "photos", required = false) List<MultipartFile> photos) {
+        int ownerId = Integer.parseInt(Objects.requireNonNull(jwt.getSubject()));
+        return ResponseEntity.ok(businessService.updateBusiness(businessId, ownerId, request, photos));
+    }
+
     @DeleteMapping("/{businessId}")
     public ResponseEntity<Void> deleteBusiness(
             @PathVariable int businessId,

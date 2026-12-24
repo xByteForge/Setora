@@ -14,6 +14,7 @@ import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.error.exceptions.DataConflictException;
 import com.byteforge.setorabackend.error.exceptions.InvalidInputException;
 import com.byteforge.setorabackend.error.exceptions.InvalidPasswordException;
+import com.byteforge.setorabackend.error.exceptions.InvalidStateException;
 import com.byteforge.setorabackend.serviceItem.model.ServiceItem;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserService;
@@ -21,8 +22,11 @@ import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -197,6 +201,142 @@ public class BusinessService {
             businessPhotoService.deleteAllQuietly(gallery.storageKeys());
             throw ex;
         }
+    }
+
+    @Transactional
+    public BusinessDetailedResponseDto updateBusiness(
+            int businessId, int ownerId, UpdateBusinessRequestDto dto, List<MultipartFile> newPhotos) {
+        Business business = findById(businessId);
+        if (business.getOwner().getId() != ownerId) {
+            log.warn("Business update rejected: userId={} is not owner of businessId={}", ownerId, businessId);
+            throw new AccessDeniedException("You cannot manage this business");
+        }
+
+        String normalizedSlug = dto.slug().trim().toLowerCase(Locale.ROOT);
+        String normalizedEmail = dto.email().trim().toLowerCase(Locale.ROOT);
+        ZoneId timezone = DateTimeUtils.parseZoneId(dto.timezone());
+
+        boolean categoryChanged =
+                business.getCategory() == null || business.getCategory().getId() != dto.categoryId();
+        if (categoryChanged
+                && business.getServiceItems() != null
+                && !business.getServiceItems().isEmpty()) {
+            throw new InvalidStateException("Remove existing services before changing the business category.");
+        }
+
+        if (businessRepository.existsBySlugIgnoreCaseAndIdNot(normalizedSlug, businessId)) {
+            log.warn(
+                    "Business update rejected: duplicate slug='{}' for businessId={} ownerId={}",
+                    normalizedSlug,
+                    businessId,
+                    ownerId);
+            throw new DataConflictException("This slug is not available.");
+        }
+        if (businessRepository.existsByEmailIgnoreCaseAndIdNot(normalizedEmail, businessId)) {
+            log.warn(
+                    "Business update rejected: duplicate email='{}' for businessId={} ownerId={}",
+                    normalizedEmail,
+                    businessId,
+                    ownerId);
+            throw new DataConflictException("This email is not available.");
+        }
+
+        List<String> oldUrls = collectPhotoUrls(business);
+        Set<String> oldUrlSet = new HashSet<>(oldUrls);
+        List<String> keptUrls = filterKeptUrls(dto.existingPhotoUrls(), oldUrlSet);
+        int newPhotoCount = newPhotos == null ? 0 : newPhotos.size();
+
+        businessPhotoService.validateSelection(newPhotos, dto.coverPhotoIndex());
+        businessPhotoService.validateTotalCount(keptUrls.size(), newPhotoCount);
+
+        Category category = categoryChanged ? categoryService.findById(dto.categoryId()) : business.getCategory();
+
+        BusinessPhotoService.UploadedGallery gallery = businessPhotoService.storeAll(newPhotos, dto.coverPhotoIndex());
+
+        List<String> finalPhotoUrls =
+                new ArrayList<>(keptUrls.size() + gallery.photoUrls().size());
+        finalPhotoUrls.addAll(keptUrls);
+        finalPhotoUrls.addAll(gallery.photoUrls());
+
+        String thumbnailUrl = resolveUpdatedThumbnail(dto, keptUrls, gallery, finalPhotoUrls);
+        List<String> removedUrls = computeRemovedUrls(oldUrls, keptUrls);
+
+        try {
+            businessMapper.applyUpdate(business, dto, category, timezone, finalPhotoUrls, thumbnailUrl);
+            Business saved = businessRepository.saveAndFlush(business);
+
+            log.info(
+                    "Successfully updated business id={} slug='{}' for ownerId={}",
+                    saved.getId(),
+                    saved.getSlug(),
+                    ownerId);
+            eventPublisher.publishEvent(
+                    DomainEvent.of(ActionType.BUSINESS_UPDATED, ownerId, BusinessSnapshot.from(saved)));
+            deletePhotosAfterCommit(removedUrls);
+
+            return businessMapper.toDetailedResponseDto(saved);
+        } catch (DataIntegrityViolationException ex) {
+            log.warn(
+                    "Database integrity conflict while updating business id={} slug='{}' for ownerId={}, rolling back {} new file(s)",
+                    businessId,
+                    normalizedSlug,
+                    ownerId,
+                    gallery.storageKeys().size(),
+                    ex);
+            businessPhotoService.deleteAllQuietly(gallery.storageKeys());
+            throw new DataConflictException("This slug or email is not available.");
+        } catch (RuntimeException ex) {
+            log.error(
+                    "Failed to update business id={} slug='{}' for ownerId={}, rolling back {} new file(s)",
+                    businessId,
+                    normalizedSlug,
+                    ownerId,
+                    gallery.storageKeys().size(),
+                    ex);
+            businessPhotoService.deleteAllQuietly(gallery.storageKeys());
+            throw ex;
+        }
+    }
+
+    private List<String> filterKeptUrls(List<String> requestedExisting, Set<String> oldUrlSet) {
+        if (requestedExisting == null || requestedExisting.isEmpty() || oldUrlSet.isEmpty()) {
+            return List.of();
+        }
+        Set<String> kept = new LinkedHashSet<>();
+        for (String url : requestedExisting) {
+            if (url != null && !url.isBlank() && oldUrlSet.contains(url)) {
+                kept.add(url);
+            }
+        }
+        return new ArrayList<>(kept);
+    }
+
+    private List<String> computeRemovedUrls(List<String> oldUrls, List<String> keptUrls) {
+        if (oldUrls.isEmpty()) {
+            return List.of();
+        }
+        Set<String> keptSet = new HashSet<>(keptUrls);
+        Set<String> removed = new LinkedHashSet<>();
+        for (String url : oldUrls) {
+            if (!keptSet.contains(url)) {
+                removed.add(url);
+            }
+        }
+        return new ArrayList<>(removed);
+    }
+
+    private String resolveUpdatedThumbnail(
+            UpdateBusinessRequestDto dto,
+            List<String> keptUrls,
+            BusinessPhotoService.UploadedGallery gallery,
+            List<String> finalPhotoUrls) {
+        if (dto.coverPhotoUrl() != null && !dto.coverPhotoUrl().isBlank() && keptUrls.contains(dto.coverPhotoUrl())) {
+            return dto.coverPhotoUrl();
+        }
+        if (dto.coverPhotoIndex() != null && !gallery.photoUrls().isEmpty()) {
+            return gallery.thumbnailUrl();
+        }
+        return finalPhotoUrls.isEmpty() ? null : finalPhotoUrls.getFirst();
     }
 
     @Transactional

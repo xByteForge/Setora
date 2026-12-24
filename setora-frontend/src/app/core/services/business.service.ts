@@ -4,7 +4,11 @@ import { catchError, finalize, map, Observable, of, shareReplay, tap } from 'rxj
 import { API_BASE_URL } from '../api/api.config';
 import { resolveAssetUrl, resolveBusinessAssets } from '../utils/asset-url.util';
 import { Business } from '../models/business.model';
-import { CreateBusinessRequest, SlugAvailabilityResponse } from '../models/business-registration';
+import {
+  CreateBusinessRequest,
+  SlugAvailabilityResponse,
+  UpdateBusinessRequest,
+} from '../models/business-registration';
 import { PageResult } from '../ui-models/page-result.model';
 import { BusinessListItem } from '../ui-models/business-list-item.model';
 import { BusinessDetail } from '../ui-models/business-detail.model';
@@ -98,13 +102,6 @@ export class BusinessService {
       .pipe(map((detail) => resolveBusinessAssets(detail)));
   }
 
-  updateOwnedBusiness(id: number, updated: Omit<Business, 'id' | 'ownerId' | 'createdAt'>): void {
-    const current = this.current();
-    if (current && current.id === id) {
-      this.current.set({ ...current, ...updated });
-    }
-  }
-
   checkSlugAvailability(slug: string): Observable<SlugAvailabilityResponse> {
     const params = new HttpParams().set('slug', slug);
     return this.http.get<SlugAvailabilityResponse>(`${this.apiUrl}/slug-available`, { params });
@@ -126,6 +123,26 @@ export class BusinessService {
       tap((created) => {
         this.setCurrent(created);
         this.ownedCountSignal.update((c) => Math.max(1, (c ?? 0) + 1));
+        this.refreshOwned();
+      }),
+    );
+  }
+
+  updateBusiness(
+    id: number,
+    payload: UpdateBusinessRequest,
+    photos: File[],
+  ): Observable<BusinessDetail> {
+    const formData = new FormData();
+    formData.append('data', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+    for (const file of photos) {
+      formData.append('photos', file, file.name);
+    }
+
+    return this.http.put<BusinessDetail>(`${this.apiUrl}/${id}`, formData).pipe(
+      map((updated) => resolveBusinessAssets(updated)),
+      tap((updated) => {
+        this.setCurrent(updated);
         this.refreshOwned();
       }),
     );

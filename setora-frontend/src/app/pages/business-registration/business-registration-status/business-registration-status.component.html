@@ -76,10 +76,10 @@
               {{ t('EDIT_BUSINESS.STATUS.BACK_TO_BUSINESSES') }}
             </a>
           } @else {
-            <a class="btn btn-primary" [routerLink]="discoverRoute">
+            <a class="btn btn-primary" [routerLink]="profileRoute()">
               {{ t('BUSINESS_REGISTRATION.STATUS.VIEW_PROFILE') }}
             </a>
-            <a class="btn btn-outline" [routerLink]="discoverRoute">
+            <a class="btn btn-outline" [routerLink]="backRoute()">
               {{ t('BUSINESS_REGISTRATION.STATUS.BACK_TO_DISCOVER') }}
             </a>
           }

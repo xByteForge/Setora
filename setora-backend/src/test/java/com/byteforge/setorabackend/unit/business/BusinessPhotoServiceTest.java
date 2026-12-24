@@ -87,6 +87,20 @@ class BusinessPhotoServiceTest {
                 .hasMessage("Cover photo index is out of bounds.");
     }
 
+    // validateTotalCount
+    @Test
+    void validateTotalCount_withinMax_doesNotThrow() {
+        assertThatCode(() -> businessPhotoService.validateTotalCount(1, 1)).doesNotThrowAnyException();
+        assertThatCode(() -> businessPhotoService.validateTotalCount(2, 0)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void validateTotalCount_exceedsMax_throwsInvalidInputException() {
+        assertThatThrownBy(() -> businessPhotoService.validateTotalCount(2, 1))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("At most 2 photos are allowed.");
+    }
+
     // storeAll
     @Test
     void storeAll_whenPhotosNullOrEmpty_returnsEmptyGalleryWithoutTouchingStorage() {
