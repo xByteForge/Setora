@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset setora:008-add-business-postal-code
+--changeset setora:008-add-business-location-fields
 --comment: Adds optional postal_code and country columns to businesses table for embedded Location.
 
 ALTER TABLE public.businesses
