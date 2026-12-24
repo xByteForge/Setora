@@ -102,13 +102,6 @@ export class BusinessService {
       .pipe(map((detail) => resolveBusinessAssets(detail)));
   }
 
-  updateOwnedBusiness(id: number, updated: Omit<Business, 'id' | 'ownerId' | 'createdAt'>): void {
-    const current = this.current();
-    if (current && current.id === id) {
-      this.current.set({ ...current, ...updated });
-    }
-  }
-
   checkSlugAvailability(slug: string): Observable<SlugAvailabilityResponse> {
     const params = new HttpParams().set('slug', slug);
     return this.http.get<SlugAvailabilityResponse>(`${this.apiUrl}/slug-available`, { params });
