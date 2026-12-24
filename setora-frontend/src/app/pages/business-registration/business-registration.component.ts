@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ApiError } from '../../core/api/api-error.interceptor';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
@@ -1003,13 +1004,28 @@ export class BusinessRegistrationComponent implements AfterViewInit {
   }
 
   private extractErrorMessage(err: unknown): string {
-    if (err instanceof HttpErrorResponse) {
-      const apiMsg = typeof err.error === 'object' && err.error !== null ? err.error.message : null;
-      if (typeof apiMsg === 'string' && apiMsg.trim()) {
+    const body =
+      err instanceof ApiError ? err.body : err instanceof HttpErrorResponse ? err.error : null;
+
+    if (typeof body === 'object' && body !== null) {
+      const record = body as Record<string, unknown>;
+      const fieldErrors =
+        typeof record['fieldErrors'] === 'string' ? record['fieldErrors'].trim() : '';
+      const apiMsg = typeof record['message'] === 'string' ? record['message'].trim() : '';
+
+      if (fieldErrors) {
+        return apiMsg ? `${apiMsg} (${fieldErrors})` : fieldErrors;
+      }
+      if (apiMsg) {
         return apiMsg;
       }
     }
-    return this.transloco.translate('BUSINESS_REGISTRATION.SUBMIT.ERROR_FIELDS');
+
+    if (err instanceof ApiError && err.message.trim() && !err.message.startsWith('ERRORS.')) {
+      return err.message.trim();
+    }
+
+    return this.transloco.translate('ERRORS.GENERIC');
   }
 
   private toCreateRequest(categoryId: number): {
