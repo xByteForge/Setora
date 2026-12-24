@@ -311,7 +311,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
   readonly phoneDisplay = computed(() => {
     const { phone, phoneCode } = this.values();
     if (!phone.trim()) return '';
-    const dial = this.dialCodes().find((opt) => opt.iso2 === phoneCode)?.code ?? phoneCode;
+    const dial = this.resolveDialCode(phoneCode);
     return `${dial} ${phone.trim()}`;
   });
 
@@ -319,9 +319,16 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     const { phone, phoneCode } = this.values();
     const digits = phone.replace(/[\s.-]+/g, '').replace(/^0+/, '');
     if (!digits) return null;
-    const dial = this.dialCodes().find((opt) => opt.iso2 === phoneCode)?.code ?? phoneCode;
+    const dial = this.resolveDialCode(phoneCode);
     return `${dial.trim()}${digits}`;
   });
+
+  private resolveDialCode(phoneCode: string): string {
+    const matched = this.dialCodes().find((opt) => opt.iso2 === phoneCode)?.code;
+    if (matched) return matched;
+    if (phoneCode.startsWith('+')) return phoneCode;
+    return '+40';
+  }
 
   previewAddress(cityName: string, countryName: string): string {
     const v = this.values();
@@ -439,8 +446,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     const cat =
       cats.find((c) => c.id === biz.category.id) ??
       cats.find((c) => c.name.toLowerCase() === biz.category.name.toLowerCase()) ??
-      cats[0] ??
-      BUSINESS_CATEGORIES[0];
+      biz.category;
     this.selectedCategory.set(cat);
     this.tags.set([...(biz.tags ?? [])]);
 
@@ -462,7 +468,9 @@ export class BusinessRegistrationComponent implements AfterViewInit {
   private splitPhone(phone: string | null): { phoneCode: string; localPhone: string } {
     if (!phone) return { phoneCode: 'RO', localPhone: '' };
     const trimmed = phone.trim();
-    const matchedDial = this.dialCodes().find((d) => trimmed.startsWith(d.code));
+    const matchedDial = [...this.dialCodes()]
+      .sort((a, b) => b.code.length - a.code.length)
+      .find((d) => trimmed.startsWith(d.code));
     if (matchedDial) {
       return {
         phoneCode: matchedDial.iso2,
@@ -472,7 +480,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     if (trimmed.startsWith('+40')) {
       return { phoneCode: 'RO', localPhone: trimmed.slice(3).trim() };
     }
-    return { phoneCode: 'RO', localPhone: trimmed };
+    return { phoneCode: 'RO', localPhone: trimmed.replace(/^\+/, '') };
   }
 
   returnToForm(): void {
@@ -498,8 +506,18 @@ export class BusinessRegistrationComponent implements AfterViewInit {
       }
 
       if (updateDialCode && !this.phoneCodeManual) {
-        const dial = this.locationData.getDialCode(iso2);
-        if (dial) this.form.controls.phoneCode.setValue(dial);
+        this.form.controls.phoneCode.setValue(iso2);
+      } else if (
+        this.isEditMode() &&
+        !this.form.controls.phone.dirty &&
+        !this.form.controls.phoneCode.dirty
+      ) {
+        const bizPhone = this.initialBusiness()?.phone ?? null;
+        if (bizPhone) {
+          const { phoneCode, localPhone } = this.splitPhone(bizPhone);
+          this.form.patchValue({ phoneCode, phone: localPhone }, { emitEvent: false });
+          this.formRevision.update((v) => v + 1);
+        }
       }
 
       this.citiesData.set(data);
@@ -522,8 +540,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
       }
 
       if (updateDialCode && !this.phoneCodeManual) {
-        const dial = this.locationData.getDialCode(iso2);
-        if (dial) this.form.controls.phoneCode.setValue(dial);
+        this.form.controls.phoneCode.setValue(iso2);
       }
 
       this.citiesData.set({ list: [], byName: new Map() });
