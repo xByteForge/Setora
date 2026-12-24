@@ -907,6 +907,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
             this.discoveryService.refresh();
             this.originalSlug.set(updated.slug);
             this.summary.set({
+              id: updated.id,
               name: updated.name,
               slug: updated.slug,
               address: formattedAddress,
@@ -934,6 +935,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
         next: ([created]) => {
           this.discoveryService.refresh();
           this.summary.set({
+            id: created.id,
             name: created.name,
             slug: created.slug,
             address: formattedAddress,
