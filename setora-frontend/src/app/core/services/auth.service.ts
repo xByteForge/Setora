@@ -15,6 +15,7 @@ import {
 } from 'rxjs';
 import { AuthApi } from '../api/auth.api';
 import { AuthResponse, LoginRequest, RegisterRequest } from '../ui-models/auth.model';
+import { ClientAppointmentsService } from './client-appointments.service';
 import { SubscriptionService } from './subscription.service';
 import { UserService } from './user.service';
 
@@ -37,6 +38,7 @@ export class AuthService {
   private readonly authApi = inject(AuthApi);
   private readonly users = inject(UserService);
   private readonly subscriptions = inject(SubscriptionService);
+  private readonly clientAppointments = inject(ClientAppointmentsService);
   private readonly router = inject(Router);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -183,6 +185,7 @@ export class AuthService {
     this.session.set(null);
     this.users.reset();
     this.subscriptions.reset();
+    this.clientAppointments.clearBusinessCache();
     this.removeStored();
   }
 

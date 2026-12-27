@@ -1283,5 +1283,123 @@
     "MARK_READ": "Mark as read",
     "READ": "Read",
     "MARK_ERROR": "We couldn't mark that notification as read. Please try again."
+  },
+  "CLIENT_APPOINTMENTS": {
+    "TITLE": "My appointments",
+    "SUBTITLE": "View your upcoming bookings and past visits in one place.",
+    "REFRESH": "Refresh",
+    "BOOK_NEW": "Book a service",
+    "RETRY": "Try again",
+    "PAGINATION_RANGE": "{{start}}–{{end}} of {{total}} appointments",
+    "SUMMARY": {
+      "ARIA_LABEL": "Appointments overview",
+      "UPCOMING": "Upcoming",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "TOTAL": "Total in period"
+    },
+    "TABS": {
+      "ARIA": "Filter appointments by category",
+      "ALL": "All",
+      "UPCOMING": "Upcoming",
+      "PAST": "Past",
+      "CANCELLED": "Cancelled"
+    },
+    "FILTERS": {
+      "ARIA_LABEL": "Search, lookback period, and sorting",
+      "SEARCH_PLACEHOLDER": "Search by business, service, specialist, or address...",
+      "CLEAR_SEARCH": "Clear search",
+      "LOOKBACK_LABEL": "History window",
+      "SORT_LABEL": "Sort by",
+      "RESET": "Reset"
+    },
+    "LOOKBACK": {
+      "LAST_30_DAYS": "Last 30 days & upcoming",
+      "LAST_3_MONTHS": "Last 3 months & upcoming",
+      "LAST_6_MONTHS": "Last 6 months & upcoming",
+      "LAST_12_MONTHS": "Last 12 months & upcoming",
+      "ALL_TIME": "All history"
+    },
+    "SORT": {
+      "SMART": "Upcoming soonest first",
+      "DATE_DESC": "Date: newest first",
+      "DATE_ASC": "Date: oldest first",
+      "PRICE_DESC": "Price: high to low",
+      "PRICE_ASC": "Price: low to high"
+    },
+    "STATUS": {
+      "UPCOMING": "Upcoming",
+      "IN_PROGRESS": "Happening now",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "UNAVAILABLE": "Unavailable"
+    },
+    "RELATIVE": {
+      "TODAY": "Today",
+      "TOMORROW": "Tomorrow",
+      "IN_DAYS": "In {{count}} days"
+    },
+    "CARD": {
+      "DURATION_MIN": "{{count}} min",
+      "BUSINESS_FALLBACK": "Business #{{id}}",
+      "SPECIALIST": "Specialist",
+      "PRICE": "Price",
+      "LOCATION": "Location",
+      "CONTACT": "Phone",
+      "YOUR_NOTE": "Your note",
+      "REVIEWED": "Reviewed"
+    },
+    "ACTIONS": {
+      "VIEW_BUSINESS": "View business",
+      "BOOK_AGAIN": "Book again",
+      "EDIT_NOTE": "Edit note",
+      "ADD_NOTE": "Add note",
+      "LEAVE_REVIEW": "Leave a review",
+      "CANCEL": "Cancel"
+    },
+    "EMPTY": {
+      "NO_APPOINTMENTS_TITLE": "No appointments in this period",
+      "NO_APPOINTMENTS_TEXT": "You don't have any personal appointments scheduled or recorded for the selected timeframe yet.",
+      "SHOW_ALL_HISTORY": "Show all history",
+      "NO_MATCHES_TITLE": "No matching appointments",
+      "NO_MATCHES_TEXT": "Try adjusting your search query, tab, or history window to see more appointments."
+    },
+    "ERRORS": {
+      "LOAD_FAILED": "We couldn't load your appointments. Please try again."
+    },
+    "CANCEL_MODAL": {
+      "TITLE": "Cancel appointment?",
+      "QUESTION": "Are you sure you want to cancel this appointment?",
+      "HINT": "The business will be notified and your reserved time slot will be released. Any refund follows the business policy.",
+      "KEEP": "Keep appointment",
+      "CONFIRM": "Yes, cancel",
+      "CANCELLING": "Cancelling...",
+      "SUCCESS": "Appointment cancelled.",
+      "ERROR": "Could not cancel this appointment. Please try again."
+    },
+    "NOTE_MODAL": {
+      "EDIT_TITLE": "Edit your note",
+      "ADD_TITLE": "Add a note",
+      "LABEL": "Note for the specialist",
+      "PLACEHOLDER": "Add preferences, arrival details, or special requests...",
+      "SAVE": "Save note",
+      "SAVING": "Saving...",
+      "SUCCESS": "Appointment note updated.",
+      "ERROR": "Could not update the note. Please try again.",
+      "TOO_LONG": "The note can have at most {{max}} characters."
+    },
+    "REVIEW_MODAL": {
+      "TITLE": "Leave a review",
+      "RATING_LABEL": "Your rating",
+      "STAR_ARIA": "{{count}} out of 5 stars",
+      "COMMENT_LABEL": "Comment (optional)",
+      "COMMENT_PLACEHOLDER": "Share how your visit went...",
+      "SUBMIT": "Publish review",
+      "SUBMITTING": "Publishing...",
+      "RATING_REQUIRED": "Please select a rating between 1 and 5 stars.",
+      "TOO_LONG": "The comment can have at most {{max}} characters.",
+      "SUCCESS": "Thank you! Your review has been published.",
+      "ERROR": "Could not publish your review. Please try again."
+    }
   }
 }

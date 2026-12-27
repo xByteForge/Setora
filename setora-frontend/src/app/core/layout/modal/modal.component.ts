@@ -1,6 +1,25 @@
-import { ChangeDetectionStrategy, Component, HostListener, input, output } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  input,
+  OnDestroy,
+  output,
+  viewChild,
+} from '@angular/core';
 import { TranslocoModule } from '@ngneat/transloco';
 import { LucideX } from '@lucide/angular';
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'textarea:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
 
 @Component({
   selector: 'app-modal',
@@ -9,7 +28,14 @@ import { LucideX } from '@lucide/angular';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="backdrop" (click)="onBackdrop()"></div>
-    <div class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="title()">
+    <div
+      #dialogEl
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-label]="title()"
+    >
       <header class="head">
         <h2>{{ title() }}</h2>
         @if (closable()) {
@@ -56,6 +82,9 @@ import { LucideX } from '@lucide/angular';
         border-radius: 16px;
         box-shadow: 0 24px 64px #00000055;
         animation: modal-in 180ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      .dialog:focus {
+        outline: none;
       }
       .head {
         display: flex;
@@ -116,10 +145,30 @@ import { LucideX } from '@lucide/angular';
     `,
   ],
 })
-export class ModalComponent {
+export class ModalComponent implements AfterViewInit, OnDestroy {
   readonly title = input.required<string>();
   readonly closable = input(true);
   readonly closed = output<void>();
+
+  private readonly dialogRef = viewChild<ElementRef<HTMLElement>>('dialogEl');
+  private readonly previousFocus: HTMLElement | null =
+    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+
+  ngAfterViewInit(): void {
+    const dialog = this.dialogRef()?.nativeElement;
+    if (!dialog) return;
+    const focusables = this.getFocusableElements(dialog);
+    const preferred = focusables.find((el) => !el.classList.contains('close')) ?? focusables[0];
+    (preferred ?? dialog).focus();
+  }
+
+  ngOnDestroy(): void {
+    if (this.previousFocus && this.previousFocus.isConnected) {
+      this.previousFocus.focus();
+    }
+  }
 
   onBackdrop(): void {
     if (this.closable()) this.closed.emit();
@@ -128,5 +177,39 @@ export class ModalComponent {
   @HostListener('document:keydown.escape')
   onEsc(): void {
     if (this.closable()) this.closed.emit();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Tab') return;
+    const dialog = this.dialogRef()?.nativeElement;
+    if (!dialog) return;
+
+    const focusables = this.getFocusableElements(dialog);
+    if (focusables.length === 0) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+
+    if (event.shiftKey) {
+      if (active === first || !dialog.contains(active)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !dialog.contains(active)) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private getFocusableElements(container: HTMLElement): HTMLElement[] {
+    return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+      (el) => el.offsetParent !== null || el.getClientRects().length > 0,
+    );
   }
 }

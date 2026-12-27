@@ -1283,5 +1283,123 @@
     "MARK_READ": "Marchează ca citită",
     "READ": "Citită",
     "MARK_ERROR": "Nu am putut marca notificarea ca citită. Încearcă din nou."
+  },
+  "CLIENT_APPOINTMENTS": {
+    "TITLE": "Programările mele",
+    "SUBTITLE": "Urmărește programările viitoare și vizitele anterioare într-un singur loc.",
+    "REFRESH": "Reîmprospătează",
+    "BOOK_NEW": "Programează-te",
+    "RETRY": "Încearcă din nou",
+    "PAGINATION_RANGE": "{{start}}–{{end}} din {{total}} programări",
+    "SUMMARY": {
+      "ARIA_LABEL": "Rezumatul programărilor",
+      "UPCOMING": "Viitoare",
+      "COMPLETED": "Finalizate",
+      "CANCELLED": "Anulate",
+      "TOTAL": "Total în perioadă"
+    },
+    "TABS": {
+      "ARIA": "Filtrează programările după categorie",
+      "ALL": "Toate",
+      "UPCOMING": "Viitoare",
+      "PAST": "Trecute",
+      "CANCELLED": "Anulate"
+    },
+    "FILTERS": {
+      "ARIA_LABEL": "Căutare, interval istoric și sortare",
+      "SEARCH_PLACEHOLDER": "Caută după business, serviciu, specialist sau adresă...",
+      "CLEAR_SEARCH": "Șterge căutarea",
+      "LOOKBACK_LABEL": "Interval istoric",
+      "SORT_LABEL": "Sortează după",
+      "RESET": "Resetează"
+    },
+    "LOOKBACK": {
+      "LAST_30_DAYS": "Ultimele 30 de zile și viitoare",
+      "LAST_3_MONTHS": "Ultimele 3 luni și viitoare",
+      "LAST_6_MONTHS": "Ultimele 6 luni și viitoare",
+      "LAST_12_MONTHS": "Ultimele 12 luni și viitoare",
+      "ALL_TIME": "Tot istoricul"
+    },
+    "SORT": {
+      "SMART": "Viitoarele mai întâi",
+      "DATE_DESC": "Dată: cele mai noi",
+      "DATE_ASC": "Dată: cele mai vechi",
+      "PRICE_DESC": "Preț: descrescător",
+      "PRICE_ASC": "Preț: crescător"
+    },
+    "STATUS": {
+      "UPCOMING": "Viitoare",
+      "IN_PROGRESS": "În desfășurare",
+      "COMPLETED": "Finalizată",
+      "CANCELLED": "Anulată",
+      "UNAVAILABLE": "Indisponibilă"
+    },
+    "RELATIVE": {
+      "TODAY": "Astăzi",
+      "TOMORROW": "Mâine",
+      "IN_DAYS": "În {{count}} zile"
+    },
+    "CARD": {
+      "DURATION_MIN": "{{count}} min",
+      "BUSINESS_FALLBACK": "Business #{{id}}",
+      "SPECIALIST": "Specialist",
+      "PRICE": "Preț",
+      "LOCATION": "Locație",
+      "CONTACT": "Telefon",
+      "YOUR_NOTE": "Nota ta",
+      "REVIEWED": "Recenzie lăsată"
+    },
+    "ACTIONS": {
+      "VIEW_BUSINESS": "Vezi businessul",
+      "BOOK_AGAIN": "Programează-te din nou",
+      "EDIT_NOTE": "Editează nota",
+      "ADD_NOTE": "Adaugă notă",
+      "LEAVE_REVIEW": "Lasă o recenzie",
+      "CANCEL": "Anulează"
+    },
+    "EMPTY": {
+      "NO_APPOINTMENTS_TITLE": "Nu ai programări în această perioadă",
+      "NO_APPOINTMENTS_TEXT": "Nu există încă programări personale viitoare sau din trecut pentru intervalul selectat.",
+      "SHOW_ALL_HISTORY": "Arată tot istoricul",
+      "NO_MATCHES_TITLE": "Nicio programare potrivită",
+      "NO_MATCHES_TEXT": "Încearcă să modifici căutarea, filtrul sau intervalul istoric pentru a vedea mai multe programări."
+    },
+    "ERRORS": {
+      "LOAD_FAILED": "Nu am putut încărca programările tale. Încearcă din nou."
+    },
+    "CANCEL_MODAL": {
+      "TITLE": "Anulezi programarea?",
+      "QUESTION": "Sigur dorești să anulezi această programare?",
+      "HINT": "Businessul va fi notificat, iar intervalul tău rezervat va fi eliberat. Eventuala rambursare se aplică conform politicii businessului.",
+      "KEEP": "Păstrează programarea",
+      "CONFIRM": "Da, anulează",
+      "CANCELLING": "Se anulează...",
+      "SUCCESS": "Programarea a fost anulată.",
+      "ERROR": "Nu am putut anula programarea. Încearcă din nou."
+    },
+    "NOTE_MODAL": {
+      "EDIT_TITLE": "Editează nota ta",
+      "ADD_TITLE": "Adaugă o notă",
+      "LABEL": "Notă pentru specialist",
+      "PLACEHOLDER": "Adaugă preferințe, detalii de sosire sau mențiuni speciale...",
+      "SAVE": "Salvează nota",
+      "SAVING": "Se salvează...",
+      "SUCCESS": "Nota programării a fost actualizată.",
+      "ERROR": "Nu am putut actualiza nota. Încearcă din nou.",
+      "TOO_LONG": "Nota poate avea cel mult {{max}} caractere."
+    },
+    "REVIEW_MODAL": {
+      "TITLE": "Lasă o recenzie",
+      "RATING_LABEL": "Evaluarea ta",
+      "STAR_ARIA": "{{count}} din 5 stele",
+      "COMMENT_LABEL": "Comentariu (opțional)",
+      "COMMENT_PLACEHOLDER": "Spune cum a decurs vizita ta...",
+      "SUBMIT": "Publică recenzia",
+      "SUBMITTING": "Se publică...",
+      "RATING_REQUIRED": "Selectează o evaluare între 1 și 5 stele.",
+      "TOO_LONG": "Comentariul poate avea cel mult {{max}} caractere.",
+      "SUCCESS": "Mulțumim! Recenzia ta a fost publicată.",
+      "ERROR": "Nu am putut publica recenzia. Încearcă din nou."
+    }
   }
 }
