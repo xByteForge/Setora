@@ -65,6 +65,25 @@ class InAppNotificationSenderTest {
     }
 
     @Test
+    void send_messageWithReferenceId_savesReferenceId() {
+        stubSave();
+
+        sender.send(new NotificationMessage(
+                100,
+                "maria@example.com",
+                null,
+                NotificationKind.BUSINESS_TRANSFER,
+                "Business transfer",
+                "Ana Pop wants to transfer the ownership of Studio Test to you.",
+                EnumSet.of(DeliveryChannel.EMAIL),
+                15L));
+
+        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(captor.capture());
+        assertEquals(15L, captor.getValue().getReferenceId());
+    }
+
+    @Test
     void send_guest_publishesNothing() {
         sender.send(message(null));
 

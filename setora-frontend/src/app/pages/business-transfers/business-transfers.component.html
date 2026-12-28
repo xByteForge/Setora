@@ -1,0 +1,90 @@
+<section class="business-transfers">
+  <header class="intro">
+    <h1>{{ 'BUSINESS_TRANSFERS.TITLE' | transloco }}</h1>
+    <p class="subtitle">{{ 'BUSINESS_TRANSFERS.SUBTITLE' | transloco }}</p>
+  </header>
+
+  @if (loading()) {
+    <p class="state">{{ 'BUSINESS_TRANSFERS.LOADING' | transloco }}</p>
+  } @else if (loadErrorKey(); as key) {
+    <p class="state state--error" role="alert">{{ key | transloco }}</p>
+  } @else if (transfer(); as item) {
+    <article class="card">
+      <header class="card-head">
+        <span class="badge" aria-hidden="true">
+          <svg lucideArrowRightLeft [size]="18"></svg>
+        </span>
+        <h2 class="business">{{ item.businessName }}</h2>
+        <span class="status status--{{ item.status | lowercase }}">
+          {{ 'BUSINESS_TRANSFERS.STATUS.' + item.status | transloco }}
+        </span>
+      </header>
+
+      <p class="desc">
+        @if (isReceiver()) {
+          {{
+            'BUSINESS_TRANSFERS.RECEIVER_TEXT'
+              | transloco: { name: item.fromUserName, business: item.businessName }
+          }}
+        } @else {
+          {{
+            'BUSINESS_TRANSFERS.SENDER_TEXT'
+              | transloco: { name: item.toUserName, business: item.businessName }
+          }}
+        }
+      </p>
+
+      <dl class="details">
+        <div>
+          <dt>{{ 'BUSINESS_TRANSFERS.OWNER' | transloco }}</dt>
+          <dd>{{ item.fromUserName }} · {{ item.fromUserEmail }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'BUSINESS_TRANSFERS.NEW_OWNER' | transloco }}</dt>
+          <dd>{{ item.toUserName }} · {{ item.toUserEmail }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'BUSINESS_TRANSFERS.SENT_AT' | transloco }}</dt>
+          <dd>{{ item.createdAt | date: 'd MMM y, HH:mm' }}</dd>
+        </div>
+        @if (item.resolvedAt) {
+          <div>
+            <dt>{{ 'BUSINESS_TRANSFERS.RESOLVED_AT' | transloco }}</dt>
+            <dd>{{ item.resolvedAt | date: 'd MMM y, HH:mm' }}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (doneKey(); as key) {
+        <p class="state state--ok" role="status">{{ key | transloco }}</p>
+      }
+      @if (actionErrorKey(); as key) {
+        <p class="state state--error" role="alert">{{ key | transloco }}</p>
+      }
+
+      <footer class="actions">
+        @if (isPending() && isReceiver()) {
+          <button type="button" class="btn" [disabled]="updating() !== null" (click)="decline()">
+            {{ 'BUSINESS_TRANSFERS.DECLINE' | transloco }}
+          </button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            [disabled]="updating() !== null"
+            (click)="accept()"
+          >
+            {{ 'BUSINESS_TRANSFERS.ACCEPT' | transloco }}
+          </button>
+        } @else if (isPending() && isSender()) {
+          <button type="button" class="btn" [disabled]="updating() !== null" (click)="cancel()">
+            {{ 'BUSINESS_TRANSFERS.CANCEL' | transloco }}
+          </button>
+        } @else if (item.status === 'ACCEPTED' && isReceiver()) {
+          <a class="btn btn--primary" [routerLink]="['/edit-business-details', item.businessId]">
+            {{ 'BUSINESS_TRANSFERS.OPEN_BUSINESS' | transloco }}
+          </a>
+        }
+      </footer>
+    </article>
+  }
+</section>

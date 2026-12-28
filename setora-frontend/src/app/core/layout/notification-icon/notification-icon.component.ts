@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import {
+  LucideArrowRightLeft,
   LucideBell,
   LucideCalendarCog,
   LucideCalendarPlus,
@@ -15,6 +16,7 @@ import { iconFor } from '../../ui-models/notifications.model';
   selector: 'app-notification-icon',
   standalone: true,
   imports: [
+    LucideArrowRightLeft,
     LucideBell,
     LucideCalendarCog,
     LucideCalendarPlus,
