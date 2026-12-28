@@ -7,6 +7,8 @@ import { provideHttpClient, withFetch } from '@angular/common/http';
 import { TranslocoHttpLoader } from './transloco-loader';
 import { provideTransloco } from '@ngneat/transloco';
 import { provideApi } from './core/api/api.config';
+import { registerLocaleData } from '@angular/common';
+import localeRo from '@angular/common/locales/ro';
 
 function getInitialLang(): string {
   if (typeof window === 'undefined') return 'ro';
@@ -15,6 +17,8 @@ function getInitialLang(): string {
 
   return navigator.language.toLowerCase().startsWith('ro') ? 'ro' : 'en';
 }
+
+registerLocaleData(localeRo);
 
 export const appConfig: ApplicationConfig = {
   providers: [

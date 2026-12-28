@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TranslocoModule } from '@ngneat/transloco';
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { LucideCheck } from '@lucide/angular';
 import { finalize } from 'rxjs';
 import { NotificationIconComponent } from '../../core/layout/notification-icon/notification-icon.component';
@@ -19,6 +19,7 @@ import {
   NotificationPage,
   PAGE_SIZE,
 } from '../../core/ui-models/notifications.model';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 interface DayGroup {
   key: string;
@@ -63,6 +64,10 @@ export class NotificationsComponent {
   private readonly api = inject(NotificationApi);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly transloco = inject(TranslocoService);
+  protected readonly activeLang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
 
   readonly items = signal<NotificationItem[]>([]);
   readonly page = signal<NotificationPage | null>(null);

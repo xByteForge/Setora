@@ -60,13 +60,15 @@
         <h3 class="day-label">
           @switch (group.day) {
             @case ('today') {
-              {{ 'ACTION_HISTORY.TODAY' | transloco }} · {{ group.date | date: 'longDate' }}
+              {{ 'ACTION_HISTORY.TODAY' | transloco }} ·
+              {{ group.date | date: 'longDate' : undefined : activeLang() }}
             }
             @case ('yesterday') {
-              {{ 'ACTION_HISTORY.YESTERDAY' | transloco }} · {{ group.date | date: 'longDate' }}
+              {{ 'ACTION_HISTORY.YESTERDAY' | transloco }} ·
+              {{ group.date | date: 'longDate' : undefined : activeLang() }}
             }
             @default {
-              {{ group.date | date: 'longDate' }}
+              {{ group.date | date: 'longDate' : undefined : activeLang() }}
             }
           }
         </h3>
@@ -87,7 +89,7 @@
                   }
                 </span>
                 <time class="time" [attr.datetime]="item.occurredAt">
-                  {{ item.occurredAt | date: 'HH:mm' }}
+                  {{ item.occurredAt | date: 'HH:mm' : undefined : activeLang() }}
                 </time>
               </header>
 
@@ -117,7 +119,9 @@
                       <dt>{{ row.labelKey | transloco }}</dt>
                       <dd>
                         @if (row.kind === 'date') {
-                          {{ row.value | date: 'EEEE, d MMMM y, HH:mm' }}
+                          {{
+                            row.value | date: 'EEEE, d MMMM y, HH:mm' : undefined : activeLang()
+                          }}
                         } @else {
                           {{ row.value }}
                         }
