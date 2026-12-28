@@ -1,0 +1,65 @@
+.transfer-card {
+  max-width: 640px;
+  padding: 28px;
+  background: var(--paper);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+}
+
+.transfer-card--center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.transfer-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--appt-cancelled-bg);
+  color: var(--status-cancelled);
+}
+
+.transfer-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.transfer-text {
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.transfer-card--center .transfer-text {
+  margin-bottom: 8px;
+}
+
+.transfer-meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.transfer-badge {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--mint-wash);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

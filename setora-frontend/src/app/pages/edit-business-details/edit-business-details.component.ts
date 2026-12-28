@@ -15,6 +15,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { distinctUntilChanged, forkJoin, map, of, switchMap, tap, timer } from 'rxjs';
 import {
+  LucideArrowRightLeft,
   LucideBriefcase,
   LucideCalendar,
   LucideEye,
@@ -31,6 +32,7 @@ import { BusinessRegistrationComponent } from '../business-registration/business
 import { AppointmentsComponent } from '../appointments/appointments.component';
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessEmployeesComponent } from './business-employees/business-employees.component';
+import { BusinessTransferComponent } from './business-transfer/business-transfer.component';
 import type {
   EmployeeSaveEvent,
   ManagedEmployee,
@@ -74,9 +76,15 @@ function toManagedEmployee(item: ManagedEmployeeResponse): ManagedEmployee {
   };
 }
 
-export type EditBusinessTab = 'details' | 'appointments' | 'services' | 'employees';
+export type EditBusinessTab = 'details' | 'appointments' | 'services' | 'employees' | 'transfer';
 
-const VALID_TABS: readonly EditBusinessTab[] = ['details', 'appointments', 'services', 'employees'];
+const VALID_TABS: readonly EditBusinessTab[] = [
+  'details',
+  'appointments',
+  'services',
+  'employees',
+  'transfer',
+];
 
 @Component({
   selector: 'app-edit-business-details',
@@ -90,10 +98,12 @@ const VALID_TABS: readonly EditBusinessTab[] = ['details', 'appointments', 'serv
     LucideEyeOff,
     LucideTrash,
     LucideUsers,
+    LucideArrowRightLeft,
     BusinessRegistrationComponent,
     AppointmentsComponent,
     BusinessServicesComponent,
     BusinessEmployeesComponent,
+    BusinessTransferComponent,
   ],
   templateUrl: './edit-business-details.component.html',
   styleUrl: './edit-business-details.component.css',

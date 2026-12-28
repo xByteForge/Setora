@@ -169,6 +169,14 @@ export const routes: Routes = [
             (m) => m.NotificationsComponent,
           ),
       },
+      {
+        path: 'business-transfers/:id',
+        data: { breadcrumb: 'BUSINESS_TRANSFERS.TITLE' },
+        loadComponent: () =>
+          import('./pages/business-transfers/business-transfers.component').then(
+            (m) => m.BusinessTransfersComponent,
+          ),
+      },
 
       // Doar proprietarul (ADMIN)
       {

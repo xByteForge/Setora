@@ -1,6 +1,7 @@
 package com.byteforge.setorabackend.notification;
 
 import com.byteforge.setorabackend.appointment.events.AppointmentSnapshot;
+import com.byteforge.setorabackend.business.transfer.events.BusinessTransferSnapshot;
 import com.byteforge.setorabackend.common.event.ActionType;
 import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.employees.events.EmployeeSnapshot;
@@ -22,11 +23,24 @@ public class NotificationMessageFactory {
                     case ReviewSnapshot review -> describeReview(review);
                     case EmployeeSnapshot employee -> describeEmployment(event.type(), employee);
                     case RefundSnapshot refund -> describeRefund(refund);
+                    case BusinessTransferSnapshot transfer -> describeTransfer(event.type(), transfer);
                     default -> throw new IllegalArgumentException("Unsupported payload for " + event.type());
                 };
 
+        // lets the app open the transfer request from the notification
+        Long referenceId = event.payload() instanceof BusinessTransferSnapshot transfer
+                ? Long.valueOf(transfer.transferId())
+                : null;
+
         return new NotificationMessage(
-                recipient.userId(), recipient.email(), recipient.phone(), kind, kind.getTitle(), body, deliveries);
+                recipient.userId(),
+                recipient.email(),
+                recipient.phone(),
+                kind,
+                kind.getTitle(),
+                body,
+                deliveries,
+                referenceId);
     }
 
     private String describeAppointment(NotificationKind kind, AppointmentSnapshot appointment, boolean forClient) {
@@ -79,5 +93,28 @@ public class NotificationMessageFactory {
                 ? "You were removed from the employees of %s."
                 : "You were added as an employee of %s.";
         return intro.formatted(employee.businessName()) + "\nBusiness: " + employee.businessName();
+    }
+
+    // also sent by email, so it has to make sense without the app open
+    private String describeTransfer(ActionType type, BusinessTransferSnapshot transfer) {
+        String intro =
+                switch (type) {
+                    case BUSINESS_TRANSFER_REQUESTED ->
+                        "%s wants to transfer %s to you. Open Setora to accept or decline."
+                                .formatted(transfer.fromUserName(), transfer.businessName());
+                    case BUSINESS_TRANSFER_ACCEPTED ->
+                        "%s accepted the transfer of %s and is now the owner."
+                                .formatted(transfer.toUserName(), transfer.businessName());
+                    case BUSINESS_TRANSFER_DECLINED ->
+                        "%s declined the transfer of %s. You are still the owner."
+                                .formatted(transfer.toUserName(), transfer.businessName());
+                    case BUSINESS_TRANSFER_CANCELLED ->
+                        "%s cancelled the transfer of %s to you."
+                                .formatted(transfer.fromUserName(), transfer.businessName());
+                    default -> throw new IllegalArgumentException("Unsupported action for a transfer: " + type);
+                };
+        return intro
+                + "\nBusiness: %s\nOwner: %s\nNew owner: %s"
+                        .formatted(transfer.businessName(), transfer.fromUserName(), transfer.toUserName());
     }
 }
