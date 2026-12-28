@@ -1009,7 +1009,8 @@
       "BUSINESS_CREATED": "Business registered",
       "BUSINESS_DELETED": "Business deleted",
       "EMPLOYEE_ADDED": "Employee added",
-      "EMPLOYEE_REMOVED": "Employee removed"
+      "EMPLOYEE_REMOVED": "Employee removed",
+      "REVIEW_DELETED": "Review deleted"
     },
     "DETAILS": {
       "DATE": "Date",

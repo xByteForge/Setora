@@ -22,7 +22,8 @@ export type ActionType =
   | 'BUSINESS_CREATED'
   | 'BUSINESS_DELETED'
   | 'EMPLOYEE_ADDED'
-  | 'EMPLOYEE_REMOVED';
+  | 'EMPLOYEE_REMOVED'
+  | 'REVIEW_DELETED';
 
 export interface ResolvedStyle {
   icon: ActionIconName;
@@ -68,6 +69,11 @@ export const TYPE_STYLE: Record<ActionType, ResolvedStyle & { labelKey: string }
     tone: 'danger',
     labelKey: 'ACTION_HISTORY.TYPES.EMPLOYEE_REMOVED',
   },
+  REVIEW_DELETED: {
+    icon: 'undo',
+    tone: 'info',
+    labelKey: 'ACTION_HISTORY.TYPES.REVIEW_DELETED',
+  },
 };
 
 /** Tipurile afișate ca filtre, în ordinea din design. */
@@ -81,6 +87,7 @@ export const FILTER_TYPES: ActionType[] = [
   'BUSINESS_DELETED',
   'EMPLOYEE_ADDED',
   'EMPLOYEE_REMOVED',
+  'REVIEW_DELETED'
 ];
 
 const UNKNOWN_STYLE: ResolvedStyle = { icon: 'history', tone: 'neutral', labelKey: null };

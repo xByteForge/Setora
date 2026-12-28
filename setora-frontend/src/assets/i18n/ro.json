@@ -1009,7 +1009,8 @@
       "BUSINESS_CREATED": "Business înregistrat",
       "BUSINESS_DELETED": "Business șters",
       "EMPLOYEE_ADDED": "Angajat adăugat",
-      "EMPLOYEE_REMOVED": "Angajat eliminat"
+      "EMPLOYEE_REMOVED": "Angajat eliminat",
+      "REVIEW_DELETED": "Review șters"
     },
     "DETAILS": {
       "DATE": "Data",
