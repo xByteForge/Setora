@@ -7,8 +7,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TranslocoModule } from '@ngneat/transloco';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { LucideRotateCcw, LucideStar } from '@lucide/angular';
 import { catchError, EMPTY, map, Subject, switchMap, tap } from 'rxjs';
 import { ActionHistoryApi } from '../../core/api/action-history.api';
@@ -154,6 +154,10 @@ function groupByDay(items: ActionHistoryItem[]): DayGroup[] {
 export class ActionHistoryComponent {
   private readonly api = inject(ActionHistoryApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly transloco = inject(TranslocoService);
+  protected readonly activeLang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
 
   readonly filterTypes = FILTER_TYPES;
   readonly typeStyle = FILTER_STYLE;

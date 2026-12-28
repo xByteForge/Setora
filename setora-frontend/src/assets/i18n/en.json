@@ -1035,6 +1035,7 @@
       "BUSINESS_DELETED": "Business deleted",
       "EMPLOYEE_ADDED": "Employee added",
       "EMPLOYEE_REMOVED": "Employee removed",
+      "REVIEW_DELETED": "Review deleted",
       "BUSINESS_TRANSFER": "Business transfer",
       "BUSINESS_TRANSFER_REQUESTED": "Business transfer requested",
       "BUSINESS_TRANSFER_ACCEPTED": "Business transfer accepted",

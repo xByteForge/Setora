@@ -1035,6 +1035,7 @@
       "BUSINESS_DELETED": "Afacere ștearsă",
       "EMPLOYEE_ADDED": "Angajat adăugat",
       "EMPLOYEE_REMOVED": "Angajat eliminat",
+      "REVIEW_DELETED": "Review șters",
       "BUSINESS_TRANSFER": "Transfer de afacere",
       "BUSINESS_TRANSFER_REQUESTED": "Transfer de afacere solicitat",
       "BUSINESS_TRANSFER_ACCEPTED": "Transfer de afacere acceptat",

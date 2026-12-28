@@ -22,13 +22,15 @@
         <h2 class="day-label">
           @switch (group.label) {
             @case ('today') {
-              {{ 'NOTIFICATIONS.TODAY' | transloco }} · {{ group.date | date: 'longDate' }}
+              {{ 'NOTIFICATIONS.TODAY' | transloco }} ·
+              {{ group.date | date: 'longDate' : undefined : activeLang() }}
             }
             @case ('yesterday') {
-              {{ 'NOTIFICATIONS.YESTERDAY' | transloco }} · {{ group.date | date: 'longDate' }}
+              {{ 'NOTIFICATIONS.YESTERDAY' | transloco }} ·
+              {{ group.date | date: 'longDate' : undefined : activeLang() }}
             }
             @default {
-              {{ group.date | date: 'longDate' }}
+              {{ group.date | date: 'longDate' : undefined : activeLang() }}
             }
           }
         </h2>
@@ -43,7 +45,7 @@
               <header class="item-head">
                 <span class="eyebrow">{{ n.title }}</span>
                 <time class="time" [attr.datetime]="n.createdAt">
-                  {{ n.createdAt | date: 'HH:mm' }}
+                  {{ n.createdAt | date: 'HH:mm' : undefined : activeLang() }}
                 </time>
               </header>
 
