@@ -271,7 +271,8 @@
       },
       "STATUS": {
         "ACTIVE": "Active",
-        "CANCELLED": "Cancelled"
+        "CANCELLED": "Cancelled",
+        "PAST_DUE": "Payment overdue"
       },
       "CYCLE": {
         "MONTHLY": "Monthly",
@@ -283,7 +284,8 @@
       "ACTIONS": {
         "CHANGE_PLAN": "Change plan",
         "CANCEL": "Cancel subscription",
-        "RESUME": "Resume subscription"
+        "RESUME": "Resume subscription",
+        "RETRY": "Retry"
       },
       "CANCELLED_BANNER": {
         "TITLE": "Subscription scheduled to end",
@@ -343,12 +345,16 @@
         "COL_STATUS": "Status",
         "COL_AMOUNT": "Amount",
         "STATUS_PAID": "Paid",
+        "STATUS_OPEN": "Pending",
+        "STATUS_VOID": "Voided",
+        "STATUS_UNCOLLECTIBLE": "Uncollectible",
         "KIND": {
           "INITIAL": "Initial subscription",
           "RENEWAL": "Subscription renewal",
           "UPGRADE": "Plan upgrade",
           "DOWNGRADE": "Plan downgrade",
-          "CYCLE_SWITCH": "Billing cycle switch"
+          "CYCLE_SWITCH": "Billing cycle switch",
+          "PLAN_UPDATE": "Plan change"
         }
       },
       "PLANS": {
@@ -408,6 +414,8 @@
         "DOWNGRADE_BLOCKED_TITLE": "Downgrade unavailable - usage exceeds plan limits",
         "DOWNGRADE_BLOCKED_BODY": "Reduce your active resources below these limits before switching to {{plan}}:",
         "DOWNGRADE_BLOCKED_SUMMARY": "Reduce usage within the selected plan's limits to downgrade.",
+        "UPGRADE_LIMIT_WARNING_TITLE": "Some usage limits will still be exceeded",
+        "UPGRADE_LIMIT_WARNING_BODY": "You can proceed with this upgrade. However, your current usage exceeds some limits of the selected plan. You may need to reduce usage to comply with the plan.",
         "NO_CHANGE": "Select a different plan or billing cycle to continue.",
         "SUMMARY": "New plan: {{plan}} · {{amount}} / {{period}}",
         "CONFIRM_UPGRADE": "Confirm upgrade",

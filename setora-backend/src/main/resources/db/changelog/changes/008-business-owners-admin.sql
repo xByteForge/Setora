@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset setora:006-business-owners-admin
+--changeset setora:008-business-owners-admin
 --comment: ADMIN means business owner, so every user who owns a business becomes ADMIN.
 
 UPDATE public.users

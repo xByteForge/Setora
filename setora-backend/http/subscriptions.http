@@ -1,0 +1,46 @@
+
+@baseUrl = http://localhost:8080
+@token = YOUR_ACCESS_TOKEN
+
+### Get available subscription plans
+GET {{baseUrl}}/api/subscriptions/plans
+
+### Get current user's subscription
+GET {{baseUrl}}/api/subscriptions/me
+Authorization: Bearer {{token}}
+
+### Get current user's billing history
+GET {{baseUrl}}/api/subscriptions/transactions
+Authorization: Bearer {{token}}
+
+### Create checkout session
+POST {{baseUrl}}/api/subscriptions/checkout
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "plan": "basic",
+  "billingCycle": "monthly"
+}
+
+### Change subscription plan
+POST {{baseUrl}}/api/subscriptions/change-plan
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "plan": "enterprise",
+  "billingCycle": "monthly"
+}
+
+### Cancel subscription (disable auto-renewal)
+POST {{baseUrl}}/api/subscriptions/cancel
+Authorization: Bearer {{token}}
+
+### Reactivate subscription (enable auto-renewal)
+POST {{baseUrl}}/api/subscriptions/reactivate
+Authorization: Bearer {{token}}
+
+### Create Stripe billing portal session
+POST {{baseUrl}}/api/subscriptions/portal
+Authorization: Bearer {{token}}

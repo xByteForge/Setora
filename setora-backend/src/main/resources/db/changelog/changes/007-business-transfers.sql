@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset setora:005-business-transfers
+--changeset setora:007-business-transfers
 --comment: Adds business ownership transfer requests, a reference id on notifications and the new enum constants.
 
 CREATE SEQUENCE public.business_transfers_seq

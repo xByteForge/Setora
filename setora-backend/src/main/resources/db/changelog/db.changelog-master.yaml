@@ -8,6 +8,12 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/004-new-notification-kinds.sql
   - include:
-      file: db/changelog/changes/005-business-transfers.sql
+      file: db/changelog/changes/004-create-subscriptions.sql
   - include:
-      file: db/changelog/changes/006-business-owners-admin.sql
+      file: db/changelog/changes/005-stripe-webhook-reliability.sql
+  - include:
+      file: db/changelog/changes/006-subscription-transaction-plan.sql
+  - include:
+      file: db/changelog/changes/007-business-transfers.sql
+  - include:
+      file: db/changelog/changes/008-business-owners-admin.sql

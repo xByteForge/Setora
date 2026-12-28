@@ -81,6 +81,8 @@ public class SecurityConfig {
                         // user management(admin only)
                         .requestMatchers("/api/users", "/api/users/**")
                         .hasRole("ADMIN")
+                        .requestMatchers("/api/stripe/webhook")
+                        .permitAll()
 
                         // all other endpoints require login
                         .anyRequest()
