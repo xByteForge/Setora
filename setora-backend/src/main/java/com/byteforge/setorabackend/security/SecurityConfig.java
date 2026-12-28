@@ -29,6 +29,30 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+    // ids are numeric, so "/me", "/slug-available" etc. never match the {id} patterns below
+    private static final String[] PUBLIC_GET_ENDPOINTS = {
+        "/api/businesses",
+        "/api/businesses/all",
+        "/api/businesses/count",
+        "/api/businesses/locations", // TODO eliminate this when locations are taken out
+        "/api/businesses/categories",
+        "/api/businesses/{businessId:\\d+}",
+        "/api/businesses/{businessId:\\d+}/services",
+        "/api/businesses/{businessId:\\d+}/services/page",
+        "/api/businesses/{businessId:\\d+}/services/{serviceId:\\d+}",
+        "/api/businesses/{businessId:\\d+}/employees",
+        "/api/businesses/{businessId:\\d+}/employees/page",
+        "/api/businesses/{businessId:\\d+}/employees/{employeeId:\\d+}",
+        "/api/reviews/{businessId:\\d+}",
+        "/api/reviews/{businessId:\\d+}/summary",
+        "/api/services",
+        "/api/services/types",
+        "/api/employees",
+        "/api/employees/{employeeId:\\d+}/services",
+        "/api/avatar/{userId:\\d+}",
+        "/api/subscriptions/plans"
+    };
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -76,6 +100,10 @@ public class SecurityConfig {
                                 "/api/auth/forgot-password",
                                 "/api/auth/reset-password",
                                 "/api/auth/refresh")
+                        .permitAll()
+
+                        // public browsing: read-only data that guests can see without an account
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS)
                         .permitAll()
 
                         // user management(admin only)
