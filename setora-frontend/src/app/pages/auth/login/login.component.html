@@ -93,7 +93,9 @@
 
     <p class="auth-footer">
       {{ 'AUTH.LOGIN.NO_ACCOUNT' | transloco }}
-      <a routerLink="/register">{{ 'AUTH.LOGIN.REGISTER_LINK' | transloco }}</a>
+      <a routerLink="/register" [queryParams]="returnUrl ? { returnUrl } : {}">{{
+        'AUTH.LOGIN.REGISTER_LINK' | transloco
+      }}</a>
     </p>
   </section>
 </main>

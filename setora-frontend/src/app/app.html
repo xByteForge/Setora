@@ -1,6 +1,6 @@
-@if (auth.isAuthenticated() || hideSidebar()) {
+@if (auth.isAuthenticated() || hideSidebar() || isPublicBrowsing()) {
 <div class="app-layout" [class.no-sidebar]="hideSidebar()">
-  @if (auth.isAuthenticated() && !hideSidebar()) {
+  @if (!hideSidebar()) {
   <app-sidebar></app-sidebar>
   }
   <main class="main-content">
@@ -22,3 +22,4 @@
 </div>
 }
 <app-toast />
+<app-auth-prompt-modal />

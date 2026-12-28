@@ -1,0 +1,54 @@
+@if (open()) {
+  <div class="backdrop" *transloco="let t" (click)="close()">
+    <div
+      class="card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-prompt-title"
+      aria-describedby="auth-prompt-body"
+      (click)="$event.stopPropagation()"
+    >
+      <button
+        type="button"
+        class="close"
+        (click)="close()"
+        [attr.aria-label]="t('AUTH_PROMPT.CLOSE')"
+      >
+        <svg lucideX [size]="18" aria-hidden="true"></svg>
+      </button>
+
+      <span class="icon" aria-hidden="true">
+        <svg lucideLock [size]="24"></svg>
+      </span>
+
+      <h2 id="auth-prompt-title" class="title">{{ t('AUTH_PROMPT.TITLE') }}</h2>
+      <p id="auth-prompt-body" class="body">
+        {{ t(prompt.reason() ?? 'AUTH_PROMPT.REASON.DEFAULT') }}
+        {{ t('AUTH_PROMPT.MESSAGE') }}
+      </p>
+
+      <div class="actions">
+        <a
+          class="btn btn--outline"
+          routerLink="/login"
+          [queryParams]="returnParams()"
+          (click)="close()"
+        >
+          {{ t('AUTH_PROMPT.LOGIN') }}
+        </a>
+        <a
+          class="btn btn--primary"
+          routerLink="/register"
+          [queryParams]="returnParams()"
+          (click)="close()"
+        >
+          {{ t('AUTH_PROMPT.REGISTER') }}
+        </a>
+      </div>
+
+      <button type="button" class="later" (click)="close()">
+        {{ t('AUTH_PROMPT.CONTINUE_BROWSING') }}
+      </button>
+    </div>
+  </div>
+}

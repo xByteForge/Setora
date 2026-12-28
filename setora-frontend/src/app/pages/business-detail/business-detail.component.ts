@@ -17,6 +17,8 @@ import { FavoriteService } from '../../core/services/favourite.service';
 import { BreadcrumbService } from '../../core/services/breadcrumb.service';
 import { ReviewAvatarService } from '../../core/services/review-avatar.service';
 import { UserService } from '../../core/services/user.service';
+import { AuthService } from '../../core/services/auth.service';
+import { AuthPromptService } from '../../core/services/auth-prompt.service';
 import { BusinessDetail } from '../../core/ui-models/business-detail.model';
 import {
   NewReview,
@@ -76,6 +78,8 @@ export class BusinessDetailComponent {
   private readonly crumbs = inject(BreadcrumbService);
   private readonly users = inject(UserService);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
+  private readonly authPrompt = inject(AuthPromptService);
 
   readonly loading = signal(true);
   readonly failed = signal(false);
@@ -110,7 +114,9 @@ export class BusinessDetailComponent {
   });
 
   constructor() {
-    this.favorites.load().pipe(takeUntilDestroyed()).subscribe();
+    if (this.auth.isAuthenticated()) {
+      this.favorites.load().pipe(takeUntilDestroyed()).subscribe();
+    }
 
     effect(() => {
       const business = this.business();
@@ -283,6 +289,11 @@ export class BusinessDetailComponent {
     });
   }
 
+  onChooseService(service: ServiceOffer): void {
+    if (!this.authPrompt.require('AUTH_PROMPT.REASON.BOOK')) return;
+    this.selectedService.set(service);
+  }
+
   openEmployee(member: TeamMember): void {
     this.employeeSelection$.next(member);
   }
@@ -317,7 +328,10 @@ export class BusinessDetailComponent {
     return forkJoin({
       summary: this.reviewApi.getSummary(id),
       reviews: this.withAvatars(this.reviewApi.getReviews(id, 0, REVIEWS_PAGE_SIZE)),
-      bookings: this.reviewApi.getUnreviewedBookings(id),
+      // vizitatorii nelogați nu au programări de recenzat
+      bookings: this.auth.isAuthenticated()
+        ? this.reviewApi.getUnreviewedBookings(id)
+        : of<ReviewableBooking[]>([]),
     });
   }
 

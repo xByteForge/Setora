@@ -34,14 +34,33 @@
   </div>
 
   <nav class="sidebar-nav">
-    @for (item of visibleNavItems(); track item.path) {
-      <a [routerLink]="item.path" routerLinkActive="active" class="nav-link" (click)="menu.close()">
-        <i [class]="item.iconClass" aria-hidden="true"></i>
-        <span class="nav-label">{{ item.labelKey | transloco }}</span>
-        @if (item.badge !== undefined) {
-          <span class="nav-badge">{{ item.badge }}</span>
-        }
+    @if (auth.isAuthenticated()) {
+      @for (item of visibleNavItems(); track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          class="nav-link"
+          (click)="menu.close()"
+        >
+          <i [class]="item.iconClass" aria-hidden="true"></i>
+          <span class="nav-label">{{ item.labelKey | transloco }}</span>
+          @if (item.badge !== undefined) {
+            <span class="nav-badge">{{ item.badge }}</span>
+          }
+        </a>
+      }
+    } @else {
+      <a routerLink="/discover" routerLinkActive="active" class="nav-link" (click)="menu.close()">
+        <i class="fa-regular fa-compass" aria-hidden="true"></i>
+        <span class="nav-label">{{ 'NAV.DISCOVER' | transloco }}</span>
       </a>
+      @for (item of guestLockedItems; track item.labelKey) {
+        <button type="button" class="nav-link nav-link--locked" (click)="openLocked(item)">
+          <i [class]="item.iconClass" aria-hidden="true"></i>
+          <span class="nav-label">{{ item.labelKey | transloco }}</span>
+          <i class="fa-solid fa-lock nav-lock" aria-hidden="true"></i>
+        </button>
+      }
     }
   </nav>
 
@@ -60,53 +79,74 @@
       }}</strong>
     </button>
 
-    <a
-      class="nav-link"
-      [class.active]="isSettingsTabActive()"
-      [attr.aria-current]="isSettingsTabActive() ? 'page' : null"
-      routerLink="/settings"
-      [queryParams]="{ tab: 'settings' }"
-      (click)="menu.close()"
-    >
-      <i class="fa-solid fa-gear" aria-hidden="true"></i>
-      <span class="nav-label">{{ 'NAV.SETTINGS' | transloco }}</span>
-    </a>
+    @if (auth.isAuthenticated()) {
+      <a
+        class="nav-link"
+        [class.active]="isSettingsTabActive()"
+        [attr.aria-current]="isSettingsTabActive() ? 'page' : null"
+        routerLink="/settings"
+        [queryParams]="{ tab: 'settings' }"
+        (click)="menu.close()"
+      >
+        <i class="fa-solid fa-gear" aria-hidden="true"></i>
+        <span class="nav-label">{{ 'NAV.SETTINGS' | transloco }}</span>
+      </a>
 
-    <button
-      type="button"
-      class="nav-link sidebar-logout"
-      (click)="requestLogout()"
-      [attr.aria-label]="'HEADER.LOGOUT' | transloco"
-    >
-      <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
-      <span class="nav-label">{{ 'HEADER.LOGOUT' | transloco }}</span>
-    </button>
+      <button
+        type="button"
+        class="nav-link sidebar-logout"
+        (click)="requestLogout()"
+        [attr.aria-label]="'HEADER.LOGOUT' | transloco"
+      >
+        <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+        <span class="nav-label">{{ 'HEADER.LOGOUT' | transloco }}</span>
+      </button>
 
-    <a
-      class="user-card"
-      [class.is-active]="isProfileTabActive()"
-      [attr.aria-current]="isProfileTabActive() ? 'page' : null"
-      routerLink="/settings"
-      [queryParams]="{ tab: 'profile' }"
-      [attr.aria-label]="userName()"
-      (click)="menu.close()"
-    >
-      <div class="avatar">
-        @if (showAvatarImage()) {
-          <img
-            class="avatar__image"
-            [src]="userAvatarUrl()"
-            alt=""
-            (error)="avatarFailed.set(true)"
-          />
-        } @else {
-          {{ userInitials() }}
-        }
+      <a
+        class="user-card"
+        [class.is-active]="isProfileTabActive()"
+        [attr.aria-current]="isProfileTabActive() ? 'page' : null"
+        routerLink="/settings"
+        [queryParams]="{ tab: 'profile' }"
+        [attr.aria-label]="userName()"
+        (click)="menu.close()"
+      >
+        <div class="avatar">
+          @if (showAvatarImage()) {
+            <img
+              class="avatar__image"
+              [src]="userAvatarUrl()"
+              alt=""
+              (error)="avatarFailed.set(true)"
+            />
+          } @else {
+            {{ userInitials() }}
+          }
+        </div>
+        <div class="user-card__text">
+          <span class="user-card__name">{{ userName() }}</span>
+        </div>
+      </a>
+    } @else {
+      <div class="guest-actions">
+        <a
+          routerLink="/login"
+          [queryParams]="{ returnUrl: currentUrl() }"
+          class="guest-btn guest-btn--outline"
+          (click)="menu.close()"
+        >
+          {{ 'AUTH_PROMPT.LOGIN' | transloco }}
+        </a>
+        <a
+          routerLink="/register"
+          [queryParams]="{ returnUrl: currentUrl() }"
+          class="guest-btn guest-btn--primary"
+          (click)="menu.close()"
+        >
+          {{ 'AUTH_PROMPT.REGISTER' | transloco }}
+        </a>
       </div>
-      <div class="user-card__text">
-        <span class="user-card__name">{{ userName() }}</span>
-      </div>
-    </a>
+    }
   </div>
 </aside>
 

@@ -1,10 +1,12 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TranslocoModule } from '@ngneat/transloco';
 import { LucideStar } from '@lucide/angular';
 
 import { ReviewCardComponent } from '../review-card/review-card.component';
 import { ReviewFormComponent } from '../review-form/review-form.component';
+import { AuthService } from '../../../core/services/auth.service';
+import { AuthPromptService } from '../../../core/services/auth-prompt.service';
 import {
   ReviewSummary,
   Review,
@@ -26,6 +28,9 @@ const STAR_SLOTS = [1, 2, 3, 4, 5];
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BusinessReviewsComponent {
+  readonly auth = inject(AuthService);
+  private readonly authPrompt = inject(AuthPromptService);
+
   readonly summary = input<ReviewSummary | null>(null);
   readonly reviews = input<Review[]>([]);
   readonly bookings = input<ReviewableBooking[]>([]);
@@ -51,5 +56,9 @@ export class BusinessReviewsComponent {
 
   roundedAverage(s: ReviewSummary): number {
     return Math.round(s.average);
+  }
+
+  requestLoginToReview(): void {
+    this.authPrompt.require('AUTH_PROMPT.REASON.REVIEW');
   }
 }

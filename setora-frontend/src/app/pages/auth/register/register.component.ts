@@ -6,7 +6,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoModule } from '@ngneat/transloco';
 import { ApiError } from '../../../core/api/api-error.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
@@ -70,7 +70,10 @@ export class RegisterComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly theme = inject(ThemeService);
+
+  readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -133,7 +136,7 @@ export class RegisterComponent {
         password: v.password,
       })
       .subscribe({
-        next: () => void this.router.navigateByUrl('/discover'),
+        next: () => void this.router.navigateByUrl(this.safeReturnUrl()),
         error: (err: ApiError) => {
           this.loading.set(false);
           if (err.status === 409) {
@@ -143,5 +146,10 @@ export class RegisterComponent {
           }
         },
       });
+  }
+
+  private safeReturnUrl(): string {
+    const url = this.returnUrl;
+    return url && url.startsWith('/') && !url.startsWith('//') ? url : '/discover';
   }
 }

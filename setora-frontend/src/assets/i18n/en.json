@@ -1,4 +1,24 @@
 {
+  "AUTH_PROMPT": {
+    "TITLE": "You need an account",
+    "MESSAGE": "Log in or create a free account to continue.",
+    "LOGIN": "Log in",
+    "REGISTER": "Sign up",
+    "CONTINUE_BROWSING": "Keep browsing",
+    "CLOSE": "Close",
+    "REASON": {
+      "DEFAULT": "This feature is only available to signed-in users.",
+      "BOOK": "You need an account to book an appointment.",
+      "SAVE": "You need an account to save businesses.",
+      "REVIEW": "You need an account to leave a review.",
+      "CREATE_BUSINESS": "You need an account to register your business.",
+      "MY_BUSINESSES": "Your businesses are available after you log in.",
+      "SAVED": "Saved businesses are available after you log in.",
+      "NOTIFICATIONS": "Notifications are available after you log in.",
+      "ACTION_HISTORY": "Your activity history is available after you log in.",
+      "SETTINGS": "Account settings are available after you log in."
+    }
+  },
   "NAV": {
     "APPOINTMENTS": "Appointments",
     "SERVICES": "Services",

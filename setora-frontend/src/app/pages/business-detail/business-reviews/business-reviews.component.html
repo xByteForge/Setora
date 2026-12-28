@@ -52,5 +52,11 @@
     </button>
   }
 
-  <app-review-form [bookings]="bookings()" (submitReview)="submitReview.emit($event)" />
+  @if (auth.isAuthenticated()) {
+    <app-review-form [bookings]="bookings()" (submitReview)="submitReview.emit($event)" />
+  } @else {
+    <button type="button" class="more" (click)="requestLoginToReview()">
+      {{ 'BUSINESS_DETAIL.LEAVE_REVIEW' | transloco }}
+    </button>
+  }
 </section>

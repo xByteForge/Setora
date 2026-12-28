@@ -16,6 +16,13 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
+// Pagini publice: lasă pe oricine, dar așteaptă restaurarea sesiunii,
+// ca pagina să știe de la început dacă utilizatorul e logat.
+export const sessionReadyGuard: CanActivateFn = async () => {
+  await inject(AuthService).ready;
+  return true;
+};
+
 export const guestGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);
