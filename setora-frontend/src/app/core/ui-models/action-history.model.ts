@@ -87,7 +87,7 @@ export const FILTER_TYPES: ActionType[] = [
   'BUSINESS_DELETED',
   'EMPLOYEE_ADDED',
   'EMPLOYEE_REMOVED',
-  'REVIEW_DELETED'
+  'REVIEW_DELETED',
 ];
 
 const UNKNOWN_STYLE: ResolvedStyle = { icon: 'history', tone: 'neutral', labelKey: null };

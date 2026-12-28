@@ -119,9 +119,7 @@
                       <dt>{{ row.labelKey | transloco }}</dt>
                       <dd>
                         @if (row.kind === 'date') {
-                          {{
-                            row.value | date: 'EEEE, d MMMM y, HH:mm' : undefined : activeLang()
-                          }}
+                          {{ row.value | date: 'EEEE, d MMMM y, HH:mm' : undefined : activeLang() }}
                         } @else {
                           {{ row.value }}
                         }
