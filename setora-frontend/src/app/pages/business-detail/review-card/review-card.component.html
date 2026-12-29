@@ -23,7 +23,50 @@
     </div>
   </header>
 
-  <p class="comment">{{ review().comment }}</p>
+  <p class="comment">{{ displayedComment() }}</p>
+
+  @if (review().comment) {
+    <div class="translate">
+      @if (alreadyInLanguage()) {
+        <span class="translate-note">{{
+          'BUSINESS_DETAIL.REVIEW_ALREADY_IN_LANGUAGE' | transloco
+        }}</span>
+      } @else {
+        @if (displayedTranslation()) {
+          <span class="translate-note">
+            @if (sourceLanguageKey(); as languageKey) {
+              {{
+                'BUSINESS_DETAIL.TRANSLATED_REVIEW_FROM'
+                  | transloco: { lang: (languageKey | transloco) }
+              }}
+            } @else {
+              {{ 'BUSINESS_DETAIL.TRANSLATED_REVIEW' | transloco }}
+            }
+            ·
+          </span>
+        }
+        <button
+          type="button"
+          class="translate-btn"
+          [disabled]="translating()"
+          (click)="toggleTranslation()"
+        >
+          <svg lucideLanguages [size]="13" aria-hidden="true"></svg>
+          <span>{{
+            (displayedTranslation()
+              ? 'BUSINESS_DETAIL.SEE_ORIGINAL_REVIEW'
+              : 'BUSINESS_DETAIL.TRANSLATE_REVIEW'
+            ) | transloco
+          }}</span>
+        </button>
+      }
+      @if (translationFailed()) {
+        <span class="translate-error">{{
+          'BUSINESS_DETAIL.REVIEW_TRANSLATION_FAILED' | transloco
+        }}</span>
+      }
+    </div>
+  }
 
   <footer>
     <p class="meta">

@@ -50,6 +50,15 @@ export interface Review {
   employeeName: string | null;
 }
 
+/** Result of GET /api/reviews/{id}/translation; translated is false when the review is already in that language. */
+export interface ReviewTranslation {
+  reviewId: number;
+  sourceLanguage: string | null;
+  targetLanguage: string;
+  content: string;
+  translated: boolean;
+}
+
 export interface ReviewPage {
   content: Review[];
   totalElements: number;
