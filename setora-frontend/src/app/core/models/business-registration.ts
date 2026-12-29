@@ -1,6 +1,8 @@
 export interface BusinessLocationRequest {
   locationName: string;
   address: string | null;
+  postalCode?: string | null;
+  country?: string | null;
   latitude: number;
   longitude: number;
 }
@@ -16,6 +18,11 @@ export interface CreateBusinessRequest {
   timezone: string;
   tags: string[];
   coverPhotoIndex: number | null;
+}
+
+export interface UpdateBusinessRequest extends CreateBusinessRequest {
+  existingPhotoUrls: string[];
+  coverPhotoUrl: string | null;
 }
 
 export interface SlugAvailabilityResponse {

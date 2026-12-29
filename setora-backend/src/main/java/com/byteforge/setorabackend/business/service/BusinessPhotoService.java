@@ -38,6 +38,12 @@ public class BusinessPhotoService {
         }
     }
 
+    public void validateTotalCount(int existingCount, int newCount) {
+        if (existingCount + newCount > maxPhotos) {
+            throw new InvalidInputException("At most " + maxPhotos + " photos are allowed.");
+        }
+    }
+
     public UploadedGallery storeAll(List<MultipartFile> photos, Integer coverPhotoIndex) {
         if (photos == null || photos.isEmpty()) {
             return new UploadedGallery(List.of(), List.of(), null);

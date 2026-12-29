@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ApiError } from '../../core/api/api-error.interceptor';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
@@ -29,7 +30,6 @@ import {
   distinctUntilChanged,
   map,
   of,
-  startWith,
   switchMap,
   timer,
 } from 'rxjs';
@@ -43,9 +43,12 @@ import {
 import {
   BusinessLocationRequest,
   CreateBusinessRequest,
+  UpdateBusinessRequest,
 } from '../../core/models/business-registration';
 import { Business } from '../../core/models/business.model';
+import { BusinessDetail } from '../../core/ui-models/business-detail.model';
 import { BusinessCategory } from '../../core/models/business-category.model';
+import { toRelativeAssetUrl } from '../../core/utils/asset-url.util';
 import {
   ACCEPTED_TYPES,
   BUSINESS_CATEGORIES,
@@ -98,8 +101,9 @@ export class BusinessRegistrationComponent implements AfterViewInit {
   readonly mode = input<BusinessOperationMode>('register');
   readonly initialBusiness = input<Business | null>(null);
   readonly embedded = input<boolean>(false);
+  readonly categoryLocked = input<boolean>(false);
 
-  readonly saved = output<Omit<Business, 'id' | 'ownerId' | 'createdAt'>>();
+  readonly saved = output<BusinessDetail>();
   readonly statusChange = output<'form' | 'pending' | 'success'>();
 
   // data exposed to the template
@@ -118,6 +122,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     { lat: 44.447, lng: 26.098 },
     { equal: (a, b) => a.lat === b.lat && a.lng === b.lng },
   );
+  readonly savedCoordinates = signal<LatLng | null>(null);
 
   private readonly originalSlug = signal<string | null>(null);
 
@@ -137,21 +142,18 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     timezone: ['Europe/Bucharest', [Validators.required]],
   });
 
-  readonly values = toSignal(
-    this.form.valueChanges.pipe(
-      map(() => this.form.getRawValue()),
-      startWith(this.form.getRawValue()),
-    ),
-    { initialValue: this.form.getRawValue() },
-  );
+  private readonly formRevision = signal(0);
+  private readonly formChanges = toSignal(this.form.valueChanges, { initialValue: null });
 
-  readonly selectedCountry = toSignal(this.form.controls.country.valueChanges, {
-    initialValue: this.form.controls.country.value,
+  readonly values = computed(() => {
+    this.formChanges();
+    this.formRevision();
+    return this.form.getRawValue();
   });
 
-  readonly selectedCity = toSignal(this.form.controls.city.valueChanges, {
-    initialValue: this.form.controls.city.value,
-  });
+  readonly selectedCountry = computed(() => this.values().country);
+
+  readonly selectedCity = computed(() => this.values().city);
 
   readonly submitted = signal(false);
   readonly registered = signal(false);
@@ -295,10 +297,15 @@ export class BusinessRegistrationComponent implements AfterViewInit {
 
   readonly location = computed<BusinessLocationRequest>(() => {
     const { lat, lng } = this.coordinates();
-    const address = this.values().address.trim();
+    const v = this.values();
+    const address = v.address.trim();
+    const postalCode = v.postalCode.trim();
+    const country = v.country.trim().toUpperCase();
     return {
       locationName: this.currentCity()?.name ?? this.selectedCity(),
       address: address || null,
+      postalCode: postalCode || null,
+      country: country || null,
       latitude: lat,
       longitude: lng,
     };
@@ -307,7 +314,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
   readonly phoneDisplay = computed(() => {
     const { phone, phoneCode } = this.values();
     if (!phone.trim()) return '';
-    const dial = this.dialCodes().find((opt) => opt.iso2 === phoneCode)?.code ?? phoneCode;
+    const dial = this.resolveDialCode(phoneCode);
     return `${dial} ${phone.trim()}`;
   });
 
@@ -315,9 +322,16 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     const { phone, phoneCode } = this.values();
     const digits = phone.replace(/[\s.-]+/g, '').replace(/^0+/, '');
     if (!digits) return null;
-    const dial = this.dialCodes().find((opt) => opt.iso2 === phoneCode)?.code ?? phoneCode;
+    const dial = this.resolveDialCode(phoneCode);
     return `${dial.trim()}${digits}`;
   });
+
+  private resolveDialCode(phoneCode: string): string {
+    const matched = this.dialCodes().find((opt) => opt.iso2 === phoneCode)?.code;
+    if (matched) return matched;
+    if (phoneCode.startsWith('+')) return phoneCode;
+    return '+40';
+  }
 
   previewAddress(cityName: string, countryName: string): string {
     const v = this.values();
@@ -403,6 +417,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     this.phoneCodeManual = Boolean(biz.phone);
     this.timezoneManual.set(Boolean(biz.timezone));
 
+    const countryCode = biz.location.country?.trim().toUpperCase() || 'RO';
     const cityName = biz.location.locationName ?? '';
     this.form.patchValue(
       {
@@ -412,26 +427,33 @@ export class BusinessRegistrationComponent implements AfterViewInit {
         email: biz.email,
         phoneCode,
         phone: localPhone,
-        country: 'RO',
+        country: countryCode,
         city: cityName,
         address: biz.location.address ?? '',
-        postalCode: '',
+        postalCode: biz.location.postalCode ?? '',
         timezone: biz.timezone || 'Europe/Bucharest',
       },
       { emitEvent: false },
     );
     this.form.controls.slug.updateValueAndValidity({ emitEvent: false });
+    this.formRevision.update((v) => v + 1);
+    if (countryCode !== 'RO') {
+      void this.syncCountryLocation(countryCode, false);
+    }
 
     if (biz.location.latitude !== null && biz.location.longitude !== null) {
-      this.coordinates.set({ lat: biz.location.latitude, lng: biz.location.longitude });
+      const coords = { lat: biz.location.latitude, lng: biz.location.longitude };
+      this.coordinates.set(coords);
+      this.savedCoordinates.set(coords);
+    } else {
+      this.savedCoordinates.set(null);
     }
 
     const cats = this.categories();
     const cat =
       cats.find((c) => c.id === biz.category.id) ??
       cats.find((c) => c.name.toLowerCase() === biz.category.name.toLowerCase()) ??
-      cats[0] ??
-      BUSINESS_CATEGORIES[0];
+      biz.category;
     this.selectedCategory.set(cat);
     this.tags.set([...(biz.tags ?? [])]);
 
@@ -453,7 +475,9 @@ export class BusinessRegistrationComponent implements AfterViewInit {
   private splitPhone(phone: string | null): { phoneCode: string; localPhone: string } {
     if (!phone) return { phoneCode: 'RO', localPhone: '' };
     const trimmed = phone.trim();
-    const matchedDial = this.dialCodes().find((d) => trimmed.startsWith(d.code));
+    const matchedDial = [...this.dialCodes()]
+      .sort((a, b) => b.code.length - a.code.length)
+      .find((d) => trimmed.startsWith(d.code));
     if (matchedDial) {
       return {
         phoneCode: matchedDial.iso2,
@@ -463,7 +487,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     if (trimmed.startsWith('+40')) {
       return { phoneCode: 'RO', localPhone: trimmed.slice(3).trim() };
     }
-    return { phoneCode: 'RO', localPhone: trimmed };
+    return { phoneCode: 'RO', localPhone: trimmed.replace(/^\+/, '') };
   }
 
   returnToForm(): void {
@@ -489,8 +513,18 @@ export class BusinessRegistrationComponent implements AfterViewInit {
       }
 
       if (updateDialCode && !this.phoneCodeManual) {
-        const dial = this.locationData.getDialCode(iso2);
-        if (dial) this.form.controls.phoneCode.setValue(dial);
+        this.form.controls.phoneCode.setValue(iso2);
+      } else if (
+        this.isEditMode() &&
+        !this.form.controls.phone.dirty &&
+        !this.form.controls.phoneCode.dirty
+      ) {
+        const bizPhone = this.initialBusiness()?.phone ?? null;
+        if (bizPhone) {
+          const { phoneCode, localPhone } = this.splitPhone(bizPhone);
+          this.form.patchValue({ phoneCode, phone: localPhone }, { emitEvent: false });
+          this.formRevision.update((v) => v + 1);
+        }
       }
 
       this.citiesData.set(data);
@@ -501,7 +535,8 @@ export class BusinessRegistrationComponent implements AfterViewInit {
         const matched = data.list.find((c) => c.normalizedName === norm);
         if (matched) {
           this.form.controls.city.setValue(matched.name, { emitEvent: false });
-        } else if (!this.isEditMode()) {
+          this.formRevision.update((v) => v + 1);
+        } else if (updateDialCode) {
           this.form.controls.city.setValue('');
           this.form.controls.city.markAsUntouched();
         }
@@ -512,12 +547,11 @@ export class BusinessRegistrationComponent implements AfterViewInit {
       }
 
       if (updateDialCode && !this.phoneCodeManual) {
-        const dial = this.locationData.getDialCode(iso2);
-        if (dial) this.form.controls.phoneCode.setValue(dial);
+        this.form.controls.phoneCode.setValue(iso2);
       }
 
       this.citiesData.set({ list: [], byName: new Map() });
-      if (!this.isEditMode()) {
+      if (updateDialCode) {
         this.form.controls.city.setValue('');
         this.form.controls.city.markAsUntouched();
       }
@@ -627,6 +661,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
   /* ---------------- categories ---------------- */
 
   toggleCategory(category: BusinessCategory): void {
+    if (this.categoryLocked()) return;
     this.selectedCategory.update((current) => (current?.id === category.id ? null : category));
   }
 
@@ -857,13 +892,40 @@ export class BusinessRegistrationComponent implements AfterViewInit {
     window.scrollTo({ top: 0 });
 
     if (this.isEditMode()) {
-      const updatedPayload = this.toBusinessPayload(category);
-      timer(1500)
+      const existing = this.initialBusiness();
+      if (!existing) {
+        this.registrationStatus.set('form');
+        return;
+      }
+      const { payload: updatePayload, files: updateFiles } = this.toUpdateRequest(category.id);
+      combineLatest([
+        this.businessService.updateBusiness(existing.id, updatePayload, updateFiles),
+        timer(900),
+      ])
         .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe(() => {
-          this.registered.set(true);
-          this.registrationStatus.set('success');
-          this.saved.emit(updatedPayload);
+        .subscribe({
+          next: ([updated]) => {
+            this.discoveryService.refresh();
+            this.originalSlug.set(updated.slug);
+            this.summary.set({
+              id: updated.id,
+              name: updated.name,
+              slug: updated.slug,
+              address: formattedAddress,
+              coverUrl: updated.thumbnailUrl ?? localCoverUrl,
+            });
+            this.registered.set(true);
+            this.registrationStatus.set('success');
+            this.saved.emit(updated);
+          },
+          error: (err: unknown) => {
+            this.registrationStatus.set('form');
+            const message = this.extractErrorMessage(err);
+            if (message.toLowerCase().includes('slug')) {
+              this.setSlugTakenState(true);
+            }
+            this.submitError.set(message);
+          },
         });
       return;
     }
@@ -874,6 +936,7 @@ export class BusinessRegistrationComponent implements AfterViewInit {
         next: ([created]) => {
           this.discoveryService.refresh();
           this.summary.set({
+            id: created.id,
             name: created.name,
             slug: created.slug,
             address: formattedAddress,
@@ -893,33 +956,76 @@ export class BusinessRegistrationComponent implements AfterViewInit {
       });
   }
 
-  private toBusinessPayload(
-    category: BusinessCategory,
-  ): Omit<Business, 'id' | 'ownerId' | 'createdAt'> {
+  private toUpdateRequest(categoryId: number): {
+    payload: UpdateBusinessRequest;
+    files: File[];
+  } {
     const v = this.form.getRawValue();
+    const allPhotos = this.photos();
+    const existingPhotos = allPhotos.filter((p) => !(p.file instanceof File));
+    const uploadablePhotos = allPhotos.filter(
+      (p): p is PhotoItem & { file: File } => p.file instanceof File,
+    );
+
+    const existingPhotoUrls = existingPhotos
+      .map((p) => toRelativeAssetUrl(p.src))
+      .filter((url): url is string => Boolean(url));
+
+    const cover = this.coverPhoto();
+    let coverPhotoUrl: string | null = null;
+    let coverPhotoIndex: number | null = null;
+
+    if (cover) {
+      if (cover.file instanceof File) {
+        const idx = uploadablePhotos.findIndex((p) => p.id === cover.id);
+        coverPhotoIndex = idx >= 0 ? idx : null;
+      } else {
+        coverPhotoUrl = toRelativeAssetUrl(cover.src);
+      }
+    }
+
     return {
-      category,
-      name: v.name.trim(),
-      slug: v.slug.trim(),
-      description: v.description.trim() || null,
-      location: this.location(),
-      phone: this.phoneDisplay() || null,
-      email: v.email.trim(),
-      timezone: v.timezone,
-      photoUrls: this.photos().map((p) => p.src),
-      thumbnailUrl: this.coverPhoto()?.src ?? null,
-      tags: this.tags(),
+      payload: {
+        name: v.name.trim(),
+        slug: v.slug.trim(),
+        description: v.description.trim() || null,
+        categoryId,
+        location: this.location(),
+        phone: this.phonePayload() || null,
+        email: v.email.trim(),
+        timezone: v.timezone,
+        tags: this.tags(),
+        existingPhotoUrls,
+        coverPhotoUrl,
+        coverPhotoIndex,
+      },
+      files: uploadablePhotos.map((p) => p.file),
     };
   }
 
   private extractErrorMessage(err: unknown): string {
-    if (err instanceof HttpErrorResponse) {
-      const apiMsg = typeof err.error === 'object' && err.error !== null ? err.error.message : null;
-      if (typeof apiMsg === 'string' && apiMsg.trim()) {
+    const body =
+      err instanceof ApiError ? err.body : err instanceof HttpErrorResponse ? err.error : null;
+
+    if (typeof body === 'object' && body !== null) {
+      const record = body as Record<string, unknown>;
+      const fieldErrors =
+        typeof record['fieldErrors'] === 'string' ? record['fieldErrors'].trim() : '';
+      const apiMsg = typeof record['message'] === 'string' ? record['message'].trim() : '';
+
+      if (fieldErrors) {
+        return apiMsg ? `${apiMsg} (${fieldErrors})` : fieldErrors;
+      }
+      if (apiMsg) {
         return apiMsg;
       }
     }
-    return this.transloco.translate('BUSINESS_REGISTRATION.SUBMIT.ERROR_FIELDS');
+
+    if (err instanceof ApiError && err.message.trim() && !err.message.startsWith('ERRORS.')) {
+      return err.message.trim();
+    }
+
+    return this.transloco.translate('ERRORS.GENERIC');
   }
 
   private toCreateRequest(categoryId: number): {

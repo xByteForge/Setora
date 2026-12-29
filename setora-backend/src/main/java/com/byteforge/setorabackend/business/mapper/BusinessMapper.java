@@ -88,10 +88,15 @@ public class BusinessMapper {
 
     private BusinessLocationDto toLocationDto(Location location) {
         if (location == null) {
-            return new BusinessLocationDto(null, null, null, null);
+            return new BusinessLocationDto(null, null, null, null, null, null);
         }
         return new BusinessLocationDto(
-                location.getLocationName(), location.getAddress(), location.getLatitude(), location.getLongitude());
+                location.getLocationName(),
+                location.getAddress(),
+                location.getLatitude(),
+                location.getLongitude(),
+                location.getPostalCode(),
+                location.getCountry());
     }
 
     private CategoryDto toCategoryDto(Category category) {
@@ -124,11 +129,37 @@ public class BusinessMapper {
         return business;
     }
 
+    public void applyUpdate(
+            Business business,
+            UpdateBusinessRequestDto dto,
+            Category category,
+            ZoneId timezone,
+            List<String> photoUrls,
+            String thumbnailUrl) {
+        business.setCategory(category);
+        business.setName(dto.name().trim());
+        business.setSlug(dto.slug().trim().toLowerCase(Locale.ROOT));
+        business.setDescription(trimToNull(dto.description()));
+        business.setLocation(toLocationEntity(dto.location()));
+        business.setPhone(trimToNull(dto.phone()));
+        business.setEmail(dto.email().trim().toLowerCase(Locale.ROOT));
+        business.setTimezone(timezone);
+        business.setPhotoUrls(photoUrls.toArray(String[]::new));
+        business.setThumbnailUrl(thumbnailUrl);
+        business.setTags(normalizeTags(dto.tags()));
+    }
+
     public Location toLocationEntity(BusinessLocationRequestDto dto) {
         if (dto == null) {
             return null;
         }
-        return new Location(trimToNull(dto.locationName()), trimToNull(dto.address()), dto.latitude(), dto.longitude());
+        return new Location(
+                trimToNull(dto.locationName()),
+                trimToNull(dto.address()),
+                trimToNull(dto.postalCode()),
+                trimToNull(dto.country()),
+                dto.latitude(),
+                dto.longitude());
     }
 
     private List<String> toList(String[] array) {

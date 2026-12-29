@@ -91,6 +91,7 @@
               mode="edit"
               [initialBusiness]="business()"
               [embedded]="true"
+              [categoryLocked]="services().length > 0"
               (saved)="onBusinessSaved($event)"
               (statusChange)="detailsStatus.set($event)"
             />
