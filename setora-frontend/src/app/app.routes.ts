@@ -3,7 +3,6 @@ import {
   authGuard,
   guestGuard,
   hasBusinessGuard,
-  roleGuard,
   sessionReadyGuard,
 } from './core/guards/auth.guard';
 
@@ -188,47 +187,6 @@ export const routes: Routes = [
           import('./pages/business-transfers/business-transfers.component').then(
             (m) => m.BusinessTransfersComponent,
           ),
-      },
-
-      // Doar proprietarul (ADMIN)
-      {
-        path: '',
-        canActivate: [roleGuard],
-        data: { roles: ['ADMIN'] },
-        children: [
-          {
-            path: 'services',
-            data: { breadcrumb: 'NAV.SERVICES' },
-            loadComponent: () =>
-              import('./pages/services/services.component').then((m) => m.ServicesComponent),
-          },
-          {
-            path: 'employees',
-            data: { breadcrumb: 'NAV.EMPLOYEES' },
-            loadComponent: () =>
-              import('./pages/employees/employees.component').then((m) => m.EmployeesComponent),
-          },
-          {
-            path: 'locations',
-            data: { breadcrumb: 'NAV.LOCATIONS' },
-            loadComponent: () =>
-              import('./pages/locations/locations.component').then((m) => m.LocationsComponent),
-          },
-          {
-            path: 'working-hours',
-            data: { breadcrumb: 'NAV.WORKING_HOURS' },
-            loadComponent: () =>
-              import('./pages/working-hours/working-hours.component').then(
-                (m) => m.WorkingHoursComponent,
-              ),
-          },
-          {
-            path: 'clients',
-            data: { breadcrumb: 'NAV.CLIENTS' },
-            loadComponent: () =>
-              import('./pages/clients/clients.component').then((m) => m.ClientsComponent),
-          },
-        ],
       },
     ],
   },

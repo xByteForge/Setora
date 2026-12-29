@@ -13,11 +13,6 @@ const PAGES: { labelKey: string; url: string; requiresBusiness?: boolean }[] = [
   { labelKey: 'NAV.MY_BUSINESSES', url: '/my-businesses' },
   { labelKey: 'NAV.ACTION_HISTORY', url: '/action-history' },
   { labelKey: 'NAV.FINANCIALS', url: '/financials', requiresBusiness: true },
-  { labelKey: 'NAV.SERVICES', url: '/services' },
-  { labelKey: 'NAV.EMPLOYEES', url: '/employees' },
-  { labelKey: 'NAV.CLIENTS', url: '/clients' },
-  { labelKey: 'NAV.LOCATIONS', url: '/locations' },
-  { labelKey: 'NAV.WORKING_HOURS', url: '/working-hours' },
   { labelKey: 'NAV.SETTINGS', url: '/settings' },
 ];
 
@@ -75,7 +70,7 @@ export class SearchService {
         category: 'services' as const,
         title: s.name,
         subtitle: `${s.price} ${CURRENCY} · ${s.durationMinutes} min`,
-        url: '/services',
+        url: `/discover?q=${encodeURIComponent(s.name)}`,
       }));
   }
 
