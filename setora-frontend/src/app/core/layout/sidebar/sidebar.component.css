@@ -351,3 +351,58 @@
     transition: none;
   }
 }
+
+/* Guest: locked entries open the sign-in prompt */
+.sidebar .nav-link.nav-link--locked {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar .nav-link .nav-lock {
+  width: auto;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.sidebar .guest-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color, #dce5e1);
+}
+
+.sidebar .guest-btn {
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sidebar .guest-btn--outline {
+  color: var(--ink, #000000);
+  border-color: var(--control-border, #dce5e1);
+}
+
+.sidebar .guest-btn--outline:hover {
+  background-color: var(--mint-wash, #e8f8f3);
+}
+
+.sidebar .guest-btn--primary {
+  background: var(--brand-mint);
+  border-color: var(--brand-mint);
+  color: #052e27;
+}
+
+.sidebar .guest-btn--primary:hover {
+  background: var(--brand-mint-hover);
+  border-color: var(--brand-mint-hover);
+}

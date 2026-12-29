@@ -34,6 +34,7 @@ export class LoginComponent {
   readonly error = signal<string | null>(null);
   readonly showPassword = signal(false);
   readonly sessionExpired = this.route.snapshot.queryParamMap.get('reason') === 'expired';
+  readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
 
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],

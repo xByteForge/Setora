@@ -35,6 +35,7 @@ import { UserService } from '../../services/user.service';
 import { LanguageService } from '../../services/language.service';
 import { NotificationPreviewComponent } from '../notification-preview/notification-preview.component';
 import { NotificationService } from '../../services/notifcations.service';
+import { AuthPromptService } from '../../services/auth-prompt.service';
 
 export interface Breadcrumb {
   label?: string;
@@ -72,6 +73,7 @@ export class TopbarComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly auth = inject(AuthService);
   readonly notifications = inject(NotificationService);
+  readonly authPrompt = inject(AuthPromptService);
 
   readonly hideSidebar = input(false);
   readonly isLanding = input(false);
@@ -120,6 +122,11 @@ export class TopbarComponent {
         untracked(() => this.notifications.reset());
       }
     });
+  }
+
+  /** Pe paginile publice, după autentificare revenim pe pagina curentă. */
+  guestReturnParams(): Record<string, string> {
+    return this.isLanding() ? {} : { returnUrl: this.router.url };
   }
 
   togglePreview(): void {

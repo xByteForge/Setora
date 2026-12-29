@@ -1,5 +1,11 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, hasBusinessGuard, roleGuard } from './core/guards/auth.guard';
+import {
+  authGuard,
+  guestGuard,
+  hasBusinessGuard,
+  roleGuard,
+  sessionReadyGuard,
+} from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -36,9 +42,30 @@ export const routes: Routes = [
       import('./pages/auth/register/register.component').then((m) => m.RegisterComponent),
   },
 
-  // Public: accesibil și fără cont
+  // Public: navigare fără cont (acțiunile care cer cont deschid fereastra de autentificare)
+  {
+    path: 'discover',
+    canActivate: [sessionReadyGuard],
+    data: { breadcrumb: 'NAV.DISCOVER', publicBrowsing: true },
+    loadComponent: () =>
+      import('./pages/discover/discover.component').then((m) => m.DiscoverComponent),
+  },
+
+  // Pagina de detalii a businessului: /business/:id și /business/:id/:slug (link-ul din Distribuie)
+  ...['business/:id', 'business/:id/:slug'].map((path) => ({
+    path,
+    canActivate: [sessionReadyGuard],
+    data: { breadcrumb: 'BUSINESS_DETAIL.BREADCRUMB', publicBrowsing: true },
+    loadComponent: () =>
+      import('./pages/business-detail/business-detail.component').then(
+        (m) => m.BusinessDetailComponent,
+      ),
+  })),
+
+  // Necesită sesiune: creare business
   {
     path: 'register-business',
+    canActivate: [authGuard],
     data: {
       breadcrumb: 'BUSINESS_REGISTRATION.TITLE',
       hideSidebar: true,
@@ -52,6 +79,7 @@ export const routes: Routes = [
   },
   {
     path: 'register-business/failed',
+    canActivate: [authGuard],
     data: {
       breadcrumb: 'BUSINESS_REGISTRATION.STATUS.FAILED_TITLE',
       hideSidebar: true,
@@ -66,6 +94,7 @@ export const routes: Routes = [
   },
   {
     path: 'edit-business/failed',
+    canActivate: [authGuard],
     data: {
       breadcrumb: 'EDIT_BUSINESS.STATUS.FAILED_TITLE',
       hideSidebar: true,
@@ -84,23 +113,6 @@ export const routes: Routes = [
     path: '',
     canActivate: [authGuard],
     children: [
-      {
-        path: 'discover',
-        data: { breadcrumb: 'NAV.DISCOVER' },
-        loadComponent: () =>
-          import('./pages/discover/discover.component').then((m) => m.DiscoverComponent),
-      },
-
-      // Pagina de detalii a businessului: /business/:id și /business/:id/:slug (link-ul din Distribuie)
-      ...['business/:id', 'business/:id/:slug'].map((path) => ({
-        path,
-        data: { breadcrumb: 'BUSINESS_DETAIL.BREADCRUMB' },
-        loadComponent: () =>
-          import('./pages/business-detail/business-detail.component').then(
-            (m) => m.BusinessDetailComponent,
-          ),
-      })),
-
       {
         path: 'appointments',
         canActivate: [hasBusinessGuard],

@@ -30,7 +30,7 @@ const SESSION_KEY = 'setora_session_refresh_token';
 
 const REFRESH_BEFORE_EXPIRY_MS = 60_000;
 const MIN_REFRESH_DELAY_MS = 5_000;
-const PUBLIC_PREFIXES = ['/login', '/register'];
+const PUBLIC_PREFIXES = ['/login', '/register', '/discover', '/business/'];
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

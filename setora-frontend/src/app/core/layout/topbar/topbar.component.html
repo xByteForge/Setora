@@ -104,6 +104,15 @@
           <app-notification-preview (closed)="previewOpen.set(false)" />
         }
       </div>
+    } @else if (!isLanding()) {
+      <button
+        type="button"
+        class="icon-btn"
+        [attr.aria-label]="t('HEADER.NOTIFICATIONS')"
+        (click)="authPrompt.require('AUTH_PROMPT.REASON.NOTIFICATIONS')"
+      >
+        <svg lucideBell [size]="20" aria-hidden="true"></svg>
+      </button>
     }
 
     <div class="lang">
@@ -148,11 +157,11 @@
         (confirm)="confirmLogout()"
         (dismiss)="logoutConfirmOpen.set(false)"
       />
-    } @else if (isLanding()) {
-      <a routerLink="/login" class="auth-link hide-mobile">
+    } @else {
+      <a routerLink="/login" [queryParams]="guestReturnParams()" class="auth-link hide-mobile">
         {{ t('LANDING.NAV.LOGIN') }}
       </a>
-      <a routerLink="/register" class="auth-cta">
+      <a routerLink="/register" [queryParams]="guestReturnParams()" class="auth-cta">
         <span class="auth-cta__desktop">{{ t('LANDING.NAV.REGISTER') }}</span>
         <span class="auth-cta__mobile">{{ t('LANDING.NAV.START') }}</span>
         <svg lucideArrowRight [size]="16" class="auth-cta__icon" aria-hidden="true"></svg>

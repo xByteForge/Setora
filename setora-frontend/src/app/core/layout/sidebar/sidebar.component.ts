@@ -18,6 +18,13 @@ import { AuthService } from '../../services/auth.service';
 import { BusinessService } from '../../services/business.service';
 import { UserRole } from '../../models/enums/user-role.model';
 import { ConfirmModalComponent } from '../confirm-modal/confirm-modal.component';
+import { AuthPromptService } from '../../services/auth-prompt.service';
+
+interface GuestNavItem {
+  labelKey: string;
+  iconClass: string;
+  reasonKey: string;
+}
 
 interface NavItem {
   path: string;
@@ -44,10 +51,11 @@ export class SidebarComponent {
   private readonly businessService = inject(BusinessService);
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly authPrompt = inject(AuthPromptService);
 
   readonly confirmingLogout = signal(false);
 
-  private readonly currentUrl = toSignal(
+  protected readonly currentUrl = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map(() => this.router.url),
@@ -186,6 +194,40 @@ export class SidebarComponent {
       .filter((i) => !i.requiresBusiness || hasBusiness)
       .map((i) => (i.userScoped ? { ...i, path: i.path.replace(':id', String(uid)) } : i));
   });
+
+  // Vizitatori nelogați: intrări blocate, care deschid fereastra de autentificare
+  readonly guestLockedItems: GuestNavItem[] = [
+    {
+      labelKey: 'NAV.MY_BUSINESSES',
+      iconClass: 'fa-solid fa-store',
+      reasonKey: 'AUTH_PROMPT.REASON.MY_BUSINESSES',
+    },
+    {
+      labelKey: 'NAV.SAVED_BUSINESSES',
+      iconClass: 'fa-regular fa-heart',
+      reasonKey: 'AUTH_PROMPT.REASON.SAVED',
+    },
+    {
+      labelKey: 'NAV.NOTIFICATIONS',
+      iconClass: 'fa-regular fa-bell',
+      reasonKey: 'AUTH_PROMPT.REASON.NOTIFICATIONS',
+    },
+    {
+      labelKey: 'NAV.ACTION_HISTORY',
+      iconClass: 'fa-solid fa-clock-rotate-left',
+      reasonKey: 'AUTH_PROMPT.REASON.ACTION_HISTORY',
+    },
+    {
+      labelKey: 'NAV.SETTINGS',
+      iconClass: 'fa-solid fa-gear',
+      reasonKey: 'AUTH_PROMPT.REASON.SETTINGS',
+    },
+  ];
+
+  openLocked(item: GuestNavItem): void {
+    this.menu.close();
+    this.authPrompt.require(item.reasonKey);
+  }
 
   requestLogout(): void {
     this.confirmingLogout.set(true);

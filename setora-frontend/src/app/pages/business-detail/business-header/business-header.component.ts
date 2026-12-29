@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { TranslocoModule } from '@ngneat/transloco';
 import { LucideCheck, LucideHeart, LucideShare2, LucideStar } from '@lucide/angular';
 import { FavoriteService } from '../../../core/services/favourite.service';
+import { AuthPromptService } from '../../../core/services/auth-prompt.service';
 import { ConfirmModalComponent } from '../../../core/layout/confirm-modal/confirm-modal.component';
 import { BusinessDetail } from '../../../core/ui-models/business-detail.model';
 import { copyToClipboard } from '../../../core/utils/clipboard.utils';
@@ -27,6 +28,7 @@ export class BusinessHeaderComponent {
   readonly business = input.required<BusinessDetail>();
   readonly rating = input<number | null>(null);
   readonly favorites = inject(FavoriteService);
+  private readonly authPrompt = inject(AuthPromptService);
 
   readonly shareState = signal<'idle' | 'copied' | 'failed'>('idle');
   readonly confirmRemoveOpen = signal(false);
@@ -37,6 +39,7 @@ export class BusinessHeaderComponent {
   }
 
   onSaveClick(): void {
+    if (!this.authPrompt.require('AUTH_PROMPT.REASON.SAVE')) return;
     if (this.isSaved()) {
       this.confirmRemoveOpen.set(true);
       return;

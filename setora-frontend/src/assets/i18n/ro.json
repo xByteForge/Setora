@@ -1,4 +1,24 @@
 {
+  "AUTH_PROMPT": {
+    "TITLE": "Ai nevoie de un cont",
+    "MESSAGE": "Autentifică-te sau creează un cont gratuit pentru a continua.",
+    "LOGIN": "Autentificare",
+    "REGISTER": "Creează cont",
+    "CONTINUE_BROWSING": "Continuă navigarea",
+    "CLOSE": "Închide",
+    "REASON": {
+      "DEFAULT": "Această funcție este disponibilă doar pentru utilizatorii logați.",
+      "BOOK": "Pentru a face o programare ai nevoie de un cont.",
+      "SAVE": "Pentru a salva afaceri favorite ai nevoie de un cont.",
+      "REVIEW": "Pentru a lăsa o recenzie ai nevoie de un cont.",
+      "CREATE_BUSINESS": "Pentru a-ți înregistra afacerea ai nevoie de un cont.",
+      "MY_BUSINESSES": "Afacerile tale sunt disponibile după autentificare.",
+      "SAVED": "Afacerile salvate sunt disponibile după autentificare.",
+      "NOTIFICATIONS": "Notificările sunt disponibile după autentificare.",
+      "ACTION_HISTORY": "Istoricul activității este disponibil după autentificare.",
+      "SETTINGS": "Setările contului sunt disponibile după autentificare."
+    }
+  },
   "NAV": {
     "APPOINTMENTS": "Programări",
     "SERVICES": "Servicii",

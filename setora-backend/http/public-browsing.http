@@ -1,0 +1,54 @@
+@host = http://localhost:8080
+
+# all requests below are sent without a token (guest browsing)
+
+### list businesses (public, 200)
+GET {{host}}/api/businesses
+
+### business details (public, 200)
+GET {{host}}/api/businesses/1
+
+### business services (public, 200)
+GET {{host}}/api/businesses/1/services
+
+### business team (public, 200)
+GET {{host}}/api/businesses/1/employees
+
+### employee services (public, 200)
+GET {{host}}/api/employees/1/services
+
+### reviews (public, 200)
+GET {{host}}/api/reviews/1?page=0&size=5
+
+### review summary (public, 200)
+GET {{host}}/api/reviews/1/summary
+
+### categories (public, 200)
+GET {{host}}/api/businesses/categories
+
+### subscription plans (public, 200)
+GET {{host}}/api/subscriptions/plans
+
+### my businesses (needs login, 401)
+GET {{host}}/api/businesses/me
+
+### unreviewed bookings (needs login, 401)
+GET {{host}}/api/reviews/1/unreviewed-bookings
+
+### notifications (needs login, 401)
+GET {{host}}/api/notifications
+
+### action history (needs login, 401)
+GET {{host}}/api/action-history
+
+### create review (needs login, 401)
+POST {{host}}/api/reviews
+Content-Type: application/json
+
+{}
+
+### team by business id (public, 200)
+GET {{host}}/api/employees?businessId=1
+
+### services by business id (public, 200)
+GET {{host}}/api/services?businessId=1

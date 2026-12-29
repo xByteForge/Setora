@@ -81,6 +81,7 @@
   font-size: 15px;
   font-weight: 700;
   text-decoration: none;
+  font-family: inherit;
   cursor: pointer;
   box-sizing: border-box;
   transition:
