@@ -21,11 +21,6 @@
   },
   "NAV": {
     "APPOINTMENTS": "Appointments",
-    "SERVICES": "Services",
-    "EMPLOYEES": "Employees",
-    "CLIENTS": "Clients",
-    "LOCATIONS": "Locations",
-    "WORKING_HOURS": "Working hours",
     "SETTINGS": "Settings",
     "DISCOVER": "Discover",
     "BOOKINGS": "My bookings",
@@ -34,10 +29,6 @@
     "ACTION_HISTORY": "Activity history",
     "FINANCIALS": "Financials",
     "NOTIFICATIONS": "Notifications"
-  },
-  "HINT": {
-    "PHONE_BOOKINGS": "Phone bookings can be added directly to the calendar.",
-    "MANAGE_AVAILABILITY": "Manage availability"
   },
   "HEADER": {
     "SEARCH": "Search businesses, services...",

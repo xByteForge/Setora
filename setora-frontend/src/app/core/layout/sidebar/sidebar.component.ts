@@ -107,8 +107,6 @@ export class SidebarComponent {
     return `${u.firstName?.charAt(0) ?? ''}${u.lastName?.charAt(0) ?? ''}`.toUpperCase();
   });
 
-  readonly isOwner = computed(() => this.userService.role() === 'ADMIN');
-
   navItems: NavItem[] = [
     // Vizibile pentru orice utilizator logat
     {
@@ -149,38 +147,6 @@ export class SidebarComponent {
       iconClass: 'fa-solid fa-chart-line',
       roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
       requiresBusiness: true,
-    },
-
-    // Doar proprietarul (ADMIN)
-    {
-      path: '/services',
-      labelKey: 'NAV.SERVICES',
-      iconClass: 'fa-solid fa-briefcase',
-      roles: ['ADMIN'],
-    },
-    {
-      path: '/employees',
-      labelKey: 'NAV.EMPLOYEES',
-      iconClass: 'fa-solid fa-users',
-      roles: ['ADMIN'],
-    },
-    {
-      path: '/clients',
-      labelKey: 'NAV.CLIENTS',
-      iconClass: 'fa-regular fa-id-card',
-      roles: ['ADMIN'],
-    },
-    {
-      path: '/locations',
-      labelKey: 'NAV.LOCATIONS',
-      iconClass: 'fa-solid fa-location-dot',
-      roles: ['ADMIN'],
-    },
-    {
-      path: '/working-hours',
-      labelKey: 'NAV.WORKING_HOURS',
-      iconClass: 'fa-regular fa-clock',
-      roles: ['ADMIN'],
     },
   ];
 

@@ -64,13 +64,6 @@
     }
   </nav>
 
-  @if (isOwner()) {
-    <div class="sidebar-hint">
-      <p>{{ 'HINT.PHONE_BOOKINGS' | transloco }}</p>
-      <a routerLink="/working-hours">{{ 'HINT.MANAGE_AVAILABILITY' | transloco }}</a>
-    </div>
-  }
-
   <div class="sidebar-footer">
     <button type="button" class="theme-row" (click)="theme.toggleTheme()">
       <span>{{ 'MENU.THEME' | transloco }}</span>
