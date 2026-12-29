@@ -57,6 +57,13 @@ class PublicBrowsingTest extends AbstractTest {
         mockMvc.perform(get("/api/reviews/{id}/summary", businessId)).andExpect(status().isOk());
     }
 
+    // 404 instead of 401: the endpoint is reached without a token
+    @Test
+    void translateReview_noTokenUnknownReview_returnsNotFound() throws Exception {
+        mockMvc.perform(get("/api/reviews/{id}/translation", 999_999).param("lang", "en"))
+                .andExpect(status().isNotFound());
+    }
+
     @Test
     void getAllCategories_noToken_returnsOk() throws Exception {
         mockMvc.perform(get("/api/businesses/categories")).andExpect(status().isOk());

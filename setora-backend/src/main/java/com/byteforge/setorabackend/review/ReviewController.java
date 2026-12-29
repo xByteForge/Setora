@@ -5,6 +5,9 @@ import com.byteforge.setorabackend.common.PaginationParams;
 import com.byteforge.setorabackend.review.dtos.CreateReviewRequestDto;
 import com.byteforge.setorabackend.review.dtos.ReviewResponseDto;
 import com.byteforge.setorabackend.review.dtos.ReviewsSummary;
+import com.byteforge.setorabackend.review.translation.ReviewTranslationResponseDto;
+import com.byteforge.setorabackend.review.translation.ReviewTranslationService;
+import com.byteforge.setorabackend.translation.Language;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -24,6 +27,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class ReviewController {
 
     private final ReviewService reviewService;
+    private final ReviewTranslationService reviewTranslationService;
 
     // per user
     @GetMapping("/reviews/{businessId}/unreviewed-bookings")
@@ -41,6 +45,15 @@ public class ReviewController {
     @GetMapping("/reviews/{businessId}/summary")
     public ResponseEntity<@NonNull ReviewsSummary> getReviewSummary(@PathVariable int businessId) {
         return ResponseEntity.ok(reviewService.getReviewsSummary(businessId));
+    }
+
+    // lang: "ro" or "en", usually the language the user has selected in the app
+    @GetMapping("/reviews/{reviewId}/translation")
+    public ResponseEntity<@NonNull ReviewTranslationResponseDto> translateReview(
+            @PathVariable int reviewId, @RequestParam String lang) {
+        Language target = Language.fromCode(lang)
+                .orElseThrow(() -> new IllegalArgumentException("Unsupported language: " + lang));
+        return ResponseEntity.ok(reviewTranslationService.translate(reviewId, target));
     }
 
     @PostMapping("/reviews")

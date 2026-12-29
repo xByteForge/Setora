@@ -63,6 +63,9 @@ dependencies {
 	implementation 'org.liquibase:liquibase-core'
 	implementation 'org.springframework.boot:spring-boot-starter-liquibase'
 	implementation 'com.stripe:stripe-java:35.0.0'
+	implementation 'org.springframework.boot:spring-boot-starter-cache'
+	implementation 'com.github.ben-manes.caffeine:caffeine'
+	implementation 'com.deepl.api:deepl-java:1.10.1'
 }
 
 tasks.named('test') {

@@ -45,6 +45,7 @@ public class SecurityConfig {
         "/api/businesses/{businessId:\\d+}/employees/{employeeId:\\d+}",
         "/api/reviews/{businessId:\\d+}",
         "/api/reviews/{businessId:\\d+}/summary",
+        "/api/reviews/{reviewId:\\d+}/translation",
         "/api/services",
         "/api/services/types",
         "/api/employees",
