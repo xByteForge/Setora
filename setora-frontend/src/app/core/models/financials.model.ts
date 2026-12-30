@@ -33,7 +33,6 @@ export interface FinancialAppointmentDto {
   price: number;
   paymentMethod: PaymentMethod;
   clientNote: string | null;
-  isMock?: boolean;
 }
 
 export interface BusinessExpense {
@@ -41,10 +40,8 @@ export interface BusinessExpense {
   businessId: number;
   category: ExpenseCategory;
   description: string;
-  descriptionKey?: string;
   amount: number;
   date: string; // YYYY-MM-DD
-  isStarter?: boolean;
 }
 
 export interface CreateExpenseInput {
@@ -115,5 +112,13 @@ export interface FinancialDashboardData {
   paymentMethods: BreakdownRow[];
   expensesByCategory: ExpenseCategorySummary[];
   periodExpenses: BusinessExpense[];
-  hasOnlyStarterExpenses: boolean;
+}
+
+export interface ExpenseResponseDto {
+  id: number;
+  businessId: number;
+  category: ExpenseCategory;
+  description: string;
+  amount: number;
+  date: string;
 }

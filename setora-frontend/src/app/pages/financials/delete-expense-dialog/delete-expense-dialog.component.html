@@ -26,11 +26,7 @@
     @let exp = expense();
     <div class="summary">
       <strong>
-        {{
-          exp.descriptionKey
-            ? t(exp.descriptionKey)
-            : exp.description || t('FINANCIALS.EXPENSES.CATEGORIES.' + exp.category)
-        }}
+        {{ exp.description || t('FINANCIALS.EXPENSES.CATEGORIES.' + exp.category) }}
       </strong>
       <span>
         {{ t('FINANCIALS.EXPENSES.CATEGORIES.' + exp.category) }} · {{ formattedAmount() }}

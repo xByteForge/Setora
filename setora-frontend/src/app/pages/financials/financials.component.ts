@@ -5,12 +5,13 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoModule } from '@ngneat/transloco';
 import { LucidePlus, LucideRefreshCw, LucideTrash2 } from '@lucide/angular';
-import { catchError, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, of, switchMap } from 'rxjs';
 import { ModalComponent } from '../../core/layout/modal/modal.component';
 import {
   BreakdownRow,
@@ -82,7 +83,6 @@ export class FinancialsComponent {
   readonly selectedBusinessId = signal<'all' | number>('all');
   readonly period = signal<FinancialPeriod>('6m');
   readonly breakdownTab = signal<BreakdownTab>('services');
-  readonly includeDemoData = signal(true);
 
   readonly loadingBusinesses = signal(true);
   readonly loadingData = signal(false);
@@ -120,37 +120,12 @@ export class FinancialsComponent {
     return [selected];
   });
 
-  readonly mockAppointments = computed<FinancialAppointmentDto[]>(() => {
-    const ids = this.businesses().map((b) => b.id);
-    if (ids.length === 0) return [];
-    return this.financials.generateMockAppointments(ids);
-  });
-
-  readonly effectiveAppointments = computed<FinancialAppointmentDto[]>(() =>
-    this.includeDemoData()
-      ? [...this.appointments(), ...this.mockAppointments()]
-      : this.appointments(),
-  );
-
-  readonly mockExpenses = computed<BusinessExpense[]>(() => {
-    const ids = this.businesses().map((b) => b.id);
-    if (ids.length === 0) return [];
-    // Subscribe to dismissedMockIds so deleting a mock expense updates immediately
-    this.financials.dismissedMockIds();
-    return this.financials.generateMockExpenses(ids, this.effectiveAppointments());
-  });
-
-  readonly effectiveExpenses = computed<BusinessExpense[]>(() =>
-    this.includeDemoData()
-      ? [...this.financials.userExpenses(), ...this.mockExpenses()]
-      : this.financials.userExpenses(),
-  );
-
   readonly dashboard = computed(() => {
     const ids = new Set(this.activeBusinessIds());
+
     return this.financials.buildDashboard(
-      this.effectiveAppointments(),
-      this.effectiveExpenses(),
+      this.appointments(),
+      this.financials.userExpenses(),
       ids,
       this.period(),
     );
@@ -158,6 +133,7 @@ export class FinancialsComponent {
 
   readonly activeBreakdownRows = computed<BreakdownRow[]>(() => {
     const data = this.dashboard();
+
     switch (this.breakdownTab()) {
       case 'services':
         return data.topServices;
@@ -179,7 +155,7 @@ export class FinancialsComponent {
       const currentPeriod = this.period();
       this.refreshTick();
 
-      this.loadingBusinesses.set(this.businesses().length === 0);
+      this.loadingBusinesses.set(untracked(() => this.businesses().length === 0));
       this.loadingData.set(true);
       this.error.set(false);
 
@@ -190,19 +166,26 @@ export class FinancialsComponent {
             this.businesses.set(owned);
             this.loadingBusinesses.set(false);
 
-            const selected = this.selectedBusinessId();
+            const selected = untracked(() => this.selectedBusinessId());
+
             if (owned.length === 1) {
               this.selectedBusinessId.set(owned[0].id);
             } else if (selected !== 'all' && !owned.some((b) => b.id === selected)) {
               this.selectedBusinessId.set('all');
             }
 
-            if (owned.length === 0) {
-              return of([] as FinancialAppointmentDto[]);
-            }
+            const appointments$ =
+              owned.length === 0
+                ? of([] as FinancialAppointmentDto[])
+                : this.financials.loadAppointmentsForBusinesses(
+                    owned.map((b) => b.id),
+                    currentPeriod,
+                  );
 
-            const ids = owned.map((b) => b.id);
-            return this.financials.loadAppointmentsForBusinesses(ids, currentPeriod);
+            return forkJoin({
+              appointments: appointments$,
+              expenses: this.financials.loadExpenses(),
+            });
           }),
           catchError(() => {
             this.error.set(true);
@@ -211,9 +194,10 @@ export class FinancialsComponent {
             return of(null);
           }),
         )
-        .subscribe((appts) => {
-          if (appts === null) return;
-          this.appointments.set(appts);
+        .subscribe((result) => {
+          if (!result) return;
+
+          this.appointments.set(result.appointments);
           this.loadingData.set(false);
         });
 
@@ -224,12 +208,16 @@ export class FinancialsComponent {
   onBusinessSelect(event: Event): void {
     const target = event.target as HTMLSelectElement | null;
     if (!target) return;
+
     const rawValue = target.value;
+
     if (rawValue === 'all') {
       this.selectedBusinessId.set('all');
       return;
     }
+
     const id = Number(rawValue);
+
     if (Number.isFinite(id) && id > 0) {
       this.selectedBusinessId.set(id);
     }
@@ -242,10 +230,6 @@ export class FinancialsComponent {
 
   setBreakdownTab(tab: BreakdownTab): void {
     this.breakdownTab.set(tab);
-  }
-
-  toggleDemoData(): void {
-    this.includeDemoData.update((v) => !v);
   }
 
   refresh(): void {
@@ -266,6 +250,7 @@ export class FinancialsComponent {
       date: todayIso(),
       description: '',
     });
+
     this.expenseModalOpen.set(true);
   }
 
@@ -280,20 +265,26 @@ export class FinancialsComponent {
     }
 
     const raw = this.expenseForm.getRawValue();
+
     if (raw.amount === null || raw.amount <= 0) {
       return;
     }
 
-    this.financials.addExpense({
-      businessId: Number(raw.businessId),
-      category: raw.category,
-      amount: Number(raw.amount),
-      date: raw.date,
-      description: raw.description,
-    });
-
-    this.expenseModalOpen.set(false);
-    this.toast.show('FINANCIALS.EXPENSES.ADDED_TOAST');
+    this.financials
+      .addExpense({
+        businessId: Number(raw.businessId),
+        category: raw.category,
+        amount: Number(raw.amount),
+        date: raw.date,
+        description: raw.description,
+      })
+      .subscribe({
+        next: () => {
+          this.expenseModalOpen.set(false);
+          this.toast.show('FINANCIALS.EXPENSES.ADDED_TOAST');
+        },
+        error: () => this.error.set(true),
+      });
   }
 
   requestDeleteExpense(expense: BusinessExpense): void {
@@ -307,9 +298,14 @@ export class FinancialsComponent {
   confirmDeleteExpense(): void {
     const target = this.pendingDeleteExpense();
     if (!target) return;
-    this.financials.deleteExpense(target);
-    this.pendingDeleteExpense.set(null);
-    this.toast.show('FINANCIALS.EXPENSES.DELETED_TOAST', 'danger');
+
+    this.financials.deleteExpense(target).subscribe({
+      next: () => {
+        this.pendingDeleteExpense.set(null);
+        this.toast.show('FINANCIALS.EXPENSES.DELETED_TOAST', 'danger');
+      },
+      error: () => this.error.set(true),
+    });
   }
 
   businessNameOf(businessId: number): string {
@@ -333,6 +329,7 @@ export class FinancialsComponent {
     const formatted = new Intl.NumberFormat(this.locale(), {
       maximumFractionDigits: 0,
     }).format(Math.round(value));
+
     return `${formatted} RON`;
   }
 
@@ -345,10 +342,13 @@ export class FinancialsComponent {
 
   formatShortDate(isoDate: string): string {
     const parts = isoDate.split('-').map(Number);
+
     if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
       return isoDate;
     }
+
     const date = new Date(parts[0], parts[1] - 1, parts[2]);
+
     return new Intl.DateTimeFormat(this.locale(), {
       day: 'numeric',
       month: 'short',
