@@ -1,0 +1,71 @@
+<app-appointments-header
+  [summary]="summary()"
+  [showAddButton]="showAddButton()"
+  (addClicked)="openAddAppointment()"
+/>
+
+@if (isMobile()) {
+  <app-universal-search class="page-search" />
+}
+
+<app-appointment-filters [employees]="employees()" [(filters)]="filters" />
+
+<div class="calendar-layout" [class.calendar-layout--with-details]="selectedAppointment()">
+  @if (isMobile()) {
+    <app-appointment-agenda
+      [appointments]="visibleAppointments()"
+      [employees]="visibleEmployees()"
+      [timezone]="business().timezone"
+      [selectedId]="selectedId()"
+      (appointmentSelected)="selectedId.set($event)"
+      [(selectedDate)]="selectedDate"
+    />
+  } @else {
+    <app-appointment-calendar
+      [employees]="visibleEmployees()"
+      [appointments]="visibleAppointments()"
+      [timeRange]="filters().timeRange"
+      [timezone]="business().timezone"
+      [selectedId]="selectedId()"
+      (appointmentSelected)="selectedId.set($event)"
+      [(selectedDate)]="selectedDate"
+      [(view)]="view"
+    />
+  }
+
+  @if (selectedAppointment(); as appt) {
+    <app-appointment-details
+      [appointment]="appt"
+      [locationName]="locationLabel()"
+      [timezone]="business().timezone"
+      (closed)="closeDetails()"
+      (cancelRequested)="cancelAppointment($event)"
+    />
+  }
+</div>
+
+<!-- Dialog de adăugare -->
+@if (addOpen()) {
+  <app-appointment-form-dialog
+    [selectedDate]="selectedDate()"
+    (closed)="closeAddAppointment()"
+    (created)="onAppointmentCreated($event)"
+  />
+}
+
+<!-- Confirmare anulare -->
+@if (cancelTarget(); as appt) {
+  <app-cancel-appointment-dialog
+    [appointment]="appt"
+    [locationName]="locationLabel()"
+    [timezone]="business().timezone"
+    [busy]="cancelBusy()"
+    [failed]="cancelFailed()"
+    (closed)="closeCancel()"
+    (confirmed)="confirmCancel()"
+  />
+}
+
+@if (toast(); as key) {
+  <div class="toast" role="status">{{ key | transloco }}</div>
+}

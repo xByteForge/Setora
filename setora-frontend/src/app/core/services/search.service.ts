@@ -9,7 +9,7 @@ const MAX_PER_GROUP = 5;
 
 const PAGES: { labelKey: string; url: string; requiresBusiness?: boolean }[] = [
   { labelKey: 'NAV.DISCOVER', url: '/discover' },
-  { labelKey: 'NAV.APPOINTMENTS', url: '/appointments', requiresBusiness: true },
+  { labelKey: 'NAV.APPOINTMENTS', url: '/appointments' },
   { labelKey: 'NAV.MY_BUSINESSES', url: '/my-businesses' },
   { labelKey: 'NAV.ACTION_HISTORY', url: '/action-history' },
   { labelKey: 'NAV.FINANCIALS', url: '/financials', requiresBusiness: true },

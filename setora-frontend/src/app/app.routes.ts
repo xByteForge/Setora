@@ -114,7 +114,6 @@ export const routes: Routes = [
     children: [
       {
         path: 'appointments',
-        canActivate: [hasBusinessGuard],
         data: { breadcrumb: 'NAV.APPOINTMENTS' },
         loadComponent: () =>
           import('./pages/appointments/appointments.component').then(

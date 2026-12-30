@@ -1,0 +1,200 @@
+<article
+  class="appt-card"
+  [class.appt-card--upcoming]="appointment().state === 'upcoming'"
+  [class.appt-card--in-progress]="appointment().state === 'in_progress'"
+  [class.appt-card--completed]="appointment().state === 'completed'"
+  [class.appt-card--cancelled]="appointment().state === 'cancelled'"
+  [class.appt-card--unavailable]="appointment().state === 'unavailable'"
+  *transloco="let t"
+>
+  <header class="appt-card__header">
+    <div class="appt-card__date-tile" aria-hidden="true">
+      <span class="appt-card__date-month">{{ dateBadgeMonth() }}</span>
+      <span class="appt-card__date-day">{{ dateBadgeDay() }}</span>
+    </div>
+
+    <div class="appt-card__headline">
+      <div class="appt-card__badges">
+        <span class="status-pill" [attr.data-state]="appointment().state">
+          @if (appointment().state === 'in_progress') {
+            <span class="live-dot" aria-hidden="true"></span>
+          }
+          {{ t(statusLabelKey()) }}
+        </span>
+
+        @if (relativeTag(); as rel) {
+          <span class="relative-pill">{{ t(rel.key, rel.params) }}</span>
+        }
+      </div>
+
+      <h3 class="appt-card__service">{{ appointment().serviceName }}</h3>
+
+      <div class="appt-card__schedule">
+        <span class="schedule-piece">
+          <svg lucideCalendar [size]="14" aria-hidden="true"></svg>
+          <span>{{ formattedDate() }}</span>
+        </span>
+        <span class="schedule-sep" aria-hidden="true">·</span>
+        <span class="schedule-piece schedule-piece--time">
+          <svg lucideClock [size]="14" aria-hidden="true"></svg>
+          <span>{{ appointment().startTime }} – {{ appointment().endTime }}</span>
+        </span>
+        <span class="duration-pill">
+          {{ t('CLIENT_APPOINTMENTS.CARD.DURATION_MIN', { count: appointment().durationMinutes }) }}
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <div class="appt-card__business">
+    <a class="business-chip" [routerLink]="businessRoute()">
+      <div class="business-chip__avatar">
+        @if (appointment().business?.thumbnailUrl && !imageFailed()) {
+          <img
+            [src]="appointment().business!.thumbnailUrl!"
+            [alt]="appointment().business!.name"
+            loading="lazy"
+            (error)="onImageError()"
+          />
+        } @else {
+          <span class="business-chip__initials" aria-hidden="true">{{ businessInitials() }}</span>
+        }
+      </div>
+
+      <div class="business-chip__info">
+        <span class="business-chip__name">
+          {{
+            appointment().business?.name ||
+              t('CLIENT_APPOINTMENTS.CARD.BUSINESS_FALLBACK', { id: appointment().businessId })
+          }}
+        </span>
+        @if (appointment().business?.categoryName; as category) {
+          <span class="business-chip__category">{{ category }}</span>
+        }
+      </div>
+
+      <svg class="business-chip__arrow" lucideArrowUpRight [size]="16" aria-hidden="true"></svg>
+    </a>
+  </div>
+
+  <dl class="appt-card__meta">
+    <div class="meta-item">
+      <dt>
+        <svg lucideUser [size]="14" aria-hidden="true"></svg>
+        <span>{{ t('CLIENT_APPOINTMENTS.CARD.SPECIALIST') }}</span>
+      </dt>
+      <dd>{{ appointment().employeeName }}</dd>
+    </div>
+
+    <div class="meta-item">
+      <dt>
+        @if (isOnlinePayment()) {
+          <svg lucideCreditCard [size]="14" aria-hidden="true"></svg>
+        } @else {
+          <svg lucideBanknote [size]="14" aria-hidden="true"></svg>
+        }
+        <span>{{ t('CLIENT_APPOINTMENTS.CARD.PRICE') }}</span>
+      </dt>
+      <dd class="meta-price">
+        <span>{{ formattedPrice() }}</span>
+        @if (paymentMethodKey(); as methodKey) {
+          <span class="payment-method">{{ t(methodKey) }}</span>
+        }
+      </dd>
+    </div>
+
+    @if (locationLabel(); as location) {
+      <div class="meta-item meta-item--wide">
+        <dt>
+          <svg lucideMapPin [size]="14" aria-hidden="true"></svg>
+          <span>{{ t('CLIENT_APPOINTMENTS.CARD.LOCATION') }}</span>
+        </dt>
+        <dd>{{ location }}</dd>
+      </div>
+    }
+
+    @if (appointment().business?.phone; as phone) {
+      <div class="meta-item">
+        <dt>
+          <svg lucidePhone [size]="14" aria-hidden="true"></svg>
+          <span>{{ t('CLIENT_APPOINTMENTS.CARD.CONTACT') }}</span>
+        </dt>
+        <dd>
+          <a class="phone-link" [href]="'tel:' + phone">{{ phone }}</a>
+        </dd>
+      </div>
+    }
+  </dl>
+
+  @if (appointment().clientNote; as note) {
+    <div class="appt-card__note">
+      <svg lucideStickyNote [size]="15" aria-hidden="true"></svg>
+      <div class="appt-card__note-body">
+        <span class="appt-card__note-label">{{ t('CLIENT_APPOINTMENTS.CARD.YOUR_NOTE') }}</span>
+        <p class="appt-card__note-text">{{ note }}</p>
+      </div>
+    </div>
+  }
+
+  <footer class="appt-card__footer">
+    <div class="footer-left">
+      <a class="action-btn action-btn--ghost" [routerLink]="businessRoute()">
+        <span>
+          {{
+            appointment().state === 'upcoming' || appointment().state === 'in_progress'
+              ? t('CLIENT_APPOINTMENTS.ACTIONS.VIEW_BUSINESS')
+              : t('CLIENT_APPOINTMENTS.ACTIONS.BOOK_AGAIN')
+          }}
+        </span>
+        <svg lucideArrowUpRight [size]="15" aria-hidden="true"></svg>
+      </a>
+
+      @if (appointment().canEditNote) {
+        <button
+          type="button"
+          class="action-btn action-btn--secondary"
+          [disabled]="busy()"
+          (click)="editNoteRequested.emit(appointment())"
+        >
+          <svg lucidePencil [size]="14" aria-hidden="true"></svg>
+          <span>
+            {{
+              appointment().clientNote
+                ? t('CLIENT_APPOINTMENTS.ACTIONS.EDIT_NOTE')
+                : t('CLIENT_APPOINTMENTS.ACTIONS.ADD_NOTE')
+            }}
+          </span>
+        </button>
+      }
+
+      @if (appointment().canReview) {
+        <button
+          type="button"
+          class="action-btn action-btn--primary"
+          [disabled]="busy()"
+          (click)="reviewRequested.emit(appointment())"
+        >
+          <svg lucideStar [size]="14" aria-hidden="true"></svg>
+          <span>{{ t('CLIENT_APPOINTMENTS.ACTIONS.LEAVE_REVIEW') }}</span>
+        </button>
+      } @else if (appointment().reviewed) {
+        <span class="reviewed-badge">
+          <svg lucideCircleCheck [size]="14" aria-hidden="true"></svg>
+          <span>{{ t('CLIENT_APPOINTMENTS.CARD.REVIEWED') }}</span>
+        </span>
+      }
+    </div>
+
+    @if (appointment().canCancel) {
+      <button
+        type="button"
+        class="action-btn action-btn--danger"
+        [disabled]="busy()"
+        (click)="cancelRequested.emit(appointment())"
+      >
+        <svg lucideBan [size]="14" aria-hidden="true"></svg>
+        <span>{{ t('CLIENT_APPOINTMENTS.ACTIONS.CANCEL') }}</span>
+      </button>
+    }
+  </footer>
+</article>

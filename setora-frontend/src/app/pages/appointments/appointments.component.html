@@ -1,71 +1,516 @@
-<app-appointments-header
-  [summary]="summary()"
-  [showAddButton]="showAddButton()"
-  (addClicked)="openAddAppointment()"
-/>
+<section class="client-appointments" *transloco="let t">
+  <header class="page-head">
+    <div class="page-head__titles">
+      <h1>{{ t('CLIENT_APPOINTMENTS.TITLE') }}</h1>
+      <p class="subtitle">{{ t('CLIENT_APPOINTMENTS.SUBTITLE') }}</p>
+    </div>
 
-@if (isMobile()) {
-  <app-universal-search class="page-search" />
-}
+    <div class="page-head__actions">
+      <button
+        type="button"
+        class="btn btn--secondary"
+        [disabled]="loading()"
+        [attr.aria-label]="t('CLIENT_APPOINTMENTS.REFRESH')"
+        [attr.title]="t('CLIENT_APPOINTMENTS.REFRESH')"
+        (click)="refresh()"
+      >
+        <svg lucideRefreshCw [size]="16" [class.spin]="loading()" aria-hidden="true"></svg>
+        <span class="btn__label-desktop">{{ t('CLIENT_APPOINTMENTS.REFRESH') }}</span>
+      </button>
 
-<app-appointment-filters [employees]="employees()" [(filters)]="filters" />
+      <a class="btn btn--primary" routerLink="/discover">
+        <svg lucideCompass [size]="16" aria-hidden="true"></svg>
+        <span>{{ t('CLIENT_APPOINTMENTS.BOOK_NEW') }}</span>
+      </a>
+    </div>
+  </header>
 
-<div class="calendar-layout" [class.calendar-layout--with-details]="selectedAppointment()">
-  @if (isMobile()) {
-    <app-appointment-agenda
-      [appointments]="visibleAppointments()"
-      [employees]="visibleEmployees()"
-      [timezone]="business().timezone"
-      [selectedId]="selectedId()"
-      (appointmentSelected)="selectedId.set($event)"
-      [(selectedDate)]="selectedDate"
-    />
+  <!-- Summary KPI cards -->
+  <section class="summary-grid" [attr.aria-label]="t('CLIENT_APPOINTMENTS.SUMMARY.ARIA_LABEL')">
+    <button
+      type="button"
+      class="summary-card summary-card--upcoming"
+      [class.is-active]="activeTab() === 'upcoming'"
+      [attr.aria-pressed]="activeTab() === 'upcoming'"
+      (click)="setTab(activeTab() === 'upcoming' ? 'all' : 'upcoming')"
+    >
+      <span class="summary-card__icon" aria-hidden="true">
+        <svg lucideCalendarClock [size]="20"></svg>
+      </span>
+      <span class="summary-card__content">
+        <span class="summary-card__value">{{ upcomingCount() }}</span>
+        <span class="summary-card__label">{{ t('CLIENT_APPOINTMENTS.SUMMARY.UPCOMING') }}</span>
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="summary-card summary-card--completed"
+      [class.is-active]="activeTab() === 'past'"
+      [attr.aria-pressed]="activeTab() === 'past'"
+      (click)="setTab(activeTab() === 'past' ? 'all' : 'past')"
+    >
+      <span class="summary-card__icon" aria-hidden="true">
+        <svg lucideCalendarCheck [size]="20"></svg>
+      </span>
+      <span class="summary-card__content">
+        <span class="summary-card__value">{{ completedCount() }}</span>
+        <span class="summary-card__label">{{ t('CLIENT_APPOINTMENTS.SUMMARY.COMPLETED') }}</span>
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="summary-card summary-card--cancelled"
+      [class.is-active]="activeTab() === 'cancelled'"
+      [attr.aria-pressed]="activeTab() === 'cancelled'"
+      (click)="setTab(activeTab() === 'cancelled' ? 'all' : 'cancelled')"
+    >
+      <span class="summary-card__icon" aria-hidden="true">
+        <svg lucideCalendarX [size]="20"></svg>
+      </span>
+      <span class="summary-card__content">
+        <span class="summary-card__value">{{ cancelledCount() }}</span>
+        <span class="summary-card__label">{{ t('CLIENT_APPOINTMENTS.SUMMARY.CANCELLED') }}</span>
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="summary-card summary-card--total"
+      [class.is-active]="activeTab() === 'all'"
+      [attr.aria-pressed]="activeTab() === 'all'"
+      (click)="setTab('all')"
+    >
+      <span class="summary-card__icon" aria-hidden="true">
+        <svg lucideCalendar [size]="20"></svg>
+      </span>
+      <span class="summary-card__content">
+        <span class="summary-card__value">{{ totalCount() }}</span>
+        <span class="summary-card__label">{{ t('CLIENT_APPOINTMENTS.SUMMARY.TOTAL') }}</span>
+      </span>
+    </button>
+  </section>
+
+  <!-- Filters, Search & Sort Toolbar -->
+  <section class="toolbar-card" [attr.aria-label]="t('CLIENT_APPOINTMENTS.FILTERS.ARIA_LABEL')">
+    <div class="tabs-row" role="tablist" [attr.aria-label]="t('CLIENT_APPOINTMENTS.TABS.ARIA')">
+      <button
+        type="button"
+        role="tab"
+        class="tab-pill"
+        [class.is-on]="activeTab() === 'all'"
+        [attr.aria-selected]="activeTab() === 'all'"
+        (click)="setTab('all')"
+      >
+        <span>{{ t('CLIENT_APPOINTMENTS.TABS.ALL') }}</span>
+        <span class="tab-pill__count">{{ totalCount() }}</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="tab-pill"
+        [class.is-on]="activeTab() === 'upcoming'"
+        [attr.aria-selected]="activeTab() === 'upcoming'"
+        (click)="setTab('upcoming')"
+      >
+        <span>{{ t('CLIENT_APPOINTMENTS.TABS.UPCOMING') }}</span>
+        <span class="tab-pill__count">{{ upcomingCount() }}</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="tab-pill"
+        [class.is-on]="activeTab() === 'past'"
+        [attr.aria-selected]="activeTab() === 'past'"
+        (click)="setTab('past')"
+      >
+        <span>{{ t('CLIENT_APPOINTMENTS.TABS.PAST') }}</span>
+        <span class="tab-pill__count">{{ completedCount() }}</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="tab-pill tab-pill--cancelled"
+        [class.is-on]="activeTab() === 'cancelled'"
+        [attr.aria-selected]="activeTab() === 'cancelled'"
+        (click)="setTab('cancelled')"
+      >
+        <span>{{ t('CLIENT_APPOINTMENTS.TABS.CANCELLED') }}</span>
+        <span class="tab-pill__count">{{ cancelledCount() }}</span>
+      </button>
+    </div>
+
+    <div class="controls-row">
+      <div class="search-field">
+        <svg class="search-field__icon" lucideSearch [size]="16" aria-hidden="true"></svg>
+        <input
+          type="search"
+          class="search-field__input"
+          [value]="searchQuery()"
+          [placeholder]="t('CLIENT_APPOINTMENTS.FILTERS.SEARCH_PLACEHOLDER')"
+          [attr.aria-label]="t('CLIENT_APPOINTMENTS.FILTERS.SEARCH_PLACEHOLDER')"
+          (input)="onSearchInput($event)"
+        />
+        @if (searchQuery().length > 0) {
+          <button
+            type="button"
+            class="search-field__clear"
+            [attr.aria-label]="t('CLIENT_APPOINTMENTS.FILTERS.CLEAR_SEARCH')"
+            (click)="clearSearch()"
+          >
+            <svg lucideX [size]="15" aria-hidden="true"></svg>
+          </button>
+        }
+      </div>
+
+      <div class="select-group">
+        <label class="select-label" for="client-appt-lookback">
+          {{ t('CLIENT_APPOINTMENTS.FILTERS.LOOKBACK_LABEL') }}
+        </label>
+        <select
+          id="client-appt-lookback"
+          class="select-control"
+          [value]="lookback()"
+          (change)="onLookbackChange($event)"
+        >
+          @for (opt of lookbackOptions; track opt.value) {
+            <option [value]="opt.value" [selected]="opt.value === lookback()">
+              {{ t(opt.labelKey) }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="select-group">
+        <label class="select-label" for="client-appt-sort">
+          {{ t('CLIENT_APPOINTMENTS.FILTERS.SORT_LABEL') }}
+        </label>
+        <select
+          id="client-appt-sort"
+          class="select-control"
+          [value]="sortBy()"
+          (change)="onSortChange($event)"
+        >
+          @for (opt of sortOptions; track opt.value) {
+            <option [value]="opt.value" [selected]="opt.value === sortBy()">
+              {{ t(opt.labelKey) }}
+            </option>
+          }
+        </select>
+      </div>
+
+      @if (hasActiveFilters()) {
+        <button type="button" class="btn btn--reset" (click)="resetFilters()">
+          <svg lucideRotateCcw [size]="15" aria-hidden="true"></svg>
+          <span>{{ t('CLIENT_APPOINTMENTS.FILTERS.RESET') }}</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Main content area -->
+  @if (loading()) {
+    <div class="cards-grid" aria-busy="true">
+      @for (slot of skeletonSlots; track slot) {
+        <div class="skeleton-card">
+          <div class="skeleton-head">
+            <div class="skeleton skeleton--tile"></div>
+            <div class="skeleton-lines">
+              <div class="skeleton skeleton--pill"></div>
+              <div class="skeleton skeleton--title"></div>
+              <div class="skeleton skeleton--sub"></div>
+            </div>
+          </div>
+          <div class="skeleton skeleton--bar"></div>
+          <div class="skeleton-meta">
+            <div class="skeleton skeleton--sub"></div>
+            <div class="skeleton skeleton--sub"></div>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (error(); as errMsg) {
+    <div class="state-card state-card--error" role="alert">
+      <p class="state-card__title">{{ errMsg }}</p>
+      <button type="button" class="btn btn--secondary" (click)="refresh()">
+        <svg lucideRefreshCw [size]="15" aria-hidden="true"></svg>
+        <span>{{ t('CLIENT_APPOINTMENTS.RETRY') }}</span>
+      </button>
+    </div>
+  } @else if (appointments().length === 0) {
+    <div class="state-card">
+      <div class="state-card__icon" aria-hidden="true">
+        <svg lucideCalendarOff [size]="30"></svg>
+      </div>
+      <h2 class="state-card__title">{{ t('CLIENT_APPOINTMENTS.EMPTY.NO_APPOINTMENTS_TITLE') }}</h2>
+      <p class="state-card__text">
+        {{ t('CLIENT_APPOINTMENTS.EMPTY.NO_APPOINTMENTS_TEXT') }}
+      </p>
+      <div class="state-card__actions">
+        <a class="btn btn--primary" routerLink="/discover">
+          <svg lucideCompass [size]="16" aria-hidden="true"></svg>
+          <span>{{ t('CLIENT_APPOINTMENTS.BOOK_NEW') }}</span>
+        </a>
+        @if (lookback() !== 'all') {
+          <button type="button" class="btn btn--secondary" (click)="showAllHistory()">
+            {{ t('CLIENT_APPOINTMENTS.EMPTY.SHOW_ALL_HISTORY') }}
+          </button>
+        }
+      </div>
+    </div>
+  } @else if (filteredAppointments().length === 0) {
+    <div class="state-card">
+      <div class="state-card__icon" aria-hidden="true">
+        <svg lucideSearch [size]="28"></svg>
+      </div>
+      <h2 class="state-card__title">{{ t('CLIENT_APPOINTMENTS.EMPTY.NO_MATCHES_TITLE') }}</h2>
+      <p class="state-card__text">{{ t('CLIENT_APPOINTMENTS.EMPTY.NO_MATCHES_TEXT') }}</p>
+      <div class="state-card__actions">
+        <button type="button" class="btn btn--secondary" (click)="resetFilters()">
+          <svg lucideRotateCcw [size]="15" aria-hidden="true"></svg>
+          <span>{{ t('CLIENT_APPOINTMENTS.FILTERS.RESET') }}</span>
+        </button>
+      </div>
+    </div>
   } @else {
-    <app-appointment-calendar
-      [employees]="visibleEmployees()"
-      [appointments]="visibleAppointments()"
-      [timeRange]="filters().timeRange"
-      [timezone]="business().timezone"
-      [selectedId]="selectedId()"
-      (appointmentSelected)="selectedId.set($event)"
-      [(selectedDate)]="selectedDate"
-      [(view)]="view"
+    <div class="cards-grid" aria-live="polite">
+      @for (appt of pagedAppointments(); track appt.id) {
+        <app-client-appointment-card
+          [appointment]="appt"
+          [nowMs]="nowMs()"
+          [busy]="anyMutationBusy()"
+          (cancelRequested)="openCancelModal($event)"
+          (editNoteRequested)="openNoteModal($event)"
+          (reviewRequested)="openReviewModal($event)"
+        />
+      }
+    </div>
+
+    <app-pagination
+      [page]="safePage()"
+      [pageSize]="pageSize()"
+      [total]="filteredAppointments().length"
+      [pageSizes]="[6, 12, 24]"
+      rangeKey="CLIENT_APPOINTMENTS.PAGINATION_RANGE"
+      (pageChange)="setPage($event)"
+      (pageSizeChange)="setPageSize($event)"
     />
   }
 
-  @if (selectedAppointment(); as appt) {
-    <app-appointment-details
-      [appointment]="appt"
-      [locationName]="locationLabel()"
-      [timezone]="business().timezone"
-      (closed)="closeDetails()"
-      (cancelRequested)="cancelAppointment($event)"
-    />
+  <!-- Cancel Appointment Modal -->
+  @if (cancellingTarget(); as target) {
+    <app-modal
+      [title]="t('CLIENT_APPOINTMENTS.CANCEL_MODAL.TITLE')"
+      [closable]="!cancelBusy()"
+      (closed)="closeCancelModal()"
+    >
+      <div class="modal-content">
+        <p class="modal-lead">{{ t('CLIENT_APPOINTMENTS.CANCEL_MODAL.QUESTION') }}</p>
+
+        <div class="modal-summary">
+          <p class="modal-summary__service">{{ target.serviceName }}</p>
+          <p class="modal-summary__row">
+            {{
+              target.business?.name ||
+                t('CLIENT_APPOINTMENTS.CARD.BUSINESS_FALLBACK', { id: target.businessId })
+            }}
+          </p>
+          <p class="modal-summary__row">
+            {{ formatModalDate(target.date) }} · {{ target.startTime }} – {{ target.endTime }}
+          </p>
+          <p class="modal-summary__row">
+            {{ t('CLIENT_APPOINTMENTS.CARD.SPECIALIST') }}: {{ target.employeeName }}
+          </p>
+        </div>
+
+        <p class="modal-hint">{{ t('CLIENT_APPOINTMENTS.CANCEL_MODAL.HINT') }}</p>
+
+        @if (cancelError(); as err) {
+          <p class="modal-error" role="alert">{{ err }}</p>
+        }
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [disabled]="cancelBusy()"
+            (click)="closeCancelModal()"
+          >
+            {{ t('CLIENT_APPOINTMENTS.CANCEL_MODAL.KEEP') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn--danger"
+            [disabled]="cancelBusy()"
+            (click)="confirmCancel()"
+          >
+            {{
+              cancelBusy()
+                ? t('CLIENT_APPOINTMENTS.CANCEL_MODAL.CANCELLING')
+                : t('CLIENT_APPOINTMENTS.CANCEL_MODAL.CONFIRM')
+            }}
+          </button>
+        </div>
+      </div>
+    </app-modal>
   }
-</div>
 
-<!-- Dialog de adăugare -->
-@if (addOpen()) {
-  <app-appointment-form-dialog
-    [selectedDate]="selectedDate()"
-    (closed)="closeAddAppointment()"
-    (created)="onAppointmentCreated($event)"
-  />
-}
+  <!-- Edit Client Note Modal -->
+  @if (noteTarget(); as target) {
+    <app-modal
+      [title]="
+        target.clientNote
+          ? t('CLIENT_APPOINTMENTS.NOTE_MODAL.EDIT_TITLE')
+          : t('CLIENT_APPOINTMENTS.NOTE_MODAL.ADD_TITLE')
+      "
+      [closable]="!noteBusy()"
+      (closed)="closeNoteModal()"
+    >
+      <form class="modal-content" (submit)="$event.preventDefault(); saveNote()" novalidate>
+        <div class="modal-summary">
+          <p class="modal-summary__service">{{ target.serviceName }}</p>
+          <p class="modal-summary__row">
+            {{ formatModalDate(target.date) }} · {{ target.startTime }} – {{ target.endTime }}
+          </p>
+        </div>
 
-<!-- Confirmare anulare -->
-@if (cancelTarget(); as appt) {
-  <app-cancel-appointment-dialog
-    [appointment]="appt"
-    [locationName]="locationLabel()"
-    [timezone]="business().timezone"
-    [busy]="cancelBusy()"
-    [failed]="cancelFailed()"
-    (closed)="closeCancel()"
-    (confirmed)="confirmCancel()"
-  />
-}
+        <div class="field-block">
+          <label class="field-label" for="client-appointment-note-input">
+            {{ t('CLIENT_APPOINTMENTS.NOTE_MODAL.LABEL') }}
+          </label>
+          <textarea
+            id="client-appointment-note-input"
+            class="field-textarea"
+            rows="4"
+            [maxLength]="maxNoteLength"
+            [value]="noteDraft()"
+            [placeholder]="t('CLIENT_APPOINTMENTS.NOTE_MODAL.PLACEHOLDER')"
+            (input)="onNoteInput($event)"
+          ></textarea>
+          <span class="field-counter">{{ noteDraft().length }} / {{ maxNoteLength }}</span>
+        </div>
 
-@if (toast(); as key) {
-  <div class="toast" role="status">{{ key | transloco }}</div>
-}
+        @if (noteError(); as err) {
+          <p class="modal-error" role="alert">{{ err }}</p>
+        }
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [disabled]="noteBusy()"
+            (click)="closeNoteModal()"
+          >
+            {{ t('SETTINGS.COMMON.CANCEL') }}
+          </button>
+          <button type="submit" class="btn btn--primary" [disabled]="noteBusy() || noteUnchanged()">
+            {{
+              noteBusy()
+                ? t('CLIENT_APPOINTMENTS.NOTE_MODAL.SAVING')
+                : t('CLIENT_APPOINTMENTS.NOTE_MODAL.SAVE')
+            }}
+          </button>
+        </div>
+      </form>
+    </app-modal>
+  }
+
+  <!-- Leave a Review Modal -->
+  @if (reviewTarget(); as target) {
+    <app-modal
+      [title]="t('CLIENT_APPOINTMENTS.REVIEW_MODAL.TITLE')"
+      [closable]="!reviewBusy()"
+      (closed)="closeReviewModal()"
+    >
+      <form class="modal-content" (submit)="$event.preventDefault(); submitReview()" novalidate>
+        <div class="modal-summary">
+          <p class="modal-summary__service">{{ target.serviceName }}</p>
+          <p class="modal-summary__row">
+            {{
+              target.business?.name ||
+                t('CLIENT_APPOINTMENTS.CARD.BUSINESS_FALLBACK', { id: target.businessId })
+            }}
+            · {{ formatModalDate(target.date) }}
+          </p>
+        </div>
+
+        <div class="field-block">
+          <span class="field-label">{{ t('CLIENT_APPOINTMENTS.REVIEW_MODAL.RATING_LABEL') }}</span>
+          <div
+            class="star-picker"
+            role="radiogroup"
+            [attr.aria-label]="t('CLIENT_APPOINTMENTS.REVIEW_MODAL.RATING_LABEL')"
+            (mouseleave)="reviewHover.set(0)"
+          >
+            @for (star of starSlots; track star) {
+              <button
+                type="button"
+                role="radio"
+                class="star-btn"
+                [class.is-lit]="star <= (reviewHover() || reviewRating())"
+                [attr.tabindex]="
+                  reviewRating() === star || (reviewRating() === 0 && star === 1) ? 0 : -1
+                "
+                [attr.aria-checked]="reviewRating() === star"
+                [attr.aria-label]="t('CLIENT_APPOINTMENTS.REVIEW_MODAL.STAR_ARIA', { count: star })"
+                (mouseenter)="reviewHover.set(star)"
+                (focus)="reviewHover.set(star)"
+                (blur)="reviewHover.set(0)"
+                (keydown)="onStarKeydown($event, star)"
+                (click)="setReviewRating(star)"
+              >
+                <svg lucideStar [size]="26" aria-hidden="true"></svg>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label class="field-label" for="client-appointment-review-comment">
+            {{ t('CLIENT_APPOINTMENTS.REVIEW_MODAL.COMMENT_LABEL') }}
+          </label>
+          <textarea
+            id="client-appointment-review-comment"
+            class="field-textarea"
+            rows="4"
+            [maxLength]="maxReviewLength"
+            [value]="reviewComment()"
+            [placeholder]="t('CLIENT_APPOINTMENTS.REVIEW_MODAL.COMMENT_PLACEHOLDER')"
+            (input)="onReviewCommentInput($event)"
+          ></textarea>
+          <span class="field-counter">{{ reviewComment().length }} / {{ maxReviewLength }}</span>
+        </div>
+
+        @if (reviewError(); as err) {
+          <p class="modal-error" role="alert">{{ err }}</p>
+        }
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [disabled]="reviewBusy()"
+            (click)="closeReviewModal()"
+          >
+            {{ t('SETTINGS.COMMON.CANCEL') }}
+          </button>
+          <button
+            type="submit"
+            class="btn btn--primary"
+            [disabled]="reviewBusy() || reviewRating() < 1"
+          >
+            {{
+              reviewBusy()
+                ? t('CLIENT_APPOINTMENTS.REVIEW_MODAL.SUBMITTING')
+                : t('CLIENT_APPOINTMENTS.REVIEW_MODAL.SUBMIT')
+            }}
+          </button>
+        </div>
+      </form>
+    </app-modal>
+  }
+</section>

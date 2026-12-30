@@ -120,7 +120,6 @@ export class SidebarComponent {
       labelKey: 'NAV.APPOINTMENTS',
       iconClass: 'fa-regular fa-calendar',
       roles: ['ADMIN', 'EMPLOYEE', 'CLIENT'],
-      requiresBusiness: true,
     },
     {
       path: '/my-businesses',

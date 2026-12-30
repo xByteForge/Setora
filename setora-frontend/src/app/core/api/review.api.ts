@@ -102,9 +102,16 @@ export class ReviewApi {
 
   /** GET /api/reviews/{businessId}/unreviewed-bookings. */
   getUnreviewedBookings(businessId: number): Observable<ReviewableBooking[]> {
-    return this.http
-      .get<ReviewableBooking[]>(`${this.base}/reviews/${businessId}/unreviewed-bookings`)
-      .pipe(catchError(() => of([] as ReviewableBooking[])));
+    return this.getUnreviewedBookingsStrict(businessId).pipe(
+      catchError(() => of([] as ReviewableBooking[])),
+    );
+  }
+
+  /** GET /api/reviews/{businessId}/unreviewed-bookings without swallowing errors. */
+  getUnreviewedBookingsStrict(businessId: number): Observable<ReviewableBooking[]> {
+    return this.http.get<ReviewableBooking[]>(
+      `${this.base}/reviews/${businessId}/unreviewed-bookings`,
+    );
   }
 
   /** POST /api/reviews */

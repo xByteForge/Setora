@@ -8,7 +8,20 @@
   font-family: Arimo, Arial, Helvetica, sans-serif;
 }
 
+@media (max-width: 900px) {
+  :host {
+    position: fixed;
+    top: 72px;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    max-width: 380px;
+    margin-left: auto;
+  }
+}
+
 .panel {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 12px;

@@ -2,6 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   font-family: Arimo, Arial, Helvetica, sans-serif;
   color: var(--ink);
 }
@@ -23,6 +26,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+}
+
+.results > * {
+  min-width: 0;
 }
 
 .results--panel {

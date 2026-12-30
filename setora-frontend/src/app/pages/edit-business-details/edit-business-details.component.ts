@@ -28,7 +28,7 @@ import { BusinessDiscoveryService } from '../../core/services/business-discovery
 import { BusinessService } from '../../core/services/business.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BusinessRegistrationComponent } from '../business-registration/business-registration.component';
-import { AppointmentsComponent } from '../appointments/appointments.component';
+import { BusinessAppointmentsComponent } from '../appointments/business-appointments.component';
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessEmployeesComponent } from './business-employees/business-employees.component';
 import { BusinessTransferComponent } from './business-transfer/business-transfer.component';
@@ -99,7 +99,7 @@ const VALID_TABS: readonly EditBusinessTab[] = [
     LucideUsers,
     LucideArrowRightLeft,
     BusinessRegistrationComponent,
-    AppointmentsComponent,
+    BusinessAppointmentsComponent,
     BusinessServicesComponent,
     BusinessEmployeesComponent,
     BusinessTransferComponent,
