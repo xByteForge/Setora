@@ -53,6 +53,7 @@ import com.byteforge.setorabackend.serviceItem.repository.ServiceItemRepository;
 import com.byteforge.setorabackend.serviceItem.repository.ServiceTypeRepository;
 import com.byteforge.setorabackend.user.User;
 import com.byteforge.setorabackend.user.UserRepository;
+import com.byteforge.setorabackend.user.UserRole;
 import com.byteforge.setorabackend.user.UserService;
 import com.byteforge.setorabackend.user.dtos.CreateUserRequestDto;
 import com.byteforge.setorabackend.user.dtos.UserResponseDto;
@@ -148,6 +149,8 @@ public class DataSeeder implements CommandLineRunner {
 
     private static final List<String> ADDRESSES = List.of(
             "Str. Memorandumului", "Calea Victoriei", "Str. Republicii", "Str. Nicolae Balcescu", "Piata Unirii");
+
+    private static final List<String> POSTAL_CODES = List.of("400114", "010061", "500030", "550159", "300085");
 
     private static final double[][] COORDINATES = {
         {46.7694, 23.5899},
@@ -592,6 +595,7 @@ public class DataSeeder implements CommandLineRunner {
         int streetNumber = 10 + (index % BUSINESSES_PER_LOCATION) * 3;
 
         business.setOwner(owner);
+        owner.setRole(UserRole.ADMIN);
         business.setCategory(category);
         business.setName(name);
         business.setEmail("contact" + businessNumber + "@setora.test");
@@ -601,6 +605,8 @@ public class DataSeeder implements CommandLineRunner {
         business.setLocation(new Location(
                 LOCATIONS.get(locationIndex),
                 ADDRESSES.get(locationIndex) + " " + streetNumber,
+                POSTAL_CODES.get(locationIndex),
+                "RO",
                 COORDINATES[locationIndex][0],
                 COORDINATES[locationIndex][1]));
 

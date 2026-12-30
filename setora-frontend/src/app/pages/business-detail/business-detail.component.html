@@ -13,7 +13,7 @@
 
   <div class="layout">
     <div class="main">
-      <app-business-services [services]="services()" (choose)="selectedService.set($event)" />
+      <app-business-services [services]="services()" (choose)="onChooseService($event)" />
 
       <app-business-team [members]="team()" (viewServices)="openEmployee($event)" />
 

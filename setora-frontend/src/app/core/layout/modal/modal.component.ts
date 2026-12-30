@@ -56,12 +56,19 @@ const FOCUSABLE_SELECTOR = [
   `,
   styles: [
     `
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
       :host {
         position: fixed;
         inset: 0;
         z-index: 300;
-        display: grid;
-        place-items: center;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         padding: 16px;
         font-family: Arimo, Arial, Helvetica, sans-serif;
       }
@@ -73,7 +80,9 @@ const FOCUSABLE_SELECTOR = [
       .dialog {
         position: relative;
         width: min(560px, 100%);
+        max-width: 100%;
         max-height: min(85vh, 760px);
+        min-width: 0;
         display: flex;
         flex-direction: column;
         background: var(--paper);

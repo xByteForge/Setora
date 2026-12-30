@@ -6,6 +6,7 @@ export type RegistrationStatus = 'pending' | 'success' | 'failed';
 export type BusinessOperationMode = 'register' | 'edit';
 
 export interface RegisteredBusinessSummary {
+  id?: number | null;
   name: string;
   slug: string;
   address: string; // ex: "Bd. Dacia 34, Bucuresti, Romania"
@@ -35,6 +36,11 @@ export class BusinessRegistrationStatusComponent {
 
   // TODO: cand exista pagina publica a businessului (business/:slug), VIEW_PROFILE trebuie sa duca acolo
   readonly discoverRoute = '/discover';
+
+  readonly profileRoute = computed(() => {
+    const id = this.business()?.id;
+    return id != null ? ['/business', id] : this.discoverRoute;
+  });
 
   readonly keyPrefix = computed(() =>
     this.mode() === 'edit' ? 'EDIT_BUSINESS.STATUS.' : 'BUSINESS_REGISTRATION.STATUS.',

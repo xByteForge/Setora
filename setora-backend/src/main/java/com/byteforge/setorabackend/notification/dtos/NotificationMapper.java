@@ -13,6 +13,7 @@ public final class NotificationMapper {
                 notification.getTitle(),
                 notification.getBody(),
                 notification.getCreatedAt(),
-                notification.isRead());
+                notification.isRead(),
+                notification.getReferenceId());
     }
 }

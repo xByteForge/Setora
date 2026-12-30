@@ -7,18 +7,19 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TranslocoModule } from '@ngneat/transloco';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { LucideRotateCcw, LucideStar } from '@lucide/angular';
 import { catchError, EMPTY, map, Subject, switchMap, tap } from 'rxjs';
 import { ActionHistoryApi } from '../../core/api/action-history.api';
 import {
   ActionHistoryItem,
   ActionHistoryPage,
+  FILTER_STYLE,
   FILTER_TYPES,
   ResolvedStyle,
   styleFor,
-  TYPE_STYLE,
+  typesOf,
 } from '../../core/ui-models/action-history.model';
 import { ActionIconComponent } from './action-icon/action-icon.component';
 
@@ -81,6 +82,14 @@ function buildDetails(p: Record<string, unknown>): DetailRow[] {
   const business = text(p['businessName']);
   if (business)
     rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.BUSINESS', value: business, kind: 'text' });
+
+  const fromUser = text(p['fromUserName']);
+  if (fromUser)
+    rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.OWNER', value: fromUser, kind: 'text' });
+
+  const toUser = text(p['toUserName']);
+  if (toUser)
+    rows.push({ labelKey: 'ACTION_HISTORY.DETAILS.NEW_OWNER', value: toUser, kind: 'text' });
 
   const price = num(p['price']);
   if (price !== null)
@@ -145,9 +154,13 @@ function groupByDay(items: ActionHistoryItem[]): DayGroup[] {
 export class ActionHistoryComponent {
   private readonly api = inject(ActionHistoryApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly transloco = inject(TranslocoService);
+  protected readonly activeLang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
 
   readonly filterTypes = FILTER_TYPES;
-  readonly typeStyle = TYPE_STYLE;
+  readonly typeStyle = FILTER_STYLE;
   readonly starSlots = [1, 2, 3, 4, 5];
 
   readonly items = signal<ActionHistoryItem[]>([]);
@@ -225,6 +238,11 @@ export class ActionHistoryComponent {
       }
       case 'BUSINESS_CREATED':
         return text(p['name']) ?? item.title;
+      case 'BUSINESS_TRANSFER_REQUESTED':
+      case 'BUSINESS_TRANSFER_ACCEPTED':
+      case 'BUSINESS_TRANSFER_DECLINED':
+      case 'BUSINESS_TRANSFER_CANCELLED':
+        return text(p['businessName']) ?? item.title;
       default:
         return item.title;
     }
@@ -275,6 +293,6 @@ export class ActionHistoryComponent {
   }
 
   private activeTypes(): string[] {
-    return [...this.selected()];
+    return [...this.selected()].flatMap(typesOf);
   }
 }

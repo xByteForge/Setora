@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@ngneat/transloco';
 import { AuthService } from '../../core/services/auth.service';
+import { AuthPromptService } from '../../core/services/auth-prompt.service';
 import { LanguageService } from '../../core/services/language.service';
 import {
   BillingCycle,
@@ -41,6 +42,7 @@ import {
 })
 export class LandingComponent {
   readonly auth = inject(AuthService);
+  private readonly authPrompt = inject(AuthPromptService);
   private readonly language = inject(LanguageService);
 
   readonly plans = SUBSCRIPTION_PLANS;
@@ -65,6 +67,10 @@ export class LandingComponent {
     { labelKey: 'LANDING.FEATURES.DAY_THU', num: '10', active: false },
     { labelKey: 'LANDING.FEATURES.DAY_FRI', num: '11', active: false },
   ] as const;
+
+  openCreateBusinessPrompt(): void {
+    this.authPrompt.require('AUTH_PROMPT.REASON.CREATE_BUSINESS', '/register-business');
+  }
 
   setBillingCycle(cycle: BillingCycle): void {
     this.billingCycle.set(cycle);

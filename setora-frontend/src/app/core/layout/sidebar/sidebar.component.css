@@ -122,38 +122,6 @@
   outline-offset: 2px;
 }
 
-/* Hint card */
-.sidebar .sidebar-hint {
-  margin-top: 16px;
-  padding: 12px 14px;
-  background-color: var(--canvas, #f5f8f7);
-  border: 1px solid var(--border-color, #dce5e1);
-  border-radius: 8px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text-secondary, #5b6b67);
-}
-
-.sidebar .sidebar-hint i {
-  font-size: 14px;
-}
-
-.sidebar .sidebar-hint p {
-  margin: 6px 0 0;
-}
-
-.sidebar .sidebar-hint a {
-  display: block;
-  margin-top: 8px;
-  color: var(--accessible-green, #064e43);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.sidebar .sidebar-hint a:hover {
-  text-decoration: underline;
-}
-
 /* Footer: theme, settings, logout, user */
 .sidebar .sidebar-footer {
   margin-top: auto;
@@ -284,9 +252,8 @@
     visibility: visible;
   }
 
-  /* în design sertarul nu are logo și card de hint */
-  .sidebar .sidebar-header,
-  .sidebar .sidebar-hint {
+  /* în design sertarul nu are logo */
+  .sidebar .sidebar-header {
     display: none;
   }
 
@@ -350,4 +317,59 @@
   .sidebar {
     transition: none;
   }
+}
+
+/* Guest: locked entries open the sign-in prompt */
+.sidebar .nav-link.nav-link--locked {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar .nav-link .nav-lock {
+  width: auto;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.sidebar .guest-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color, #dce5e1);
+}
+
+.sidebar .guest-btn {
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sidebar .guest-btn--outline {
+  color: var(--ink, #000000);
+  border-color: var(--control-border, #dce5e1);
+}
+
+.sidebar .guest-btn--outline:hover {
+  background-color: var(--mint-wash, #e8f8f3);
+}
+
+.sidebar .guest-btn--primary {
+  background: var(--brand-mint);
+  border-color: var(--brand-mint);
+  color: #052e27;
+}
+
+.sidebar .guest-btn--primary:hover {
+  background: var(--brand-mint-hover);
+  border-color: var(--brand-mint-hover);
 }

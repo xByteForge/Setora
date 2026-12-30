@@ -14,18 +14,23 @@ public enum NotificationKind {
     BOOKING_UPDATED("Booking updated", false),
     REVIEW_RECEIVED("Review received", false),
     EMPLOYMENT_CHANGED("Employment changed", false),
-    REFUND_RECEIVED("Refund received", true);
+    REFUND_RECEIVED("Refund received", true),
+    BUSINESS_TRANSFER("Business transfer", true);
 
     // only these actions are relevant for notifications
     // TODO map a future reschedule ("moved") action here
-    private static final Map<ActionType, NotificationKind> BY_ACTION = Map.of(
-            ActionType.APPOINTMENT_CREATED, BOOKING_CONFIRMED,
-            ActionType.APPOINTMENT_CANCELLED, BOOKING_CANCELLED,
-            ActionType.APPOINTMENT_UPDATED, BOOKING_UPDATED,
-            ActionType.REVIEW_CREATED, REVIEW_RECEIVED,
-            ActionType.EMPLOYEE_ADDED, EMPLOYMENT_CHANGED,
-            ActionType.EMPLOYEE_REMOVED, EMPLOYMENT_CHANGED,
-            ActionType.REFUND_ISSUED, REFUND_RECEIVED);
+    private static final Map<ActionType, NotificationKind> BY_ACTION = Map.ofEntries(
+            Map.entry(ActionType.APPOINTMENT_CREATED, BOOKING_CONFIRMED),
+            Map.entry(ActionType.APPOINTMENT_CANCELLED, BOOKING_CANCELLED),
+            Map.entry(ActionType.APPOINTMENT_UPDATED, BOOKING_UPDATED),
+            Map.entry(ActionType.REVIEW_CREATED, REVIEW_RECEIVED),
+            Map.entry(ActionType.EMPLOYEE_ADDED, EMPLOYMENT_CHANGED),
+            Map.entry(ActionType.EMPLOYEE_REMOVED, EMPLOYMENT_CHANGED),
+            Map.entry(ActionType.REFUND_ISSUED, REFUND_RECEIVED),
+            Map.entry(ActionType.BUSINESS_TRANSFER_REQUESTED, BUSINESS_TRANSFER),
+            Map.entry(ActionType.BUSINESS_TRANSFER_ACCEPTED, BUSINESS_TRANSFER),
+            Map.entry(ActionType.BUSINESS_TRANSFER_DECLINED, BUSINESS_TRANSFER),
+            Map.entry(ActionType.BUSINESS_TRANSFER_CANCELLED, BUSINESS_TRANSFER));
 
     private final String title;
 

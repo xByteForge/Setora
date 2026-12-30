@@ -139,10 +139,6 @@
   }
 }
 
-.page-search {
-  display: none;
-}
-
 /* Summary KPI Strip */
 .summary-grid {
   display: grid;
@@ -712,12 +708,6 @@
 }
 
 @media (max-width: 900px) {
-  .page-search {
-    display: block;
-    width: 100%;
-    max-width: 420px;
-  }
-
   .summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -764,8 +754,8 @@
   }
 
   .select-group {
-    flex: 1 1 calc(50% - 6px);
-    min-width: 140px;
+    flex: 1 1 100%;
+    min-width: 0;
   }
 
   .btn--reset {

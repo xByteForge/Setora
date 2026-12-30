@@ -13,7 +13,6 @@ import {
 } from '../../core/services/client-appointments.service';
 import { User } from '../../core/models/user.model';
 import { NotificationService } from '../../core/services/notifcations.service';
-import { SearchService } from '../../core/services/search.service';
 import { ToastService } from '../../core/services/toast.service';
 import { UserService } from '../../core/services/user.service';
 import { NotificationItem } from '../../core/ui-models/notifications.model';
@@ -239,12 +238,6 @@ describe('AppointmentsComponent (client perspective)', () => {
           provide: ToastService,
           useValue: {
             show: toastShowMock,
-          },
-        },
-        {
-          provide: SearchService,
-          useValue: {
-            search: () => [],
           },
         },
       ],

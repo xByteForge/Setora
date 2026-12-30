@@ -24,7 +24,8 @@ class LiveNotificationPusherTest {
             "Booking confirmed",
             "Your booking is confirmed.",
             Instant.now(),
-            false);
+            false,
+            null);
 
     @Mock
     private SimpMessagingTemplate messagingTemplate;

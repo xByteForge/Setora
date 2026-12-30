@@ -10,9 +10,16 @@ import { CatalogService } from './core/services/catalog.service';
 import { AuthService } from './core/services/auth.service';
 import { ToastComponent } from './core/layout/toast/toast.component';
 import { LanguageService } from './core/services/language.service';
+import { AuthPromptModalComponent } from './core/layout/auth-prompt-modal/auth-prompt-modal.component';
 
 @Component({
-  imports: [RouterOutlet, SidebarComponent, TopbarComponent, ToastComponent],
+  imports: [
+    RouterOutlet,
+    SidebarComponent,
+    TopbarComponent,
+    ToastComponent,
+    AuthPromptModalComponent,
+  ],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -41,6 +48,7 @@ export class App {
 
   protected readonly hideSidebar = computed(() => Boolean(this.routeData()['hideSidebar']));
   protected readonly isLanding = computed(() => Boolean(this.routeData()['isLanding']));
+  protected readonly isPublicBrowsing = computed(() => Boolean(this.routeData()['publicBrowsing']));
   protected readonly topbarBackUrl = computed(
     () => (this.routeData()['topbarBackUrl'] as string | undefined) ?? null,
   );

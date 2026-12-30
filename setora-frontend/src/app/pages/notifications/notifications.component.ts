@@ -8,17 +8,20 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TranslocoModule } from '@ngneat/transloco';
-import { LucideCheck } from '@lucide/angular';
+import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
+import { Router } from '@angular/router';
+import { LucideArrowRight, LucideCheck } from '@lucide/angular';
 import { finalize } from 'rxjs';
 import { NotificationIconComponent } from '../../core/layout/notification-icon/notification-icon.component';
 import { NotificationApi } from '../../core/api/notifications.api';
 import { NotificationService } from '../../core/services/notifcations.service';
 import {
+  linkFor,
   NotificationItem,
   NotificationPage,
   PAGE_SIZE,
 } from '../../core/ui-models/notifications.model';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 interface DayGroup {
   key: string;
@@ -54,7 +57,7 @@ function groupByDay(items: NotificationItem[], now = new Date()): DayGroup[] {
 @Component({
   selector: 'app-notifications',
   standalone: true,
-  imports: [TranslocoModule, DatePipe, LucideCheck, NotificationIconComponent],
+  imports: [TranslocoModule, DatePipe, LucideArrowRight, LucideCheck, NotificationIconComponent],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +66,13 @@ export class NotificationsComponent {
   private readonly api = inject(NotificationApi);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly transloco = inject(TranslocoService);
+  protected readonly activeLang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
+  private readonly router = inject(Router);
+
+  readonly linkFor = linkFor;
 
   readonly items = signal<NotificationItem[]>([]);
   readonly page = signal<NotificationPage | null>(null);
@@ -103,6 +113,15 @@ export class NotificationsComponent {
           this.items.update((list) => list.map((n) => (n.id === updated.id ? updated : n))),
         error: () => this.markFailed.set(true),
       });
+  }
+
+  open(item: NotificationItem): void {
+    const link = linkFor(item);
+    if (!link) return;
+
+    // fără takeUntilDestroyed: cererea trebuie să termine și după ce pagina se închide
+    if (!item.read) this.notifications.markRead(item).subscribe();
+    void this.router.navigateByUrl(link);
   }
 
   loadMore(): void {

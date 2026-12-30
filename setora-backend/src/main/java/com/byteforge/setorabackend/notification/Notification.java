@@ -44,4 +44,8 @@ public class Notification {
 
     @Column(name = "is_read", nullable = false)
     private boolean read = false;
+
+    // id of the object the notification is about (e.g. a business transfer), so the app can open it; null if none
+    @Column(name = "reference_id")
+    private Long referenceId;
 }

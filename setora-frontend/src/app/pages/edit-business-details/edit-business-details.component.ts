@@ -15,6 +15,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoModule, TranslocoService } from '@ngneat/transloco';
 import { distinctUntilChanged, forkJoin, map, of, switchMap, tap, timer } from 'rxjs';
 import {
+  LucideArrowRightLeft,
   LucideBriefcase,
   LucideCalendar,
   LucideEye,
@@ -23,7 +24,6 @@ import {
   LucideTrash,
   LucideUsers,
 } from '@lucide/angular';
-import { Business } from '../../core/models/business.model';
 import { BusinessDiscoveryService } from '../../core/services/business-discovery.service';
 import { BusinessService } from '../../core/services/business.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -31,6 +31,7 @@ import { BusinessRegistrationComponent } from '../business-registration/business
 import { BusinessAppointmentsComponent } from '../appointments/business-appointments.component';
 import { BusinessServicesComponent } from './business-services/business-services.component';
 import { BusinessEmployeesComponent } from './business-employees/business-employees.component';
+import { BusinessTransferComponent } from './business-transfer/business-transfer.component';
 import type {
   EmployeeSaveEvent,
   ManagedEmployee,
@@ -74,9 +75,15 @@ function toManagedEmployee(item: ManagedEmployeeResponse): ManagedEmployee {
   };
 }
 
-export type EditBusinessTab = 'details' | 'appointments' | 'services' | 'employees';
+export type EditBusinessTab = 'details' | 'appointments' | 'services' | 'employees' | 'transfer';
 
-const VALID_TABS: readonly EditBusinessTab[] = ['details', 'appointments', 'services', 'employees'];
+const VALID_TABS: readonly EditBusinessTab[] = [
+  'details',
+  'appointments',
+  'services',
+  'employees',
+  'transfer',
+];
 
 @Component({
   selector: 'app-edit-business-details',
@@ -90,10 +97,12 @@ const VALID_TABS: readonly EditBusinessTab[] = ['details', 'appointments', 'serv
     LucideEyeOff,
     LucideTrash,
     LucideUsers,
+    LucideArrowRightLeft,
     BusinessRegistrationComponent,
     BusinessAppointmentsComponent,
     BusinessServicesComponent,
     BusinessEmployeesComponent,
+    BusinessTransferComponent,
   ],
   templateUrl: './edit-business-details.component.html',
   styleUrl: './edit-business-details.component.css',
@@ -400,12 +409,9 @@ export class EditBusinessDetailsComponent {
     });
   }
 
-  onBusinessSaved(payload: Omit<Business, 'id' | 'ownerId' | 'createdAt'>): void {
-    const biz = this.business();
-    if (!biz) return;
-
-    this.business.set({ ...biz, ...payload });
-    this.businessService.updateOwnedBusiness(biz.id, payload);
+  onBusinessSaved(updated: BusinessDetail): void {
+    this.business.set(updated);
+    this.businessService.setCurrent(updated);
   }
 
   startDeleteBusiness(): void {

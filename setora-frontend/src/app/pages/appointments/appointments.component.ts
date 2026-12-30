@@ -29,7 +29,6 @@ import {
 import { ApiError } from '../../core/api/api-error.interceptor';
 import { ModalComponent } from '../../core/layout/modal/modal.component';
 import { PaginationComponent } from '../../core/layout/pagination/pagination.component';
-import { UniversalSearchComponent } from '../../core/layout/universal-search/universal-search.component';
 import { AuthService } from '../../core/services/auth.service';
 import {
   ClientAppointment,
@@ -97,7 +96,6 @@ function parsePositiveInt(raw: string | null, fallback: number): number {
     ClientAppointmentCardComponent,
     PaginationComponent,
     ModalComponent,
-    UniversalSearchComponent,
   ],
   templateUrl: './appointments.component.html',
   styleUrl: './appointments.component.css',

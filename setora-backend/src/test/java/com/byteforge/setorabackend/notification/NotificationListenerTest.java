@@ -8,6 +8,7 @@ import com.byteforge.setorabackend.appointment.Appointment;
 import com.byteforge.setorabackend.appointment.AppointmentStatus;
 import com.byteforge.setorabackend.appointment.events.AppointmentSnapshot;
 import com.byteforge.setorabackend.business.model.Business;
+import com.byteforge.setorabackend.business.transfer.events.BusinessTransferSnapshot;
 import com.byteforge.setorabackend.common.event.ActionType;
 import com.byteforge.setorabackend.common.event.DomainEvent;
 import com.byteforge.setorabackend.employees.events.EmployeeSnapshot;
@@ -213,6 +214,35 @@ class NotificationListenerTest {
     }
 
     @Test
+    void onDomainEvent_transferRequestedByOwner_notifiesReceiverOnly() {
+        stubTransferParties();
+
+        listener.onDomainEvent(DomainEvent.of(ActionType.BUSINESS_TRANSFER_REQUESTED, OWNER_ID, transfer()));
+
+        assertEquals(List.of(CLIENT_ID), sentRecipientIds());
+    }
+
+    @Test
+    void onDomainEvent_transferAcceptedByReceiver_notifiesOwnerOnly() {
+        stubTransferParties();
+
+        listener.onDomainEvent(DomainEvent.of(ActionType.BUSINESS_TRANSFER_ACCEPTED, CLIENT_ID, transfer()));
+
+        assertEquals(List.of(OWNER_ID), sentRecipientIds());
+    }
+
+    @Test
+    void onDomainEvent_transferRequested_sendsBusinessTransferMessage() {
+        stubTransferParties();
+
+        listener.onDomainEvent(DomainEvent.of(ActionType.BUSINESS_TRANSFER_REQUESTED, OWNER_ID, transfer()));
+
+        assertEquals(
+                NotificationKind.BUSINESS_TRANSFER,
+                captureSentMessages().getFirst().kind());
+    }
+
+    @Test
     void onDomainEvent_refundIssued_notifiesClientOnly() {
         stubAppointment(appointment(user(CLIENT_ID), user(EMPLOYEE_USER_ID), user(OWNER_ID)));
 
@@ -277,6 +307,16 @@ class NotificationListenerTest {
         return captureSentMessages().stream()
                 .map(NotificationMessage::recipientUserId)
                 .toList();
+    }
+
+    // the owner transfers the business to the user with CLIENT_ID
+    private BusinessTransferSnapshot transfer() {
+        return new BusinessTransferSnapshot(15, 10, "Studio Test", OWNER_ID, "Owner Name", CLIENT_ID, "Client Name");
+    }
+
+    private void stubTransferParties() {
+        when(userService.findActiveUserById(OWNER_ID)).thenReturn(user(OWNER_ID));
+        when(userService.findActiveUserById(CLIENT_ID)).thenReturn(user(CLIENT_ID));
     }
 
     private User user(int id) {
