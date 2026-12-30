@@ -28,6 +28,51 @@ h3 {
   font-size: 14px;
   color: var(--ink);
 }
+.translate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: -4px;
+  font-size: 12px;
+}
+
+.translate-note {
+  color: var(--text-secondary);
+}
+
+.translate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.translate-btn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.translate-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.translate-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.translate-error {
+  color: var(--status-cancelled);
+}
+
 footer {
   display: flex;
   flex-wrap: wrap;

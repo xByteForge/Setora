@@ -115,6 +115,11 @@ public class GlobalExceptionHandler {
                 "");
     }
 
+    @ExceptionHandler(TranslationUnavailableException.class)
+    public ResponseEntity<@NonNull ApiErrorResponse> handleTranslationUnavailable(TranslationUnavailableException ex) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "TRANSLATION_UNAVAILABLE", ex.getMessage(), "");
+    }
+
     // ==========================================
     // STANDARD EXCEPTIONS
     // ==========================================

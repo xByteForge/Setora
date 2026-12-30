@@ -78,3 +78,7 @@ Authorization: Bearer {{clientAccessToken}}
 ### delete the review (only its author can)
 DELETE {{host}}/api/reviews/{{reviewId}}
 Authorization: Bearer {{clientAccessToken}}
+
+
+### translate a review into English (public, no token needed); use lang=ro for Romanian
+GET {{host}}/api/reviews/{{reviewId}}/translation?lang=en

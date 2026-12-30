@@ -9,6 +9,7 @@ import {
   ReviewPage,
   ReviewableBooking,
   ReviewSummary,
+  ReviewTranslation,
 } from '../ui-models/business-detail-view.model';
 
 interface PagedModelResponse<T> {
@@ -116,6 +117,14 @@ export class ReviewApi {
         content: review.comment,
       })
       .pipe(map(toReview));
+  }
+
+  /** GET /api/reviews/{reviewId}/translation?lang= */
+  translate(reviewId: number, lang: string): Observable<ReviewTranslation> {
+    const params = new HttpParams().set('lang', lang);
+    return this.http.get<ReviewTranslation>(`${this.base}/reviews/${reviewId}/translation`, {
+      params,
+    });
   }
 
   /** DELETE /api/reviews/{reviewId}. */
