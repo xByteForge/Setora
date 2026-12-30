@@ -88,15 +88,6 @@
               {{ t(opt.labelKey) }}
             </button>
           }
-          <button
-            type="button"
-            class="chip chip--demo"
-            [class.is-on]="includeDemoData()"
-            [attr.aria-pressed]="includeDemoData()"
-            (click)="toggleDemoData()"
-          >
-            {{ t('FINANCIALS.FILTERS.INCLUDE_DEMO') }}
-          </button>
         </div>
       </div>
     </section>
@@ -351,11 +342,7 @@
                     <span class="expense-item__date">{{ formatShortDate(exp.date) }}</span>
                   </div>
                   <p class="expense-item__desc">
-                    {{
-                      exp.descriptionKey
-                        ? t(exp.descriptionKey)
-                        : exp.description || t('FINANCIALS.EXPENSES.CATEGORIES.' + exp.category)
-                    }}
+                    {{ exp.description || t('FINANCIALS.EXPENSES.CATEGORIES.' + exp.category) }}
                   </p>
                   @if (selectedBusinessId() === 'all' && businessNameOf(exp.businessId)) {
                     <span class="expense-item__business">{{ businessNameOf(exp.businessId) }}</span>

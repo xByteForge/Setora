@@ -1,10 +1,16 @@
+
 import { AppointmentStatus } from './enums/appointment-status.model';
 import { PaymentMethod } from './enums/payment-method.model';
 
 export type FinancialPeriod = '30d' | '3m' | '6m' | '12m';
 
 export type ExpenseCategory =
-  'RENT' | 'SUPPLIES' | 'SALARIES' | 'UTILITIES' | 'MARKETING' | 'OTHER';
+  | 'RENT'
+  | 'SUPPLIES'
+  | 'SALARIES'
+  | 'UTILITIES'
+  | 'MARKETING'
+  | 'OTHER';
 
 export const EXPENSE_CATEGORIES: readonly ExpenseCategory[] = [
   'RENT',
@@ -33,7 +39,6 @@ export interface FinancialAppointmentDto {
   price: number;
   paymentMethod: PaymentMethod;
   clientNote: string | null;
-  isMock?: boolean;
 }
 
 export interface BusinessExpense {
@@ -41,10 +46,8 @@ export interface BusinessExpense {
   businessId: number;
   category: ExpenseCategory;
   description: string;
-  descriptionKey?: string;
   amount: number;
   date: string; // YYYY-MM-DD
-  isStarter?: boolean;
 }
 
 export interface CreateExpenseInput {
@@ -115,5 +118,13 @@ export interface FinancialDashboardData {
   paymentMethods: BreakdownRow[];
   expensesByCategory: ExpenseCategorySummary[];
   periodExpenses: BusinessExpense[];
-  hasOnlyStarterExpenses: boolean;
+}
+
+export interface ExpenseResponseDto {
+  id: number;
+  businessId: number;
+  category: ExpenseCategory;
+  description: string;
+  amount: number;
+  date: string;
 }
