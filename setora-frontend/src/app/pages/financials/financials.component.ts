@@ -1,4 +1,3 @@
-
 import {
   ChangeDetectionStrategy,
   Component,
@@ -145,9 +144,7 @@ export class FinancialsComponent {
     }
   });
 
-  readonly isLoading = computed(
-    () => this.loadingBusinesses() || this.loadingData(),
-  );
+  readonly isLoading = computed(() => this.loadingBusinesses() || this.loadingData());
 
   readonly chartGranularity = computed<'month' | 'week'>(() =>
     this.period() === '30d' ? 'week' : 'month',
@@ -158,9 +155,7 @@ export class FinancialsComponent {
       const currentPeriod = this.period();
       this.refreshTick();
 
-      this.loadingBusinesses.set(
-        untracked(() => this.businesses().length === 0),
-      );
+      this.loadingBusinesses.set(untracked(() => this.businesses().length === 0));
       this.loadingData.set(true);
       this.error.set(false);
 
@@ -175,10 +170,7 @@ export class FinancialsComponent {
 
             if (owned.length === 1) {
               this.selectedBusinessId.set(owned[0].id);
-            } else if (
-              selected !== 'all' &&
-              !owned.some((b) => b.id === selected)
-            ) {
+            } else if (selected !== 'all' && !owned.some((b) => b.id === selected)) {
               this.selectedBusinessId.set('all');
             }
 
@@ -249,8 +241,7 @@ export class FinancialsComponent {
     if (owned.length === 0) return;
 
     const selected = this.selectedBusinessId();
-    const defaultBusinessId =
-      selected === 'all' ? owned[0].id : selected;
+    const defaultBusinessId = selected === 'all' ? owned[0].id : selected;
 
     this.expenseForm.reset({
       businessId: defaultBusinessId,

@@ -1,9 +1,20 @@
 <div class="backdrop" *transloco="let t" (click)="close()">
-  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-expense-title"
-    aria-describedby="delete-expense-desc" (click)="$event.stopPropagation()">
+  <div
+    class="dialog"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="delete-expense-title"
+    aria-describedby="delete-expense-desc"
+    (click)="$event.stopPropagation()"
+  >
     <header class="dialog-header">
       <h2 id="delete-expense-title">{{ t('FINANCIALS.EXPENSES.DELETE_CONFIRM_TITLE') }}</h2>
-      <button type="button" class="close" (click)="close()" [attr.aria-label]="t('APPOINTMENTS.DETAILS.CLOSE')">
+      <button
+        type="button"
+        class="close"
+        (click)="close()"
+        [attr.aria-label]="t('APPOINTMENTS.DETAILS.CLOSE')"
+      >
         ×
       </button>
     </header>
@@ -15,16 +26,14 @@
     @let exp = expense();
     <div class="summary">
       <strong>
-        {{
-        exp.description || t('FINANCIALS.EXPENSES.CATEGORIES.' + exp.category)
-        }}
+        {{ exp.description || t('FINANCIALS.EXPENSES.CATEGORIES.' + exp.category) }}
       </strong>
       <span>
         {{ t('FINANCIALS.EXPENSES.CATEGORIES.' + exp.category) }} · {{ formattedAmount() }}
       </span>
       <span>{{ formattedDate() }}</span>
       @if (businessName()) {
-      <span class="muted">{{ businessName() }}</span>
+        <span class="muted">{{ businessName() }}</span>
       }
     </div>
 

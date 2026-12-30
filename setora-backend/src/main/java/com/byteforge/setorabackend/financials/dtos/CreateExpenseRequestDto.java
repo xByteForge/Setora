@@ -9,20 +9,12 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record CreateExpenseRequestDto(
-        @NotNull
-        @Positive
-        Integer businessId,
+        @NotNull @Positive Integer businessId,
 
-        @NotNull
-        ExpenseCategory category,
+        @NotNull ExpenseCategory category,
 
-        @Size(max = 120)
-        String description,
+        @Size(max = 120) String description,
 
-        @NotNull
-        @DecimalMin("0.01")
-        BigDecimal amount,
+        @NotNull @DecimalMin("0.01") BigDecimal amount,
 
-        @NotNull
-        LocalDate date
-) {}
+        @NotNull LocalDate date) {}

@@ -6,13 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record ExpenseResponseDto(
-        int id,
-        int businessId,
-        ExpenseCategory category,
-        String description,
-        BigDecimal amount,
-        LocalDate date
-) {
+        int id, int businessId, ExpenseCategory category, String description, BigDecimal amount, LocalDate date) {
     public static ExpenseResponseDto from(Expense expense) {
         return new ExpenseResponseDto(
                 expense.getId(),
@@ -20,7 +14,6 @@ public record ExpenseResponseDto(
                 expense.getCategory(),
                 expense.getDescription(),
                 expense.getAmount(),
-                expense.getDate()
-        );
+                expense.getDate());
     }
 }

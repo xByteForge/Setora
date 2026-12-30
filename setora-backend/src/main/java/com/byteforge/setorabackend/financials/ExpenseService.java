@@ -23,38 +23,25 @@ public class ExpenseService {
         List<Expense> expenses;
 
         if (businessId == null) {
-            expenses = expenseRepository
-                    .findByBusiness_Owner_IdOrderByDateDesc(ownerId);
+            expenses = expenseRepository.findByBusiness_Owner_IdOrderByDateDesc(ownerId);
         } else {
             findOwnedBusiness(businessId, ownerId);
 
-            expenses = expenseRepository
-                    .findByBusiness_IdAndBusiness_Owner_IdOrderByDateDesc(
-                            businessId,
-                            ownerId
-                    );
+            expenses = expenseRepository.findByBusiness_IdAndBusiness_Owner_IdOrderByDateDesc(businessId, ownerId);
         }
 
-        return expenses.stream()
-                .map(ExpenseResponseDto::from)
-                .toList();
+        return expenses.stream().map(ExpenseResponseDto::from).toList();
     }
 
     @Transactional
-    public ExpenseResponseDto createExpense(
-            CreateExpenseRequestDto request,
-            int ownerId
-    ) {
+    public ExpenseResponseDto createExpense(CreateExpenseRequestDto request, int ownerId) {
         Business business = findOwnedBusiness(request.businessId(), ownerId);
 
         Expense expense = new Expense();
         expense.setBusiness(business);
         expense.setCategory(request.category());
         expense.setDescription(
-                request.description() == null
-                        ? ""
-                        : request.description().trim()
-        );
+                request.description() == null ? "" : request.description().trim());
         expense.setAmount(request.amount());
         expense.setDate(request.date());
 
@@ -63,15 +50,12 @@ public class ExpenseService {
 
     @Transactional
     public void deleteExpense(int expenseId, int ownerId) {
-        Expense expense = expenseRepository.findById(expenseId)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Expense not found")
-                );
+        Expense expense = expenseRepository
+                .findById(expenseId)
+                .orElseThrow(() -> new EntityNotFoundException("Expense not found"));
 
         if (expense.getBusiness().getOwner().getId() != ownerId) {
-            throw new AccessDeniedException(
-                    "You cannot manage expenses for this business"
-            );
+            throw new AccessDeniedException("You cannot manage expenses for this business");
         }
 
         expenseRepository.delete(expense);
@@ -81,9 +65,7 @@ public class ExpenseService {
         Business business = businessService.findById(businessId);
 
         if (business.getOwner().getId() != ownerId) {
-            throw new AccessDeniedException(
-                    "You cannot manage expenses for this business"
-            );
+            throw new AccessDeniedException("You cannot manage expenses for this business");
         }
 
         return business;

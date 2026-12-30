@@ -1,4 +1,3 @@
-
 package com.byteforge.setorabackend.config;
 
 import com.byteforge.setorabackend.appointment.*;
@@ -21,7 +20,6 @@ import com.byteforge.setorabackend.user.dtos.CreateUserRequestDto;
 import com.byteforge.setorabackend.user.dtos.UserResponseDto;
 import java.math.BigDecimal;
 import java.time.*;
-import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
@@ -45,12 +43,8 @@ public class DataSeeder implements CommandLineRunner {
     private static final int SERVICES_PER_BUSINESS = 5;
     private static final int REVIEWS_PER_BUSINESS = 8;
 
-    private static final List<DayOfWeek> WORK_DAYS = List.of(
-            DayOfWeek.MONDAY,
-            DayOfWeek.TUESDAY,
-            DayOfWeek.WEDNESDAY,
-            DayOfWeek.THURSDAY,
-            DayOfWeek.FRIDAY);
+    private static final List<DayOfWeek> WORK_DAYS =
+            List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY);
 
     private static final Map<String, List<String>> CATEGORY_SERVICE_TYPES = Map.of(
             "Barbershop",
@@ -98,25 +92,19 @@ public class DataSeeder implements CommandLineRunner {
             "Hair Salon",
             "Spa & Wellness");
 
-    private static final List<String> LOCATIONS = List.of(
-            "Cluj-Napoca", "Bucuresti", "Brasov", "Sibiu", "Timisoara");
+    private static final List<String> LOCATIONS = List.of("Cluj-Napoca", "Bucuresti", "Brasov", "Sibiu", "Timisoara");
 
     private static final List<String> ADDRESSES = List.of(
-            "Str. Memorandumului",
-            "Calea Victoriei",
-            "Str. Republicii",
-            "Str. Nicolae Balcescu",
-            "Piata Unirii");
+            "Str. Memorandumului", "Calea Victoriei", "Str. Republicii", "Str. Nicolae Balcescu", "Piata Unirii");
 
-    private static final List<String> POSTAL_CODES = List.of(
-            "400114", "010061", "500030", "550159", "300085");
+    private static final List<String> POSTAL_CODES = List.of("400114", "010061", "500030", "550159", "300085");
 
     private static final double[][] COORDINATES = {
-            {46.7694, 23.5899},
-            {44.4268, 26.1025},
-            {45.6579, 25.6012},
-            {45.7983, 24.1256},
-            {45.7489, 21.2087}
+        {46.7694, 23.5899},
+        {44.4268, 26.1025},
+        {45.6579, 25.6012},
+        {45.7983, 24.1256},
+        {45.7489, 21.2087}
     };
 
     private static final List<String> BUSINESS_DESCRIPTIONS = List.of(
@@ -132,16 +120,48 @@ public class DataSeeder implements CommandLineRunner {
             "Premium wellness experiences designed to help you unwind.");
 
     private static final List<String> FIRST_NAMES = List.of(
-            "Maria", "Andrei", "Elena", "Alexandru", "Ioana",
-            "Mihai", "Ana", "David", "Sofia", "Gabriel",
-            "Irina", "Vlad", "Diana", "Matei", "Bianca",
-            "Radu", "Cristina", "Paul", "Laura", "Stefan");
+            "Maria",
+            "Andrei",
+            "Elena",
+            "Alexandru",
+            "Ioana",
+            "Mihai",
+            "Ana",
+            "David",
+            "Sofia",
+            "Gabriel",
+            "Irina",
+            "Vlad",
+            "Diana",
+            "Matei",
+            "Bianca",
+            "Radu",
+            "Cristina",
+            "Paul",
+            "Laura",
+            "Stefan");
 
     private static final List<String> SURNAMES = List.of(
-            "Popescu", "Ionescu", "Dumitru", "Stan", "Radu",
-            "Marin", "Dobre", "Munteanu", "Constantin", "Georgescu",
-            "Stoica", "Ilie", "Preda", "Tudor", "Nistor",
-            "Florea", "Petrescu", "Moldovan", "Enache", "Lazar");
+            "Popescu",
+            "Ionescu",
+            "Dumitru",
+            "Stan",
+            "Radu",
+            "Marin",
+            "Dobre",
+            "Munteanu",
+            "Constantin",
+            "Georgescu",
+            "Stoica",
+            "Ilie",
+            "Preda",
+            "Tudor",
+            "Nistor",
+            "Florea",
+            "Petrescu",
+            "Moldovan",
+            "Enache",
+            "Lazar");
 
     private static final Map<String, BigDecimal> SERVICE_PRICES = Map.ofEntries(
             // Barbershop
@@ -177,15 +197,14 @@ public class DataSeeder implements CommandLineRunner {
             Map.entry("Deep Tissue Massage", new BigDecimal("220.00")),
             Map.entry("Aromatherapy", new BigDecimal("190.00")),
             Map.entry("Body Scrub", new BigDecimal("170.00")),
-            Map.entry("Hot Stone Massage", new BigDecimal("250.00"))
-    );
+            Map.entry("Hot Stone Massage", new BigDecimal("250.00")));
 
     private static final int[][] SERVICE_DURATIONS = {
-            {30, 45, 60, 30, 45},
-            {45, 60, 90, 60, 75},
-            {60, 75, 120, 30, 45},
-            {30, 60, 90, 60, 45},
-            {45, 90, 120, 45, 60}
+        {30, 45, 60, 30, 45},
+        {45, 60, 90, 60, 75},
+        {60, 75, 120, 30, 45},
+        {30, 60, 90, 60, 45},
+        {45, 90, 120, 45, 60}
     };
 
     private static final List<String> SERVICE_DESCRIPTIONS = List.of(
@@ -237,8 +256,7 @@ public class DataSeeder implements CommandLineRunner {
         log.info("Starting development data seeding...");
 
         Map<String, Category> categoriesByName = seedCategories();
-        Map<String, List<ServiceType>> serviceTypesByCategory =
-                seedServiceTypes(categoriesByName);
+        Map<String, List<ServiceType>> serviceTypesByCategory = seedServiceTypes(categoriesByName);
 
         List<User> clients = seedClients(10);
 
@@ -248,8 +266,7 @@ public class DataSeeder implements CommandLineRunner {
 
         User multiOwner = null;
 
-        LocalDate nextMonday = LocalDate.now(ZONE)
-                .with(TemporalAdjusters.next(DayOfWeek.MONDAY));
+        LocalDate nextMonday = LocalDate.now(ZONE).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
 
         LocalDate pastAnchorMonday = nextMonday.minusWeeks(2);
 
@@ -262,8 +279,7 @@ public class DataSeeder implements CommandLineRunner {
             // Preserve the multi-business ownership structure.
             if (i < 4) {
                 if (multiOwner == null) {
-                    multiOwner = seedUser(
-                            "Owner", "Business1", "owner1@setora.test");
+                    multiOwner = seedUser("Owner", "Business1", "owner1@setora.test");
                 }
                 owner = multiOwner;
             } else if (i < 8) {
@@ -273,24 +289,14 @@ public class DataSeeder implements CommandLineRunner {
             } else if (i < 16) {
                 owner = client3;
             } else {
-                owner = seedUser(
-                        "Owner",
-                        "Business" + (i + 1),
-                        "owner" + (i + 1) + "@setora.test");
+                owner = seedUser("Owner", "Business" + (i + 1), "owner" + (i + 1) + "@setora.test");
             }
 
-            String categoryName =
-                    BUSINESS_CATEGORIES.get(i % BUSINESS_CATEGORIES.size());
+            String categoryName = BUSINESS_CATEGORIES.get(i % BUSINESS_CATEGORIES.size());
 
-            Business business = seedBusiness(
-                    owner,
-                    categoriesByName.get(categoryName),
-                    i);
+            Business business = seedBusiness(owner, categoriesByName.get(categoryName), i);
 
-            List<ServiceItem> services = seedServices(
-                    business,
-                    serviceTypesByCategory.get(categoryName),
-                    i);
+            List<ServiceItem> services = seedServices(business, serviceTypesByCategory.get(categoryName), i);
 
             List<Employee> employees = new ArrayList<>();
 
@@ -323,42 +329,31 @@ public class DataSeeder implements CommandLineRunner {
             List<Appointment> pastAppointments = new ArrayList<>();
 
             // Three past appointments per employee.
-            for (int employeeIndex = 0;
-                 employeeIndex < employees.size();
-                 employeeIndex++) {
+            for (int employeeIndex = 0; employeeIndex < employees.size(); employeeIndex++) {
 
                 Employee employee = employees.get(employeeIndex);
 
                 List<ServiceItem> employeeServices =
                         employee.getServiceItems().stream().toList();
 
-                for (int appointmentIndex = 0;
-                     appointmentIndex < 3;
-                     appointmentIndex++) {
+                for (int appointmentIndex = 0; appointmentIndex < 3; appointmentIndex++) {
 
-                    LocalDate appointmentDate = pastAnchorMonday
-                            .minusWeeks(appointmentIndex)
-                            .plusDays(employeeIndex);
+                    LocalDate appointmentDate =
+                            pastAnchorMonday.minusWeeks(appointmentIndex).plusDays(employeeIndex);
 
-                    LocalTime appointmentTime = switch (appointmentIndex) {
-                        case 0 -> LocalTime.of(10, 0);
-                        case 1 -> LocalTime.of(11, 0);
-                        default -> LocalTime.of(14, 0);
-                    };
+                    LocalTime appointmentTime =
+                            switch (appointmentIndex) {
+                                case 0 -> LocalTime.of(10, 0);
+                                case 1 -> LocalTime.of(11, 0);
+                                default -> LocalTime.of(14, 0);
+                            };
 
-                    ServiceItem service = employeeServices.get(
-                            appointmentIndex % employeeServices.size());
+                    ServiceItem service = employeeServices.get(appointmentIndex % employeeServices.size());
 
-                    User client = clients.get(
-                            (i + employeeIndex + appointmentIndex) % clients.size());
+                    User client = clients.get((i + employeeIndex + appointmentIndex) % clients.size());
 
                     Appointment appointment = seedAppointment(
-                            client,
-                            employee,
-                            service,
-                            appointmentDate,
-                            appointmentTime,
-                            AppointmentStatus.CONFIRMED);
+                            client, employee, service, appointmentDate, appointmentTime, AppointmentStatus.CONFIRMED);
 
                     pastAppointments.add(appointment);
                 }
@@ -366,11 +361,12 @@ public class DataSeeder implements CommandLineRunner {
                 // One upcoming appointment per employee.
                 ServiceItem upcomingService = employeeServices.get(0);
 
-                LocalTime upcomingTime = switch (employeeIndex) {
-                    case 0 -> LocalTime.of(10, 0);
-                    case 1 -> LocalTime.of(11, 0);
-                    default -> LocalTime.of(9, 0);
-                };
+                LocalTime upcomingTime =
+                        switch (employeeIndex) {
+                            case 0 -> LocalTime.of(10, 0);
+                            case 1 -> LocalTime.of(11, 0);
+                            default -> LocalTime.of(9, 0);
+                        };
 
                 seedAppointment(
                         clients.get((i + employeeIndex) % clients.size()),
@@ -414,14 +410,11 @@ public class DataSeeder implements CommandLineRunner {
         return categories;
     }
 
-    private Map<String, List<ServiceType>> seedServiceTypes(
-            Map<String, Category> categoriesByName) {
+    private Map<String, List<ServiceType>> seedServiceTypes(Map<String, Category> categoriesByName) {
 
-        Map<String, List<ServiceType>> serviceTypesByCategory =
-                new LinkedHashMap<>();
+        Map<String, List<ServiceType>> serviceTypesByCategory = new LinkedHashMap<>();
 
-        for (Map.Entry<String, List<String>> entry
-                : CATEGORY_SERVICE_TYPES.entrySet()) {
+        for (Map.Entry<String, List<String>> entry : CATEGORY_SERVICE_TYPES.entrySet()) {
 
             Category category = categoriesByName.get(entry.getKey());
             List<ServiceType> types = new ArrayList<>();
@@ -439,26 +432,18 @@ public class DataSeeder implements CommandLineRunner {
         return serviceTypesByCategory;
     }
 
-    private User seedUser(
-            String surname,
-            String firstname,
-            String email) {
+    private User seedUser(String surname, String firstname, String email) {
 
         userCounter++;
 
         CreateUserRequestDto request = new CreateUserRequestDto(
-                firstname,
-                surname,
-                firstname,
-                email,
-                String.format("070000%04d", userCounter),
-                "#nr1Password");
+                firstname, surname, firstname, email, String.format("070000%04d", userCounter), "#nr1Password");
 
         UserResponseDto response = userService.createUser(request);
 
-        return userRepository.findById(response.id())
-                .orElseThrow(() -> new IllegalStateException(
-                        "Seeded user could not be found: " + email));
+        return userRepository
+                .findById(response.id())
+                .orElseThrow(() -> new IllegalStateException("Seeded user could not be found: " + email));
     }
 
     private User seedEmployeeUser(int index) {
@@ -483,18 +468,14 @@ public class DataSeeder implements CommandLineRunner {
         return clients;
     }
 
-    private Business seedBusiness(
-            User owner,
-            Category category,
-            int index) {
+    private Business seedBusiness(User owner, Category category, int index) {
 
         Business business = new Business();
 
         int locationIndex = index / BUSINESSES_PER_LOCATION;
         int businessNumber = index + 1;
 
-        String name = BUSINESS_NAMES.get(index)
-                + " " + LOCATIONS.get(locationIndex);
+        String name = BUSINESS_NAMES.get(index) + " " + LOCATIONS.get(locationIndex);
 
         String slug = name.toLowerCase().replace(" ", "-");
 
@@ -506,8 +487,7 @@ public class DataSeeder implements CommandLineRunner {
         business.setName(name);
         business.setEmail("contact" + businessNumber + "@setora.test");
         business.setSlug(slug);
-        business.setDescription(
-                BUSINESS_DESCRIPTIONS.get(index % BUSINESS_DESCRIPTIONS.size()));
+        business.setDescription(BUSINESS_DESCRIPTIONS.get(index % BUSINESS_DESCRIPTIONS.size()));
 
         business.setLocation(new Location(
                 LOCATIONS.get(locationIndex),
@@ -520,26 +500,18 @@ public class DataSeeder implements CommandLineRunner {
         business.setPhone(String.format("0264%06d", 100000 + index));
         business.setTimezone(ZONE);
 
-        String imagePath = index < 12
-                ? "/uploads/businesses/business" + (index + 1) + ".png"
-                : null;
+        String imagePath = index < 12 ? "/uploads/businesses/business" + (index + 1) + ".png" : null;
 
-        business.setPhotoUrls(
-                imagePath != null ? new String[]{imagePath} : new String[0]
-        );
+        business.setPhotoUrls(imagePath != null ? new String[] {imagePath} : new String[0]);
 
         business.setThumbnailUrl(imagePath);
 
         return businessRepository.save(business);
     }
 
-    private List<ServiceItem> seedServices(
-            Business business,
-            List<ServiceType> serviceTypes,
-            int businessIndex) {
+    private List<ServiceItem> seedServices(Business business, List<ServiceType> serviceTypes, int businessIndex) {
 
-        int[] durations =
-                SERVICE_DURATIONS[businessIndex % SERVICE_DURATIONS.length];
+        int[] durations = SERVICE_DURATIONS[businessIndex % SERVICE_DURATIONS.length];
 
         List<ServiceItem> services = new ArrayList<>();
 
@@ -550,9 +522,7 @@ public class DataSeeder implements CommandLineRunner {
             service.setBusiness(business);
             service.setServiceType(serviceTypes.get(i));
             service.setName(serviceTypes.get(i).getName());
-            service.setDescription(
-                    SERVICE_DESCRIPTIONS.get((i + businessIndex)
-                            % SERVICE_DESCRIPTIONS.size()));
+            service.setDescription(SERVICE_DESCRIPTIONS.get((i + businessIndex) % SERVICE_DESCRIPTIONS.size()));
             service.setPrice(SERVICE_PRICES.get(serviceTypes.get(i).getName()));
             service.setDurationMinutes(durations[i]);
 
@@ -584,14 +554,11 @@ public class DataSeeder implements CommandLineRunner {
 
             WorkSchedule schedule = new WorkSchedule();
 
-            int offsetMinutes =
-                    (day.getValue() + employeeIndex) % 2 == 0 ? 30 : 0;
+            int offsetMinutes = (day.getValue() + employeeIndex) % 2 == 0 ? 30 : 0;
 
             schedule.setEmployee(employee);
             schedule.setDayOfWeek(day);
-            schedule.setInterval(new TimeInterval(
-                    from.plusMinutes(offsetMinutes),
-                    to.plusMinutes(offsetMinutes)));
+            schedule.setInterval(new TimeInterval(from.plusMinutes(offsetMinutes), to.plusMinutes(offsetMinutes)));
 
             schedules.add(schedule);
         }
@@ -611,8 +578,7 @@ public class DataSeeder implements CommandLineRunner {
 
         Instant start = date.atTime(at).atZone(ZONE).toInstant();
 
-        Instant end = start.plus(
-                Duration.ofMinutes(serviceItem.getDurationMinutes()));
+        Instant end = start.plus(Duration.ofMinutes(serviceItem.getDurationMinutes()));
 
         Appointment appointment = new Appointment();
 
@@ -626,10 +592,7 @@ public class DataSeeder implements CommandLineRunner {
         return appointmentRepository.save(appointment);
     }
 
-    private void seedBusinessReviews(
-            List<User> clients,
-            List<Appointment> pastAppointments,
-            int businessIndex) {
+    private void seedBusinessReviews(List<User> clients, List<Appointment> pastAppointments, int businessIndex) {
 
         for (int r = 0; r < REVIEWS_PER_BUSINESS; r++) {
 
@@ -637,31 +600,22 @@ public class DataSeeder implements CommandLineRunner {
 
             User client = appointment.getClient();
 
-            Instant appointmentEnd = appointment.getInterval().getStart()
-                    .plus(Duration.ofMinutes(
-                            appointment.getServiceItem().getDurationMinutes()));
+            Instant appointmentEnd = appointment
+                    .getInterval()
+                    .getStart()
+                    .plus(Duration.ofMinutes(appointment.getServiceItem().getDurationMinutes()));
 
-            Instant publishedAt = appointmentEnd.plus(
-                    Duration.ofHours(2 + (r % 48)));
+            Instant publishedAt = appointmentEnd.plus(Duration.ofHours(2 + (r % 48)));
 
-            short rating = REVIEW_RATINGS[
-                    (businessIndex + r) % REVIEW_RATINGS.length];
+            short rating = REVIEW_RATINGS[(businessIndex + r) % REVIEW_RATINGS.length];
 
-            String content = (r % 6 == 5)
-                    ? null
-                    : REVIEW_COMMENTS.get(
-                    (businessIndex + r) % REVIEW_COMMENTS.size());
+            String content = (r % 6 == 5) ? null : REVIEW_COMMENTS.get((businessIndex + r) % REVIEW_COMMENTS.size());
 
             seedReview(client, appointment, rating, content, publishedAt);
         }
     }
 
-    private void seedReview(
-            User client,
-            Appointment appointment,
-            short rating,
-            String content,
-            Instant publishedAt) {
+    private void seedReview(User client, Appointment appointment, short rating, String content, Instant publishedAt) {
 
         Review review = new Review();
 
@@ -676,8 +630,7 @@ public class DataSeeder implements CommandLineRunner {
 
     private void seedUnavailableSlots(List<Employee> employees) {
 
-        LocalDate nextWednesday = LocalDate.now(ZONE)
-                .with(TemporalAdjusters.next(DayOfWeek.WEDNESDAY));
+        LocalDate nextWednesday = LocalDate.now(ZONE).with(TemporalAdjusters.next(DayOfWeek.WEDNESDAY));
 
         for (Employee employee : employees) {
 

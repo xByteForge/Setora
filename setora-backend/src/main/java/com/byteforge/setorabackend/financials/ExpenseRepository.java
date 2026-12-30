@@ -7,8 +7,5 @@ public interface ExpenseRepository extends JpaRepository<Expense, Integer> {
 
     List<Expense> findByBusiness_Owner_IdOrderByDateDesc(int ownerId);
 
-    List<Expense> findByBusiness_IdAndBusiness_Owner_IdOrderByDateDesc(
-            int businessId,
-            int ownerId
-    );
+    List<Expense> findByBusiness_IdAndBusiness_Owner_IdOrderByDateDesc(int businessId, int ownerId);
 }

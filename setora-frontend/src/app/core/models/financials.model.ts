@@ -1,16 +1,10 @@
-
 import { AppointmentStatus } from './enums/appointment-status.model';
 import { PaymentMethod } from './enums/payment-method.model';
 
 export type FinancialPeriod = '30d' | '3m' | '6m' | '12m';
 
 export type ExpenseCategory =
-  | 'RENT'
-  | 'SUPPLIES'
-  | 'SALARIES'
-  | 'UTILITIES'
-  | 'MARKETING'
-  | 'OTHER';
+  'RENT' | 'SUPPLIES' | 'SALARIES' | 'UTILITIES' | 'MARKETING' | 'OTHER';
 
 export const EXPENSE_CATEGORIES: readonly ExpenseCategory[] = [
   'RENT',

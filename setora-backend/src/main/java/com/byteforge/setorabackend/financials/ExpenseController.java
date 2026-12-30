@@ -21,28 +21,18 @@ public class ExpenseController {
 
     @GetMapping
     public ResponseEntity<List<ExpenseResponseDto>> getExpenses(
-            @AuthenticationPrincipal Jwt jwt,
-            @RequestParam(required = false) Integer businessId
-    ) {
-        return ResponseEntity.ok(
-                expenseService.getExpenses(actorId(jwt), businessId)
-        );
+            @AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) Integer businessId) {
+        return ResponseEntity.ok(expenseService.getExpenses(actorId(jwt), businessId));
     }
 
     @PostMapping
     public ResponseEntity<ExpenseResponseDto> createExpense(
-            @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody CreateExpenseRequestDto request
-    ) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(expenseService.createExpense(request, actorId(jwt)));
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateExpenseRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(expenseService.createExpense(request, actorId(jwt)));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteExpense(
-            @AuthenticationPrincipal Jwt jwt,
-            @PathVariable int id
-    ) {
+    public ResponseEntity<Void> deleteExpense(@AuthenticationPrincipal Jwt jwt, @PathVariable int id) {
         expenseService.deleteExpense(id, actorId(jwt));
         return ResponseEntity.noContent().build();
     }
