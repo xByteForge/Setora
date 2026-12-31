@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SubscriptionController {
 
     private final SubscriptionService subscriptionService;
+    private final SubscriptionUsageService subscriptionUsageService;
     private final StripeCheckoutService stripeCheckoutService;
     private final StripeBillingPortalService stripeBillingPortalService;
     private final StripeSubscriptionManagementService stripeSubscriptionManagementService;
@@ -34,6 +35,14 @@ public class SubscriptionController {
         Integer userId = Integer.parseInt(Objects.requireNonNull(jwt.getSubject()));
 
         return ResponseEntity.ok(subscriptionService.getMySubscription(userId));
+    }
+
+    @GetMapping("/usage")
+    public ResponseEntity<SubscriptionUsageResponseDto> getMyUsage(@AuthenticationPrincipal Jwt jwt) {
+
+        Integer userId = Integer.parseInt(Objects.requireNonNull(jwt.getSubject()));
+
+        return ResponseEntity.ok(subscriptionUsageService.getMyUsage(userId));
     }
 
     @PostMapping("/checkout")

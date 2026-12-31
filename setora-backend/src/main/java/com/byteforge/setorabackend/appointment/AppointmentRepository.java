@@ -57,4 +57,18 @@ public interface AppointmentRepository
             @Param("employeeId") int employeeId, @Param("start") Instant start, @Param("end") Instant end);
 
     boolean existsByServiceItem_Id(int serviceItemId);
+
+    @Query("""
+        SELECT COUNT(a)
+        FROM Appointment a
+        WHERE a.serviceItem.business.owner.id = :ownerId
+          AND a.interval.start >= :start
+          AND a.interval.start < :end
+          AND a.status = :status
+    """)
+    long countByOwnerIdAndPeriodAndStatus(
+            @Param("ownerId") int ownerId,
+            @Param("start") Instant start,
+            @Param("end") Instant end,
+            @Param("status") AppointmentStatus status);
 }

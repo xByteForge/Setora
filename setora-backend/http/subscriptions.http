@@ -9,6 +9,10 @@ GET {{baseUrl}}/api/subscriptions/plans
 GET {{baseUrl}}/api/subscriptions/me
 Authorization: Bearer {{token}}
 
+### Get current user's subscription usage and limits
+GET {{baseUrl}}/api/subscriptions/usage
+Authorization: Bearer {{token}}
+
 ### Get current user's billing history
 GET {{baseUrl}}/api/subscriptions/transactions
 Authorization: Bearer {{token}}

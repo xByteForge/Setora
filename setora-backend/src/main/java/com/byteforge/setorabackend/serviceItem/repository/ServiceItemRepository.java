@@ -14,4 +14,6 @@ public interface ServiceItemRepository extends JpaRepository<ServiceItem, Intege
 
     Optional<ServiceItem> findByIdAndBusinessId(
             int id, int businessId); // service can only be retrieved through its own business
+
+    long countByBusiness_Owner_IdAndActiveTrue(int ownerId);
 }

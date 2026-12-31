@@ -2,6 +2,7 @@ package com.byteforge.setorabackend.subscription;
 
 import com.byteforge.setorabackend.subscription.config.StripeProperties;
 import com.byteforge.setorabackend.subscription.model.Subscription;
+import com.byteforge.setorabackend.subscription.model.SubscriptionPlan;
 import com.byteforge.setorabackend.subscription.repository.SubscriptionRepository;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
@@ -22,6 +23,7 @@ public class StripeSubscriptionManagementService {
     private final StripeClient stripeClient;
     private final StripeProperties stripeProperties;
     private final SubscriptionRepository subscriptionRepository;
+    private final SubscriptionUsageService subscriptionUsageService;
 
     @Transactional
     public void cancelSubscription(Integer userId) throws StripeException {
@@ -61,6 +63,10 @@ public class StripeSubscriptionManagementService {
         String plan = requestedPlan.toLowerCase(Locale.ROOT);
         String billingCycle = requestedBillingCycle.toLowerCase(Locale.ROOT);
         String priceId = getPriceId(plan, billingCycle);
+
+        SubscriptionPlan currentPlan = SubscriptionPlan.fromString(subscription.getPlan());
+        SubscriptionPlan targetPlan = SubscriptionPlan.fromString(plan);
+        subscriptionUsageService.validatePlanDowngrade(userId, currentPlan, targetPlan);
 
         com.stripe.model.Subscription stripeSubscription =
                 stripeClient.v1().subscriptions().retrieve(subscription.getStripeSubscriptionId());
