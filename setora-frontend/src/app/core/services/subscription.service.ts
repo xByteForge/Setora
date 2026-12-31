@@ -72,31 +72,29 @@ export class SubscriptionService {
 
   loadForUser(): void {
     this.subscriptionSignal.set(null);
+    this.loadingSignal.set(true);
+    this.errorSignal.set(null);
 
-    this.loadPlans()
-      .pipe(switchMap(() => this.refresh()))
+    forkJoin({
+      plans: this.api.getPlans(),
+      subscription: this.api.getMySubscription(),
+      transactions: this.api.getTransactions(),
+      usage: this.api.getUsage(),
+    })
+      .pipe(
+        tap(({ plans, subscription, transactions, usage }) => {
+          this.plansSignal.set(this.mergePlanPrices(plans));
+          this.subscriptionSignal.set(this.mapSubscription(subscription, transactions));
+          this.usageSignal.set({ ...usage.usage });
+        }),
+        finalize(() => this.loadingSignal.set(false)),
+      )
       .subscribe({
         error: (error: unknown) => {
+          this.errorSignal.set('Failed to load subscription information.');
           console.error('Failed to load subscription data:', error);
         },
       });
-  }
-
-  private loadPlans(): Observable<void> {
-    this.errorSignal.set(null);
-
-    return this.api.getPlans().pipe(
-      tap((prices) => {
-        this.plansSignal.set(this.mergePlanPrices(prices));
-      }),
-      map(() => void 0),
-      tap({
-        error: (error: unknown) => {
-          this.errorSignal.set('Failed to load subscription plans.');
-          console.error('Failed to load Stripe subscription prices:', error);
-        },
-      }),
-    );
   }
 
   private mergePlanPrices(prices: SubscriptionPlanPricesResponse[]): readonly SubscriptionPlan[] {
