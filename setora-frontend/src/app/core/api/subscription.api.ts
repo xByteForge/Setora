@@ -45,11 +45,32 @@ export interface BillingPortalResponse {
   portalUrl: string;
 }
 
+export interface PlanLimitsResponse {
+  employees: number;
+  activeServices: number;
+  monthlyBookings: number;
+  businesses: number;
+}
+
+export interface ResourceUsageResponse {
+  employees: number;
+  activeServices: number;
+  monthlyBookings: number;
+  businesses: number;
+}
+
+export interface SubscriptionUsageResponse {
+  plan: string;
+  usage: ResourceUsageResponse;
+  limits: PlanLimitsResponse;
+}
+
 export interface SubscriptionPlanPricesResponse {
-  id: 'basic' | 'pro' | 'enterprise';
+  id: 'free' | 'basic' | 'pro' | 'enterprise';
   monthlyPrice: number;
   yearlyPrice: number;
   currency: string;
+  limits: PlanLimitsResponse;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -59,6 +80,10 @@ export class SubscriptionApi {
 
   getMySubscription(): Observable<SubscriptionResponse> {
     return this.http.get<SubscriptionResponse>(`${this.base}/subscriptions/me`);
+  }
+
+  getUsage(): Observable<SubscriptionUsageResponse> {
+    return this.http.get<SubscriptionUsageResponse>(`${this.base}/subscriptions/usage`);
   }
 
   getTransactions(): Observable<SubscriptionTransactionResponse[]> {
