@@ -1,12 +1,19 @@
-import { computed, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTransloco, TranslocoLoader } from '@ngneat/transloco';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { vi } from 'vitest';
 import en from '../../../../../assets/i18n/en.json';
 import ro from '../../../../../assets/i18n/ro.json';
+import {
+  SubscriptionApi,
+  SubscriptionPlanPricesResponse,
+  SubscriptionResponse,
+  SubscriptionUsageResponse,
+} from '../../../../core/api/subscription.api';
+import { SUBSCRIPTION_PLANS } from '../../../../core/models/subscription.model';
 import { User } from '../../../../core/models/user.model';
-import { BusinessService } from '../../../../core/services/business.service';
 import { LanguageService } from '../../../../core/services/language.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { SubscriptionManagementComponent } from './subscription-management.component';
@@ -27,28 +34,70 @@ const MOCK_USER: User = {
   role: 'ADMIN',
 };
 
+const MOCK_PLANS: SubscriptionPlanPricesResponse[] = SUBSCRIPTION_PLANS.map((plan) => ({
+  id: plan.id,
+  monthlyPrice: plan.monthlyPrice,
+  yearlyPrice: plan.yearlyPrice,
+  currency: plan.currency,
+  limits: { ...plan.limits },
+}));
+
+const MOCK_SUBSCRIPTION: SubscriptionResponse = {
+  plan: 'pro',
+  billingCycle: 'monthly',
+  status: 'active',
+  currentPeriodStart: '2026-04-01T00:00:00Z',
+  currentPeriodEnd: '2026-05-01T00:00:00Z',
+  cancelAtPeriodEnd: false,
+  canceledAt: null,
+  paymentMethodBrand: 'visa',
+  paymentMethodLast4: '4242',
+  paymentMethodExpMonth: 12,
+  paymentMethodExpYear: 2029,
+};
+
+const MOCK_USAGE: SubscriptionUsageResponse = {
+  plan: 'pro',
+  usage: { employees: 21, activeServices: 30, monthlyBookings: 2000, businesses: 3 },
+  limits: { employees: 25, activeServices: 60, monthlyBookings: 2000, businesses: 5 },
+};
+
 describe('SubscriptionManagementComponent', () => {
   let component: SubscriptionManagementComponent;
   let fixture: ComponentFixture<SubscriptionManagementComponent>;
   let toast: ToastService;
-  let language: LanguageService;
-  const ownedCountSignal = signal<number | null>(1);
-
-  const mockBusinessService = {
-    ownedCount: ownedCountSignal.asReadonly(),
-    hasOwnedBusinesses: computed(() => (ownedCountSignal() ?? 0) > 0),
-    ensureOwnedStatus: () => of((ownedCountSignal() ?? 0) > 0),
+  let apiMock: {
+    getPlans: ReturnType<typeof vi.fn>;
+    getMySubscription: ReturnType<typeof vi.fn>;
+    getTransactions: ReturnType<typeof vi.fn>;
+    getUsage: ReturnType<typeof vi.fn>;
+    changePlan: ReturnType<typeof vi.fn>;
+    cancelSubscription: ReturnType<typeof vi.fn>;
+    reactivateSubscription: ReturnType<typeof vi.fn>;
+    createPortalSession: ReturnType<typeof vi.fn>;
+    createCheckoutSession: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
     localStorage.clear();
-    ownedCountSignal.set(1);
+
+    apiMock = {
+      getPlans: vi.fn(() => of(MOCK_PLANS)),
+      getMySubscription: vi.fn(() => of(MOCK_SUBSCRIPTION)),
+      getTransactions: vi.fn(() => of([])),
+      getUsage: vi.fn(() => of(MOCK_USAGE)),
+      changePlan: vi.fn(() => of(void 0)),
+      cancelSubscription: vi.fn(() => of(void 0)),
+      reactivateSubscription: vi.fn(() => of(void 0)),
+      createPortalSession: vi.fn(() => of({ portalUrl: 'https://stripe.test/portal' })),
+      createCheckoutSession: vi.fn(() => of({ checkoutUrl: 'https://stripe.test/checkout' })),
+    };
 
     await TestBed.configureTestingModule({
       imports: [SubscriptionManagementComponent],
       providers: [
         provideRouter([]),
-        { provide: BusinessService, useValue: mockBusinessService },
+        { provide: SubscriptionApi, useValue: apiMock },
         provideTransloco({
           config: {
             availableLangs: ['en', 'ro'],
@@ -61,8 +110,7 @@ describe('SubscriptionManagementComponent', () => {
     }).compileComponents();
 
     toast = TestBed.inject(ToastService);
-    language = TestBed.inject(LanguageService);
-    language.setLang('en');
+    TestBed.inject(LanguageService).setLang('en');
 
     fixture = TestBed.createComponent(SubscriptionManagementComponent);
     component = fixture.componentInstance;
@@ -76,159 +124,65 @@ describe('SubscriptionManagementComponent', () => {
     toast.dismiss();
   });
 
-  it('renders Enterprise plan by default with billing info, registered businesses usage, and billing history', () => {
-    const el = fixture.nativeElement as HTMLElement;
-    const text = el.textContent ?? '';
+  it('computes and renders usage metrics from backend usage and limits', () => {
+    const metrics = component.usageMetrics();
 
-    expect(text).toContain('Enterprise');
-    expect(text).toContain('Active');
-    expect(text).toContain('499 RON');
-    expect(text).toContain('4242');
-    expect(text).toContain('Employees');
-    expect(text).toContain('Active services');
-    expect(text).toContain('Monthly bookings');
-    expect(text).toContain('Registered businesses');
-
-    const rows = el.querySelectorAll('.history-table tbody tr');
-    expect(rows.length).toBeGreaterThan(0);
-    expect(el.querySelector('.history-table thead')?.textContent).toContain('Payment card');
-    expect(rows[0].querySelector('.cell-card')?.textContent).toContain('4242');
-  });
-
-  it('hides business billing and shows Free Client plan when the user owns no businesses', () => {
-    ownedCountSignal.set(0);
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    const text = el.textContent ?? '';
-
-    expect(text).toContain('Account plan');
-    expect(text).toContain('Client account');
-    expect(text).toContain('Register a business');
-    expect(el.querySelector('.history-table')).toBeNull();
-    expect(el.querySelector('.usage-grid')).toBeNull();
-  });
-
-  it('toggles auto-renewal via the switch and shows a toast', () => {
-    const el = fixture.nativeElement as HTMLElement;
-    const toggle = el.querySelector<HTMLButtonElement>('button[role="switch"]');
-    expect(toggle).not.toBeNull();
-    expect(toggle?.getAttribute('aria-checked')).toBe('true');
-
-    toggle?.click();
-    fixture.detectChanges();
-
-    expect(toggle?.getAttribute('aria-checked')).toBe('false');
-    expect(toast.toasts().at(-1)?.key).toBe('SETTINGS.SUBSCRIPTION.TOAST.AUTORENEW_OFF');
-  });
-
-  it('cancels and resumes subscription with toast feedback', () => {
-    component.confirmCancelSubscription();
-    fixture.detectChanges();
-
-    expect(component.isCancelled()).toBe(true);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cancelled');
-    expect(toast.toasts().at(-1)?.key).toBe('SETTINGS.SUBSCRIPTION.TOAST.CANCELLED');
-
-    component.resumeSubscription();
-    fixture.detectChanges();
-
-    expect(component.isActive()).toBe(true);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Active');
-    expect(toast.toasts().at(-1)?.key).toBe('SETTINGS.SUBSCRIPTION.TOAST.RESUMED');
-  });
-
-  it('allows changing the payment card and shows a confirmation toast', () => {
-    component.openPaymentModal();
-    component.paymentForm.setValue({
-      holderName: 'Elena Ionescu',
-      cardNumber: '5412 7512 3412 3456',
-      expiry: '12/29',
-      cvc: '321',
+    expect(metrics.find((m) => m.key === 'employees')).toMatchObject({
+      used: 21,
+      limit: 25,
+      status: 'warning',
     });
-    component.cardDigitsPreview.set('5412751234123456');
-    component.savePaymentMethod();
-    fixture.detectChanges();
-
-    expect(component.paymentModalOpen()).toBe(false);
-    expect(component.subscription()?.paymentMethod?.brand).toBe('Mastercard');
-    expect(component.subscription()?.paymentMethod?.last4).toBe('3456');
-    expect(toast.toasts().at(-1)?.key).toBe('SETTINGS.SUBSCRIPTION.TOAST.PAYMENT_UPDATED');
-  });
-
-  it('rejects whitespace-only holder name and unsupported card brand prefixes', () => {
-    component.openPaymentModal();
-    component.paymentForm.setValue({
-      holderName: '   ',
-      cardNumber: '9999 1111 2222 3333',
-      expiry: '12/29',
-      cvc: '321',
+    expect(metrics.find((m) => m.key === 'activeServices')).toMatchObject({
+      used: 30,
+      limit: 60,
+      status: 'normal',
     });
-    component.cardDigitsPreview.set('9999111122223333');
-    component.savePaymentMethod();
+    expect(metrics.find((m) => m.key === 'monthlyBookings')).toMatchObject({
+      used: 2000,
+      limit: 2000,
+      status: 'exceeded',
+    });
+    expect(metrics.find((m) => m.key === 'businesses')).toMatchObject({
+      used: 3,
+      limit: 5,
+      status: 'normal',
+    });
 
-    expect(component.paymentModalOpen()).toBe(true);
-    expect(component.paymentForm.controls.holderName.invalid).toBe(true);
-    expect(component.paymentForm.controls.cardNumber.hasError('unsupportedBrand')).toBe(true);
-    expect(component.detectedCardBrand()).toBeNull();
-    expect(component.subscription()?.paymentMethod?.last4).toBe('4242');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('21');
+    expect(text).toContain('2,000');
   });
 
-  it('blocks downgrade to Basic or Free when usage exceeds limits and allows valid downgrade to Pro', () => {
+  it('blocks downgrade to Basic when backend usage exceeds Basic limits', () => {
     component.openChangePlanModal();
     component.selectPlan('basic');
     fixture.detectChanges();
 
     expect(component.changeDirection()).toBe('downgrade');
-    expect(component.downgradeViolations().length).toBeGreaterThan(0);
+    expect(component.downgradeViolations().map((v) => v.key)).toEqual([
+      'employees',
+      'activeServices',
+      'monthlyBookings',
+      'businesses',
+    ]);
     expect(component.canConfirmPlanChange()).toBe(false);
-
-    // Attempting to confirm a blocked downgrade does not switch plans
-    component.confirmPlanChange();
-    fixture.detectChanges();
-    expect(component.subscription()?.planId).toBe('enterprise');
-    expect(component.changePlanModalOpen()).toBe(true);
-    expect(toast.toasts().at(-1)?.key).toBe('SETTINGS.SUBSCRIPTION.TOAST.DOWNGRADE_BLOCKED');
-
-    // Selecting Pro (which accommodates current usage) succeeds
-    component.selectPlan('pro');
-    fixture.detectChanges();
-    expect(component.downgradeViolations().length).toBe(0);
-    expect(component.canConfirmPlanChange()).toBe(true);
-
-    component.confirmPlanChange();
-    fixture.detectChanges();
-    expect(component.subscription()?.planId).toBe('pro');
-    expect(component.changePlanModalOpen()).toBe(false);
-    expect(toast.toasts().at(-1)?.key).toBe('SETTINGS.SUBSCRIPTION.TOAST.DOWNGRADED');
   });
 
-  it('blocks downgrade to Pro if the user owns more businesses than Pro allows', () => {
-    ownedCountSignal.set(6);
+  it('shows backend error message in toast when plan change fails with HTTP error', () => {
+    apiMock.changePlan.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { message: 'Current usage exceeds the limits of the basic plan' },
+          }),
+      ),
+    );
+
     component.openChangePlanModal();
-    component.selectPlan('pro');
-    fixture.detectChanges();
+    component.selectPlan('enterprise');
+    component.confirmPlanChange();
 
-    expect(component.downgradeViolations().some((v) => v.key === 'businesses')).toBe(true);
-    expect(component.canConfirmPlanChange()).toBe(false);
-  });
-
-  it('translates all subscription content when switching language to Romanian', async () => {
-    language.setLang('ro');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Abonament și facturare');
-    expect(text).toContain('Enterprise');
-    expect(text).toContain('Activ');
-    expect(text).toContain('Reînnoire automată');
-    expect(text).toContain('Schimbă cardul');
-    expect(text).toContain('Angajați');
-    expect(text).toContain('Servicii active');
-    expect(text).toContain('Programări lunare');
-    expect(text).toContain('Afaceri înregistrate');
-    expect(text).toContain('Istoric facturare');
+    expect(toast.toasts().at(-1)?.key).toBe('Current usage exceeds the limits of the basic plan');
   });
 });

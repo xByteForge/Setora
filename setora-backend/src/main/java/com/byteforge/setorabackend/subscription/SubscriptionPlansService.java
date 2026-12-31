@@ -1,7 +1,9 @@
 package com.byteforge.setorabackend.subscription;
 
 import com.byteforge.setorabackend.subscription.config.StripeProperties;
+import com.byteforge.setorabackend.subscription.dtos.PlanLimitsDto;
 import com.byteforge.setorabackend.subscription.dtos.SubscriptionPlanPricesResponseDto;
+import com.byteforge.setorabackend.subscription.model.SubscriptionPlan;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Price;
@@ -22,15 +24,27 @@ public class SubscriptionPlansService {
     public List<SubscriptionPlanPricesResponseDto> getPlans() throws StripeException {
         StripeProperties.Prices prices = stripeProperties.getPrices();
 
-        return List.of(
-                createPlan("basic", prices.getBasicMonthly(), prices.getBasicYearly()),
-                createPlan("pro", prices.getProMonthly(), prices.getProYearly()),
-                createPlan("enterprise", prices.getEnterpriseMonthly(), prices.getEnterpriseYearly()));
+        SubscriptionPlanPricesResponseDto basic =
+                createPlan(SubscriptionPlan.BASIC, prices.getBasicMonthly(), prices.getBasicYearly());
+        SubscriptionPlanPricesResponseDto pro =
+                createPlan(SubscriptionPlan.PRO, prices.getProMonthly(), prices.getProYearly());
+        SubscriptionPlanPricesResponseDto enterprise =
+                createPlan(SubscriptionPlan.ENTERPRISE, prices.getEnterpriseMonthly(), prices.getEnterpriseYearly());
+
+        SubscriptionPlanPricesResponseDto free = new SubscriptionPlanPricesResponseDto(
+                SubscriptionPlan.FREE.getId(),
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                basic.currency(),
+                PlanLimitsDto.from(SubscriptionPlan.FREE));
+
+        return List.of(free, basic, pro, enterprise);
     }
 
-    private SubscriptionPlanPricesResponseDto createPlan(String planId, String monthlyPriceId, String yearlyPriceId)
-            throws StripeException {
+    private SubscriptionPlanPricesResponseDto createPlan(
+            SubscriptionPlan plan, String monthlyPriceId, String yearlyPriceId) throws StripeException {
 
+        String planId = plan.getId();
         Price monthly = retrievePrice(monthlyPriceId, planId + "-monthly");
         Price yearly = retrievePrice(yearlyPriceId, planId + "-yearly");
 
@@ -45,7 +59,8 @@ public class SubscriptionPlansService {
                 planId,
                 toMajorUnits(monthly.getUnitAmount(), monthlyCurrency),
                 toMajorUnits(yearly.getUnitAmount(), yearlyCurrency),
-                monthlyCurrency);
+                monthlyCurrency,
+                PlanLimitsDto.from(plan));
     }
 
     private Price retrievePrice(String priceId, String description) throws StripeException {

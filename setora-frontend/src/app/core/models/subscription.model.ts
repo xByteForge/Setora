@@ -157,11 +157,11 @@ export const SUBSCRIPTION_PLANS: readonly SubscriptionPlan[] = [
   },
 ];
 
-export const DEFAULT_RESOURCE_USAGE: ResourceUsage = {
-  employees: 18,
-  activeServices: 35,
-  monthlyBookings: 1240,
-  businesses: 1,
+export const EMPTY_RESOURCE_USAGE: ResourceUsage = {
+  employees: 0,
+  activeServices: 0,
+  monthlyBookings: 0,
+  businesses: 0,
 };
 
 export function getPlanById(id: SubscriptionPlanId): SubscriptionPlan {

@@ -30,4 +30,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Integer> {
     Optional<Employee> findByIdForUpdate(@Param("id") int id);
 
     boolean existsByServiceItemsId(int serviceItemId);
+
+    long countByBusiness_Owner_IdAndActiveTrue(int ownerId);
 }

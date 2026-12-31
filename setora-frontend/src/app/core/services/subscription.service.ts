@@ -13,7 +13,7 @@ import {
 import {
   BillingCycle,
   BillingTransaction,
-  DEFAULT_RESOURCE_USAGE,
+  EMPTY_RESOURCE_USAGE,
   ResourceUsage,
   SUBSCRIPTION_PLANS,
   SubscriptionPlan,
@@ -37,7 +37,7 @@ export class SubscriptionService {
   private readonly plansSignal = signal<readonly SubscriptionPlan[]>(SUBSCRIPTION_PLANS);
   private readonly subscriptionSignal = signal<UserSubscription | null>(null);
   private readonly usageSignal = signal<ResourceUsage>({
-    ...DEFAULT_RESOURCE_USAGE,
+    ...EMPTY_RESOURCE_USAGE,
   });
   private readonly loadingSignal = signal(false);
   private readonly errorSignal = signal<string | null>(null);
@@ -72,39 +72,35 @@ export class SubscriptionService {
 
   loadForUser(): void {
     this.subscriptionSignal.set(null);
+    this.loadingSignal.set(true);
+    this.errorSignal.set(null);
 
-    this.loadPlans()
-      .pipe(switchMap(() => this.refresh()))
+    forkJoin({
+      plans: this.api.getPlans(),
+      subscription: this.api.getMySubscription(),
+      transactions: this.api.getTransactions(),
+      usage: this.api.getUsage(),
+    })
+      .pipe(
+        tap(({ plans, subscription, transactions, usage }) => {
+          this.plansSignal.set(this.mergePlanPrices(plans));
+          this.subscriptionSignal.set(this.mapSubscription(subscription, transactions));
+          this.usageSignal.set({ ...usage.usage });
+        }),
+        finalize(() => this.loadingSignal.set(false)),
+      )
       .subscribe({
         error: (error: unknown) => {
+          this.errorSignal.set('Failed to load subscription information.');
           console.error('Failed to load subscription data:', error);
         },
       });
   }
 
-  private loadPlans(): Observable<void> {
-    this.errorSignal.set(null);
-
-    return this.api.getPlans().pipe(
-      tap((prices) => {
-        this.plansSignal.set(this.mergePlanPrices(prices));
-      }),
-      map(() => void 0),
-      tap({
-        error: (error: unknown) => {
-          this.errorSignal.set('Failed to load subscription plans.');
-          console.error('Failed to load Stripe subscription prices:', error);
-        },
-      }),
-    );
-  }
-
   private mergePlanPrices(prices: SubscriptionPlanPricesResponse[]): readonly SubscriptionPlan[] {
-    type PaidPlanId = SubscriptionPlanPricesResponse['id'];
+    const requiredPlanIds: SubscriptionPlanId[] = ['free', 'basic', 'pro', 'enterprise'];
 
-    const requiredPlanIds: PaidPlanId[] = ['basic', 'pro', 'enterprise'];
-
-    const priceMap = new Map<PaidPlanId, SubscriptionPlanPricesResponse>();
+    const priceMap = new Map<SubscriptionPlanId, SubscriptionPlanPricesResponse>();
 
     for (const price of prices) {
       priceMap.set(price.id, price);
@@ -119,17 +115,14 @@ export class SubscriptionService {
         !Number.isFinite(price.yearlyPrice) ||
         price.monthlyPrice < 0 ||
         price.yearlyPrice < 0 ||
-        !price.currency
+        !price.currency ||
+        !this.isValidLimits(price.limits)
       ) {
-        throw new Error(`Missing or invalid Stripe pricing for plan: ${id}`);
+        throw new Error(`Missing or invalid pricing or limits for plan: ${id}`);
       }
     }
 
     return SUBSCRIPTION_PLANS.map((plan) => {
-      if (plan.id === 'free') {
-        return plan;
-      }
-
       const price = priceMap.get(plan.id);
 
       if (!price) {
@@ -141,8 +134,26 @@ export class SubscriptionService {
         monthlyPrice: price.monthlyPrice,
         yearlyPrice: price.yearlyPrice,
         currency: price.currency.toUpperCase(),
+        limits: { ...price.limits },
       };
     });
+  }
+
+  private isValidLimits(limits: SubscriptionPlanPricesResponse['limits'] | undefined): boolean {
+    if (!limits) {
+      return false;
+    }
+
+    return (
+      Number.isFinite(limits.employees) &&
+      limits.employees >= 0 &&
+      Number.isFinite(limits.activeServices) &&
+      limits.activeServices >= 0 &&
+      Number.isFinite(limits.monthlyBookings) &&
+      limits.monthlyBookings >= 0 &&
+      Number.isFinite(limits.businesses) &&
+      limits.businesses >= 0
+    );
   }
 
   refresh(): Observable<void> {
@@ -152,9 +163,11 @@ export class SubscriptionService {
     return forkJoin({
       subscription: this.api.getMySubscription(),
       transactions: this.api.getTransactions(),
+      usage: this.api.getUsage(),
     }).pipe(
-      tap(({ subscription, transactions }) => {
+      tap(({ subscription, transactions, usage }) => {
         this.subscriptionSignal.set(this.mapSubscription(subscription, transactions));
+        this.usageSignal.set({ ...usage.usage });
       }),
       map(() => void 0),
       tap({
@@ -245,6 +258,7 @@ export class SubscriptionService {
   reset(): void {
     this.plansSignal.set(SUBSCRIPTION_PLANS);
     this.subscriptionSignal.set(null);
+    this.usageSignal.set({ ...EMPTY_RESOURCE_USAGE });
     this.loadingSignal.set(false);
     this.errorSignal.set(null);
   }

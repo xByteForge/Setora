@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,14 +30,12 @@ import { ModalComponent } from '../../../../core/layout/modal/modal.component';
 import {
   BillingCycle,
   BillingTransaction,
-  ResourceUsage,
   SubscriptionPlan,
   SubscriptionPlanId,
   UsageResourceKey,
   exceedsPlanLimits,
 } from '../../../../core/models/subscription.model';
 import { User } from '../../../../core/models/user.model';
-import { BusinessService } from '../../../../core/services/business.service';
 import { LanguageService } from '../../../../core/services/language.service';
 import { SubscriptionService } from '../../../../core/services/subscription.service';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -91,7 +90,6 @@ export interface PlanLimitViolation {
 })
 export class SubscriptionManagementComponent {
   readonly subscriptionService = inject(SubscriptionService);
-  private readonly businessService = inject(BusinessService);
   private readonly language = inject(LanguageService);
   private readonly toast = inject(ToastService);
 
@@ -104,12 +102,6 @@ export class SubscriptionManagementComponent {
   readonly usage = this.subscriptionService.usage;
   readonly loading = this.subscriptionService.loading;
   readonly error = this.subscriptionService.error;
-
-  readonly ownedCount = this.businessService.ownedCount;
-
-  readonly loadingBusinessStatus = computed(() => this.ownedCount() === null);
-
-  readonly hasBusiness = this.businessService.hasOwnedBusinesses;
 
   readonly changePlanModalOpen = signal(false);
   readonly cancelModalOpen = signal(false);
@@ -138,17 +130,6 @@ export class SubscriptionManagementComponent {
   );
 
   readonly canManageAutoRenew = computed(() => this.isActive() && !this.isFreePlan());
-
-  readonly effectiveBusinessesCount = computed(() => {
-    const owned = this.ownedCount();
-
-    return owned !== null && owned > 0 ? owned : this.usage().businesses;
-  });
-
-  readonly effectiveUsage = computed<ResourceUsage>(() => ({
-    ...this.usage(),
-    businesses: this.effectiveBusinessesCount(),
-  }));
 
   readonly usageMetrics = computed<UsageMetricView[]>(() => {
     const usage = this.usage();
@@ -181,7 +162,7 @@ export class SubscriptionManagementComponent {
       {
         key: 'businesses',
         labelKey: 'SETTINGS.SUBSCRIPTION.USAGE.BUSINESSES',
-        used: this.effectiveBusinessesCount(),
+        used: usage.businesses,
         limit: limits.businesses,
       },
     ];
@@ -274,14 +255,9 @@ export class SubscriptionManagementComponent {
   });
 
   constructor() {
-    effect((onCleanup) => {
-      const currentUser = this.user();
-
+    effect(() => {
+      this.user();
       this.subscriptionService.loadForUser();
-
-      const request = this.businessService.ensureOwnedStatus(currentUser.id).subscribe();
-
-      onCleanup(() => request.unsubscribe());
     });
   }
 
@@ -317,28 +293,26 @@ export class SubscriptionManagementComponent {
 
     this.actionLoading.set(true);
 
-    this.subscriptionService
-      .changePlan(targetPlan, this.selectedCycle(), this.effectiveUsage())
-      .subscribe({
-        next: (success) => {
-          this.actionLoading.set(false);
+    this.subscriptionService.changePlan(targetPlan, this.selectedCycle()).subscribe({
+      next: (success) => {
+        this.actionLoading.set(false);
 
-          if (!success) {
-            this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.DOWNGRADE_BLOCKED', 'danger');
-            return;
-          }
+        if (!success) {
+          this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.DOWNGRADE_BLOCKED', 'danger');
+          return;
+        }
 
-          this.changePlanModalOpen.set(false);
+        this.changePlanModalOpen.set(false);
 
-          if (targetPlan === 'free') {
-            this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.CANCELLED', 'success');
-          }
-        },
-        error: (error: unknown) => {
-          this.actionLoading.set(false);
-          this.showRequestError(error);
-        },
-      });
+        if (targetPlan === 'free') {
+          this.toast.show('SETTINGS.SUBSCRIPTION.TOAST.CANCELLED', 'success');
+        }
+      },
+      error: (error: unknown) => {
+        this.actionLoading.set(false);
+        this.showRequestError(error);
+      },
+    });
   }
 
   openCancelModal(): void {
@@ -454,11 +428,7 @@ export class SubscriptionManagementComponent {
 
     const isDowngrade = this.getPlanRank(plan.id) < this.getPlanRank(currentPlanId);
 
-    return (
-      !this.isCurrentSelection(plan) &&
-      isDowngrade &&
-      exceedsPlanLimits(this.effectiveUsage(), plan)
-    );
+    return !this.isCurrentSelection(plan) && isDowngrade && exceedsPlanLimits(this.usage(), plan);
   }
 
   planPriceForSelectedCycle(plan: SubscriptionPlan): number {
@@ -559,7 +529,7 @@ export class SubscriptionManagementComponent {
   }
 
   private getPlanLimitViolations(plan: SubscriptionPlan): PlanLimitViolation[] {
-    const usage = this.effectiveUsage();
+    const usage = this.usage();
     const violations: PlanLimitViolation[] = [];
 
     if (usage.employees > plan.limits.employees) {
@@ -603,6 +573,16 @@ export class SubscriptionManagementComponent {
 
   private showRequestError(error: unknown): void {
     console.error('Subscription action failed:', error);
+
+    if (error instanceof HttpErrorResponse) {
+      const apiMessage =
+        typeof error.error?.message === 'string' && error.error.message.trim().length > 0
+          ? error.error.message
+          : null;
+
+      this.toast.show(apiMessage ?? 'The subscription request failed. Please try again.', 'danger');
+      return;
+    }
 
     const message =
       error instanceof Error ? error.message : 'The subscription request failed. Please try again.';
