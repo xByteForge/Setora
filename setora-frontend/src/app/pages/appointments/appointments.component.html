@@ -368,6 +368,7 @@
           : t('CLIENT_APPOINTMENTS.NOTE_MODAL.ADD_TITLE')
       "
       [closable]="!noteBusy()"
+      [closeOnBackdrop]="false"
       (closed)="closeNoteModal()"
     >
       <form class="modal-content" (submit)="$event.preventDefault(); saveNote()" novalidate>
@@ -424,6 +425,7 @@
     <app-modal
       [title]="t('CLIENT_APPOINTMENTS.REVIEW_MODAL.TITLE')"
       [closable]="!reviewBusy()"
+      [closeOnBackdrop]="false"
       (closed)="closeReviewModal()"
     >
       <form class="modal-content" (submit)="$event.preventDefault(); submitReview()" novalidate>

@@ -119,7 +119,7 @@
 
   <!-- ==================== Edit / Add Service Modal ==================== -->
   @if (formModalOpen()) {
-    <div class="modal-backdrop" (click)="closeFormModal()">
+    <div class="modal-backdrop">
       <div
         class="modal-card modal-card--form"
         role="dialog"
@@ -247,7 +247,7 @@
 
   <!-- ==================== Delete Service Confirmation Modal ==================== -->
   @if (deleteTarget(); as target) {
-    <div class="modal-backdrop" (click)="closeDeleteModal()">
+    <div class="modal-backdrop">
       <div
         class="modal-card modal-card--confirm"
         role="dialog"

@@ -157,6 +157,7 @@ const FOCUSABLE_SELECTOR = [
 export class ModalComponent implements AfterViewInit, OnDestroy {
   readonly title = input.required<string>();
   readonly closable = input(true);
+  readonly closeOnBackdrop = input(true);
   readonly closed = output<void>();
 
   private readonly dialogRef = viewChild<ElementRef<HTMLElement>>('dialogEl');
@@ -180,7 +181,7 @@ export class ModalComponent implements AfterViewInit, OnDestroy {
   }
 
   onBackdrop(): void {
-    if (this.closable()) this.closed.emit();
+    if (this.closable() && this.closeOnBackdrop()) this.closed.emit();
   }
 
   @HostListener('document:keydown.escape')

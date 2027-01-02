@@ -110,7 +110,7 @@
 
   <!-- ==================== Edit / Add Employee Modal ==================== -->
   @if (formModalOpen()) {
-    <div class="modal-backdrop" (click)="closeFormModal()">
+    <div class="modal-backdrop">
       <div
         class="modal-card modal-card--form"
         role="dialog"
@@ -248,7 +248,7 @@
 
   <!-- ==================== Remove Employee Confirmation Modal ==================== -->
   @if (removeTarget(); as target) {
-    <div class="modal-backdrop" (click)="closeRemoveModal()">
+    <div class="modal-backdrop">
       <div
         class="modal-card modal-card--confirm"
         role="dialog"
