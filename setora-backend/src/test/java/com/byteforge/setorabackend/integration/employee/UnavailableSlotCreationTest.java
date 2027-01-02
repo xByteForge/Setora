@@ -32,17 +32,19 @@ class UnavailableSlotCreationTest extends AbstractTest {
 
     @Test
     void shouldCreateOneOffUnavailableSlot() throws Exception {
+        String futureDate = LocalDate.now(BUSINESS_TIMEZONE).plusDays(3).toString();
+
         mockMvc.perform(authed(post(URL + "/" + employeeId + "/unavailable-slots")
                         .contentType(APPLICATION_JSON)
-                        .content(requestBody(
-                                UnavailableType.BREAK, "Lunch break", "2026-12-31", null, "12:00", "13:00"))))
+                        .content(
+                                requestBody(UnavailableType.BREAK, "Lunch break", futureDate, null, "12:00", "13:00"))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.slot.id").isNumber())
                 .andExpect(jsonPath("$.slot.employeeId").value(employeeId))
                 .andExpect(jsonPath("$.slot.type").value("BREAK"))
                 .andExpect(jsonPath("$.slot.reason").value("Lunch break"))
                 .andExpect(jsonPath("$.slot.recurring").value(false))
-                .andExpect(jsonPath("$.slot.date").value("2026-12-31"))
+                .andExpect(jsonPath("$.slot.date").value(futureDate))
                 .andExpect(jsonPath("$.slot.dayOfWeek").doesNotExist())
                 .andExpect(jsonPath("$.slot.start").value("12:00:00"))
                 .andExpect(jsonPath("$.slot.end").value("13:00:00"))
