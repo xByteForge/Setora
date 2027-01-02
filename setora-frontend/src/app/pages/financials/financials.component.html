@@ -385,7 +385,11 @@
 
   <!-- Add Expense Modal -->
   @if (expenseModalOpen()) {
-    <app-modal [title]="t('FINANCIALS.EXPENSES.MODAL_TITLE')" (closed)="closeExpenseModal()">
+    <app-modal
+      [title]="t('FINANCIALS.EXPENSES.MODAL_TITLE')"
+      [closeOnBackdrop]="false"
+      (closed)="closeExpenseModal()"
+    >
       <form class="expense-form" [formGroup]="expenseForm" (ngSubmit)="submitExpense()" novalidate>
         <div class="field">
           <label for="exp-business">{{ t('FINANCIALS.EXPENSES.FORM.BUSINESS') }}</label>

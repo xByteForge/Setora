@@ -1,6 +1,7 @@
 <app-modal
   [title]="'BUSINESS_DETAIL.BOOK_TITLE' | transloco"
   [closable]="state() !== 'submitting'"
+  [closeOnBackdrop]="false"
   (closed)="closed.emit()"
 >
   @switch (state()) {

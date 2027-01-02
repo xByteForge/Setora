@@ -563,7 +563,11 @@
 
     <!-- Change plan modal -->
     @if (changePlanModalOpen()) {
-      <app-modal [title]="t('SETTINGS.SUBSCRIPTION.MODAL.TITLE')" (closed)="closeChangePlanModal()">
+      <app-modal
+        [title]="t('SETTINGS.SUBSCRIPTION.MODAL.TITLE')"
+        [closeOnBackdrop]="false"
+        (closed)="closeChangePlanModal()"
+      >
         <div class="plan-modal">
           <p class="plan-modal__subtitle">
             {{ t('SETTINGS.SUBSCRIPTION.MODAL.SUBTITLE') }}
